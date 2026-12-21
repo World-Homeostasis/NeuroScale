@@ -10,12 +10,13 @@ try {
     flutter test --no-pub -r expanded
     if ($LASTEXITCODE) { throw "tests failed" }
     if ($BuildApk -or $EmulatorId) {
-        flutter build apk --debug --no-pub
+        flutter build apk --release --target-platform android-arm64 --no-pub
         if ($LASTEXITCODE) { throw "build failed" }
-        $apk = Join-Path $PSScriptRoot 'build/app/outputs/flutter-apk/app-debug.apk'
+        $apk = Join-Path $PSScriptRoot 'build/app/outputs/flutter-apk/app-release.apk'
         Get-FileHash $apk
         if ($EmulatorId) {
             if ($EmulatorId -notmatch '^emulator-[0-9]+$') { throw "Use a dedicated test emulator" }
+            if ((adb -s $EmulatorId shell getprop ro.product.cpu.abilist) -notmatch 'arm64-v8a') { throw "ARM64 support required" }
             adb -s $EmulatorId shell getprop ro.build.version.sdk
             adb -s $EmulatorId install -r $apk
             if ($LASTEXITCODE) { throw "install failed" }

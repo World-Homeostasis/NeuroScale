@@ -1,4 +1,4 @@
-﻿import 'dart:convert';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:drift/native.dart';
@@ -12,6 +12,7 @@ import 'package:path_provider/path_provider.dart';
 import 'store.dart';
 import 'session.dart';
 import 'survey.dart';
+import 'components.dart';
 
 late Store db;
 Future<void> main() async {
@@ -58,12 +59,75 @@ class App extends ConsumerWidget {
     final c = colors[p['color']] ?? colors['blue']!;
     ThemeData theme(Brightness b) {
       final seed = Color(b == Brightness.light ? c.$2 : c.$3);
+      final dark = b == Brightness.dark;
+      final scheme =
+          ColorScheme.fromSeed(
+            seedColor: seed,
+            brightness: b,
+            primary: seed,
+          ).copyWith(
+            surface: Color(dark ? 0xff181e26 : 0xffffffff),
+            onSurface: Color(dark ? 0xffe9edf4 : 0xff192637),
+            onSurfaceVariant: Color(dark ? 0xffbdc7d5 : 0xff526277),
+            surfaceContainerHigh: Color(dark ? 0xff242d38 : 0xffe9eef4),
+          );
+      final bg = Color(dark ? 0xff10151c : 0xfff4f7fa);
+      final shape = RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+      );
       return ThemeData(
         useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: seed,
-          brightness: b,
-          primary: seed,
+        colorScheme: scheme,
+        scaffoldBackgroundColor: bg,
+        appBarTheme: AppBarTheme(
+          backgroundColor: bg,
+          scrolledUnderElevation: 0,
+          centerTitle: false,
+          titleTextStyle: TextStyle(
+            fontFamily: 'Roboto',
+            color: scheme.onSurface,
+            fontWeight: FontWeight.w700,
+            fontSize: 22,
+          ),
+        ),
+        navigationBarTheme: NavigationBarThemeData(
+          backgroundColor: scheme.surface,
+          indicatorColor: seed.withValues(alpha: .14),
+          height: 70,
+          elevation: 0,
+        ),
+        cardTheme: CardThemeData(
+          elevation: 0,
+          color: scheme.surface,
+          margin: const EdgeInsets.only(bottom: 10),
+          shape: shape.copyWith(
+            side: BorderSide(
+              color: scheme.outlineVariant.withValues(alpha: .45),
+            ),
+          ),
+        ),
+        inputDecorationTheme: InputDecorationTheme(
+          filled: true,
+          fillColor: scheme.surface,
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: BorderSide.none,
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: BorderSide(color: seed, width: 1.5),
+          ),
+        ),
+        filledButtonTheme: FilledButtonThemeData(
+          style: FilledButton.styleFrom(
+            minimumSize: const Size(52, 50),
+            shape: shape,
+            textStyle: const TextStyle(
+              fontFamily: 'Roboto',
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
         ),
       );
     }
@@ -91,6 +155,12 @@ class Settings extends ConsumerWidget {
     final p = ref.watch(appearance);
     Widget choice(String k, String value, String label, bool selected) =>
         ListTile(
+          leading: k == 'color'
+              ? CircleAvatar(
+                  radius: 10,
+                  backgroundColor: Color(colors[value]!.$2),
+                )
+              : null,
           title: Text(label),
           selected: selected,
           trailing: selected ? const Icon(Icons.check) : null,
@@ -258,12 +328,15 @@ class _HomeState extends State<Home> {
     final result = jsonDecode(r['body'])['result'];
     return Card(
       child: ListTile(
+        leading: Mark(
+          result == null ? Icons.edit_note_rounded : Icons.task_alt_rounded,
+        ),
         onTap: () => open(r['id']),
         title: Text("${person(r)} · ${r['kind']}"),
         subtitle: Text(
           "${stamp(r['started'])}  v${r['version']}\n${result == null ? '草稿 · 继续评估' : '已提交 · 总分 ${result['total']}'}",
         ),
-        trailing: const Icon(Icons.chevron_right),
+        trailing: const Icon(Icons.chevron_right_rounded),
       ),
     );
   }
@@ -273,24 +346,37 @@ class _HomeState extends State<Home> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        ListTile(
-          leading: IconButton(
-            onPressed: () => setState(() => selected = null),
-            icon: const Icon(Icons.arrow_back),
-          ),
-          title: Text(person(p)),
-          subtitle: Text(
-            '${history.map((r) => r["visit"]).toSet().length} 次就诊',
-          ),
+        Row(
+          children: [
+            IconButton(
+              onPressed: () => setState(() => selected = null),
+              icon: const Icon(Icons.arrow_back),
+            ),
+            const Text(
+              '患者详情',
+              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
+            ),
+          ],
         ),
+        Summary(
+          person(p),
+          '${history.map((r) => r["visit"]).toSet().length} 次就诊',
+          icon: Icons.person_outline_rounded,
+        ),
+        const SizedBox(height: 14),
         FilledButton.icon(
           onPressed: () => start(p),
           icon: const Icon(Icons.add),
           label: const Text('评估 · 图块整理练习'),
         ),
-        const SizedBox(height: 20),
+        if (history.isEmpty)
+          const Empty(
+            '还没有就诊记录',
+            '开始一次评估，建立初诊或随访记录。',
+            Icons.calendar_today_outlined,
+          ),
         for (final id in history.map((r) => r['visit']).toSet()) ...[
-          Text(
+          Section(
             "就诊 · ${stamp(history.lastWhere((r) => r['visit'] == id)['started'])}",
           ),
           for (final r in history.where((r) => r['visit'] == id)) record(r),
@@ -328,55 +414,106 @@ class _HomeState extends State<Home> {
   @override
   Widget build(BuildContext context) {
     final wide = MediaQuery.sizeOf(context).width >= 760;
+    final matches = patients
+        .where((p) => person(p).toLowerCase().contains(query.toLowerCase()))
+        .toList();
+    final found = records
+        .where((p) => person(p).toLowerCase().contains(query.toLowerCase()))
+        .toList();
+    final drafts = records.where((r) => r['submitted'] == null).length;
     final list = ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        if (tab == 0)
-          FilledButton.icon(
-            onPressed: add,
-            icon: const Icon(Icons.person_add_outlined),
-            label: const Text('新建虚拟患者'),
-          ),
-        if (tab == 1 && scale != null) ...[
-          Card(
-            child: ListTile(
-              title: Text("图块整理练习  v${scale!['version']}"),
-              subtitle: const Text('自定义 · 3 题 · 单选求和\n选一名虚拟患者开始评估'),
+        if (tab == 0) ...[
+          Summary(
+            '患者档案',
+            '${patients.length} 位患者    ·    ${records.length} 次评估    ·    $drafts 份草稿',
+            icon: Icons.folder_shared_outlined,
+            child: FilledButton.icon(
+              style: FilledButton.styleFrom(
+                backgroundColor: Theme.of(context).colorScheme.onPrimary,
+                foregroundColor: Theme.of(context).colorScheme.primary,
+              ),
+              onPressed: add,
+              icon: const Icon(Icons.person_add_alt_1_outlined),
+              label: const Text('新建虚拟患者'),
             ),
           ),
+        ],
+        if (tab == 1 && scale != null) ...[
+          Summary("图块整理练习  v${scale!['version']}", '自定义   ·   3 题   ·   单选求和'),
           if (scale!['version'] == 1)
             TextButton(onPressed: upgrade, child: const Text('发布测试新版')),
+          const Section('选择评估对象'),
         ],
-        const SizedBox(height: 12),
-        TextFormField(
-          key: ValueKey(tab),
-          initialValue: query,
-          decoration: const InputDecoration(
-            prefixIcon: Icon(Icons.search),
-            hintText: '搜索 PID 或姓名',
-            border: OutlineInputBorder(),
+        if (tab == 2)
+          Summary(
+            '评估概览',
+            '${records.length - drafts} 份已提交    ·    $drafts 份草稿',
+            icon: Icons.fact_check_outlined,
           ),
-          onChanged: (s) => setState(() => query = s.trim()),
-        ),
+        const SizedBox(height: 12),
+        if (tab == 2 ? records.isNotEmpty : patients.isNotEmpty)
+          TextFormField(
+            key: ValueKey(tab),
+            initialValue: query,
+            decoration: const InputDecoration(
+              prefixIcon: Icon(Icons.search),
+              hintText: '搜索 PID 或姓名',
+            ),
+            onChanged: (s) => setState(() => query = s.trim()),
+          ),
         const SizedBox(height: 12),
         if (tab != 2) ...[
-          if (patients.isEmpty) const ListTile(title: Text('请先到患者页新建虚拟档案')),
-          for (final p in patients.where((p) => person(p).contains(query)))
-            ListTile(
-              title: Text(person(p)),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () {
-                if (tab == 1) {
-                  start(p);
-                } else {
-                  setState(() => selected = p);
-                }
-              },
+          if (patients.isEmpty)
+            const Empty(
+              '还没有患者档案',
+              '在患者页新建虚拟档案后，即可开始评估。',
+              Icons.folder_open_rounded,
+            )
+          else if (matches.isEmpty)
+            const Empty('没有匹配的患者', '请检查 PID 或姓名。', Icons.search_off)
+          else if (tab == 0)
+            Section('全部患者', count: '${matches.length} 人'),
+          for (final p in matches)
+            Card(
+              child: ListTile(
+                contentPadding: const EdgeInsets.symmetric(
+                  vertical: 5,
+                  horizontal: 16,
+                ),
+                leading: const Mark(Icons.person_outline_rounded),
+                title: Text(person(p)),
+                subtitle: Text(
+                  records.any(
+                        (r) =>
+                            r['patient'] == p['id'] && r['submitted'] == null,
+                      )
+                      ? '有未完成的草稿'
+                      : '${records.where((r) => r['patient'] == p['id']).length} 次评估',
+                ),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () {
+                  if (tab == 1) {
+                    start(p);
+                  } else {
+                    setState(() => selected = p);
+                  }
+                },
+              ),
             ),
         ] else ...[
-          if (records.isEmpty) const ListTile(title: Text('暂无评估记录')),
-          for (final r in records.where((r) => person(r).contains(query)))
-            record(r),
+          if (records.isEmpty)
+            const Empty(
+              '暂无评估记录',
+              '开始评估后，草稿和报告会保存在这里。',
+              Icons.assignment_outlined,
+            )
+          else if (found.isEmpty)
+            const Empty('没有匹配的记录', '请检查 PID 或姓名。', Icons.search_off)
+          else
+            Section('最近评估', count: '${found.length} 条'),
+          for (final r in found) record(r),
         ],
       ],
     );
@@ -387,6 +524,15 @@ class _HomeState extends State<Home> {
       },
       child: Scaffold(
         appBar: AppBar(
+          leading: Padding(
+            padding: const EdgeInsets.only(left: 12),
+            child: Icon(
+              Icons.monitor_heart_outlined,
+              color: Theme.of(context).colorScheme.primary,
+              size: 29,
+            ),
+          ),
+          titleSpacing: 6,
           title: Text(['患者', '量表库', '评估记录'][tab]),
           actions: [
             IconButton(
@@ -398,7 +544,7 @@ class _HomeState extends State<Home> {
         body: SafeArea(
           child: Column(
             children: [
-              const Text('演示用，禁止临床使用'),
+              const DemoNotice(),
               Expanded(
                 child: wide && tab == 0
                     ? Row(

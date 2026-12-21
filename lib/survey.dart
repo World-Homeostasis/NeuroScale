@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import 'store.dart';
 import 'session.dart';
+import 'components.dart';
 
 class Survey extends StatefulWidget {
   final Store db;
@@ -76,16 +77,31 @@ class _SurveyState extends State<Survey> {
   Widget report(Json result) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      Text(
+      Summary(
         "评估报告 · 总分 ${result['total']}",
-        style: Theme.of(context).textTheme.headlineSmall,
-      ),
-      Text(
         "提交时间 ${row!['submitted'].toString().replaceFirst('T', ' ').substring(0, 19)}",
+        icon: Icons.task_alt_rounded,
       ),
-      for (final d in (result['dimensions'] as Map).entries)
-        ListTile(title: Text(d.key), trailing: Text('${d.value} 分')),
-      const Divider(),
+      const Section('维度得分'),
+      Card(
+        child: Column(
+          children: [
+            for (final d in (result['dimensions'] as Map).entries)
+              ListTile(
+                title: Text(d.key),
+                trailing: Text(
+                  '${d.value} 分',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 18,
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+      const Section('逐题明细'),
       for (final item in result['items'])
         Card(
           child: ListTile(
@@ -110,8 +126,11 @@ class _SurveyState extends State<Survey> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           LinearProgressIndicator(
+            minHeight: 6,
+            borderRadius: BorderRadius.circular(8),
             value: (items.length - s.missing.length) / items.length,
           ),
+          const SizedBox(height: 12),
           Wrap(
             spacing: 8,
             children: [
@@ -126,10 +145,22 @@ class _SurveyState extends State<Survey> {
             ],
           ),
           const SizedBox(height: 16),
-          Text(q['title'], style: Theme.of(context).textTheme.titleLarge),
+          Text(
+            q['title'],
+            style: Theme.of(context).textTheme.titleLarge
+                ?.copyWith(fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 16),
           for (final option in s.options)
             Card(
+              color: s.answers[id] == option['id']
+                  ? Theme.of(context).colorScheme.primary.withValues(alpha: .1)
+                  : null,
               child: ListTile(
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 4,
+                ),
                 selected: s.answers[id] == option['id'],
                 leading: Icon(
                   s.answers[id] == option['id']
@@ -154,7 +185,10 @@ class _SurveyState extends State<Survey> {
           TextFormField(
             key: ValueKey(id),
             initialValue: s.notes[id],
-            decoration: const InputDecoration(labelText: '本题备注'),
+            decoration: const InputDecoration(
+              labelText: '本题备注',
+              prefixIcon: Icon(Icons.notes_rounded),
+            ),
             onChanged: (v) => change(() => s.notes[id] = v),
           ),
           Wrap(
@@ -174,10 +208,14 @@ class _SurveyState extends State<Survey> {
               ),
             ],
           ),
+          const SizedBox(height: 8),
           Text(
             s.missing.isEmpty
                 ? "当前总分 ${result['total']}"
                 : "总分暂不可用 · 未答 ${s.missing.map((m) => m['title']).join('、')}",
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
           ),
           TextButton(
             onPressed: () => change(() {}),
@@ -215,9 +253,15 @@ class _SurveyState extends State<Survey> {
             constraints: const BoxConstraints(maxWidth: 660),
             child: Column(
               children: [
-                const Text('演示用，禁止临床使用'),
-                Text(
-                  "${r['started'].toString().substring(0, 10)} · 图块整理练习 v${r['version']} · ${s.visible.length - s.missing.length}/${s.visible.length}",
+                const DemoNotice(),
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    vertical: 6,
+                    horizontal: 18,
+                  ),
+                  child: Text(
+                    "${r['started'].toString().substring(0, 10)} · 图块整理练习 v${r['version']} · ${s.visible.length - s.missing.length}/${s.visible.length}",
+                  ),
                 ),
                 Expanded(
                   child: ListView(

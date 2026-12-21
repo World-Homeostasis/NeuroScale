@@ -1,6 +1,6 @@
 # NeuroScale · Android 虚拟病例原型
 
-**演示用，禁止临床使用。禁止录入真实资料。** 仅包含原创图块整理练习，数据库未加密，尚未验证安全、备份、正式量表或临床有效性。版本 0.1.0+1，最低 API 29。
+**演示用，禁止临床使用。禁止录入真实资料。** 仅包含原创图块整理练习，数据库未加密，尚未验证安全、备份、正式量表或临床有效性。版本 0.1.1+2，最低 API 29，仅交付 ARM64。采用 Release 优化，沿用本机调试密钥签名，仅供内部测试。
 
 [本次交接及阻塞](HANDOFF.md) · [测试输出](docs/test-results.txt) · [复用矩阵](docs/reuse.md) · [关系图与包格式](docs/architecture.md) · [原计划](docs/plan-v2.md) · [六页预览](../preview.html)
 
@@ -14,11 +14,11 @@ flutter doctor -v
 flutter pub get
 dart analyze
 flutter test --no-pub -r expanded
-flutter build apk --debug --no-pub
+flutter build apk --release --target-platform android-arm64 --no-pub
 adb devices
 ```
 
-可用本地脚本 `./verify.ps1` 顺序执行依赖、分析与测试，附加 `-BuildApk` 构建，附加 `-EmulatorId emulator-5572` 时向指定测试模拟器安装并启动。实际设备编号以 adb 输出为准。APK 预期路径为 build/app/outputs/flutter-apk/app-debug.apk。预览是组件测试输出。Windows 安装微软雅黑且 Flutter 缓存含 MaterialIcons 时可用 `flutter test --no-pub --dart-define=PREVIEW=true test/ui_test.dart` 重新生成上级目录的六张 PNG。
+可用本地脚本 `./verify.ps1` 顺序执行依赖、分析与测试，附加 `-BuildApk` 构建。APK 预期路径为 build/app/outputs/flutter-apk/app-release.apk。只在 ABI 列表包含 arm64-v8a 的隔离测试设备上安装。预览是组件测试输出。Windows 安装微软雅黑且 Flutter 缓存含 MaterialIcons 时可用 `flutter test --no-pub --dart-define=PREVIEW=true test/ui_test.dart` 重新生成上级目录的六张 PNG。
 
 ## 人工走查
 

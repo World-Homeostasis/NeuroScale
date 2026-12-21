@@ -31,6 +31,10 @@ android {
 
     buildTypes {
         release {
+            ndk {
+                abiFilters.clear()
+                abiFilters.add("arm64-v8a")
+            }
             // TODO: Add your own signing config for the release build.
             // Signing with the debug keys for now, so `flutter run --release` works.
             signingConfig = signingConfigs.getByName("debug")
@@ -46,4 +50,13 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+// Transitive AARs may still contribute JNI libraries for other architectures.
+androidComponents {
+    onVariants(selector().withBuildType("release")) { variant ->
+        variant.packaging.jniLibs.excludes.addAll(
+            setOf("**/armeabi-v7a/**", "**/x86/**", "**/x86_64/**")
+        )
+    }
 }
