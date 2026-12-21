@@ -1,0 +1,69 @@
+{
+  "schema_version": 1,
+  "scale_id": "tiles",
+  "version": 1,
+  "metadata": {
+    "name": "图块整理练习",
+    "source": "原创虚构样例",
+    "direction": "完成图块数",
+    "warning": "演示用，禁止临床使用"
+  },
+  "language": "zh-CN",
+  "license": "仅演示",
+  "author": "NeuroScale",
+  "references": [],
+  "disease_category": "自定义",
+  "dimensions": [
+    "排列",
+    "配对"
+  ],
+  "response_options": [
+    {
+      "id": "none",
+      "label": "未完成任何一块",
+      "score": 0
+    },
+    {
+      "id": "one",
+      "label": "完成一块",
+      "score": 1
+    },
+    {
+      "id": "both",
+      "label": "完成两块",
+      "score": 2
+    }
+  ],
+  "items": [
+    {
+      "id": "q0",
+      "variable": "tiles_0",
+      "title": "第一排放好了几块？",
+      "dimension": "排列",
+      "required": true
+    },
+    {
+      "id": "q1",
+      "variable": "tiles_1",
+      "title": "第二排放好了几块？",
+      "dimension": "排列",
+      "required": true,
+      "when": {
+        "id": "q0",
+        "in": [
+          "one",
+          "both"
+        ]
+      }
+    },
+    {
+      "id": "q2",
+      "variable": "tiles_2",
+      "title": "配对区放好了几块？",
+      "dimension": "配对",
+      "required": true
+    }
+  ],
+  "scoring_rules": "sum",
+  "missing_value_policy": "require_visible"
+}

@@ -1,0 +1,444 @@
+﻿import 'dart:convert';
+import 'dart:io';
+
+import 'package:drift/native.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:path_provider/path_provider.dart';
+
+import 'store.dart';
+import 'session.dart';
+import 'survey.dart';
+
+late Store db;
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final dir = await getApplicationSupportDirectory();
+  db = Store(NativeDatabase(File('${dir.path}/neuroscale.db')));
+  await db.publish(
+    jsonDecode(await rootBundle.loadString('assets/demo.scale.json')),
+  );
+  await launch();
+}
+
+final prefs = <String, String>{};
+Future<void> launch() async {
+  for (final row in await db.rows('SELECT * FROM prefs')) {
+    prefs[row['k']] = row['v'];
+  }
+  runApp(const ProviderScope(child: App()));
+}
+
+const colors = {
+  'blue': ('蓝色', 0xff175eab, 0xffa6c8ff),
+  'green': ('绿色', 0xff176b49, 0xff87dbb1),
+  'purple': ('紫色', 0xff6941a5, 0xffd3b8ff),
+  'yellow': ('黄色', 0xff805600, 0xffffd56a),
+};
+final appearance = Provider((ref) => Map.of(prefs));
+final router = GoRouter(
+  routes: [
+    GoRoute(path: '/', builder: (_, state) => const Home()),
+    GoRoute(
+      path: '/record/:id',
+      builder: (_, state) => Survey(db, state.pathParameters['id']!),
+    ),
+    GoRoute(path: '/settings', builder: (_, state) => const Settings()),
+  ],
+);
+
+class App extends ConsumerWidget {
+  const App({super.key});
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final p = ref.watch(appearance);
+    final c = colors[p['color']] ?? colors['blue']!;
+    ThemeData theme(Brightness b) {
+      final seed = Color(b == Brightness.light ? c.$2 : c.$3);
+      return ThemeData(
+        useMaterial3: true,
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: seed,
+          brightness: b,
+          primary: seed,
+        ),
+      );
+    }
+
+    return MaterialApp.router(
+      debugShowCheckedModeBanner: false,
+      routerConfig: router,
+      locale: const Locale('zh', 'CN'),
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      supportedLocales: const [Locale('zh', 'CN')],
+      theme: theme(Brightness.light),
+      darkTheme: theme(Brightness.dark),
+      themeMode: ThemeMode.values.firstWhere(
+        (v) => v.name == p['mode'],
+        orElse: () => ThemeMode.system,
+      ),
+    );
+  }
+}
+
+class Settings extends ConsumerWidget {
+  const Settings({super.key});
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final p = ref.watch(appearance);
+    Widget choice(String k, String value, String label, bool selected) =>
+        ListTile(
+          title: Text(label),
+          selected: selected,
+          trailing: selected ? const Icon(Icons.check) : null,
+          onTap: () async {
+            await db.pref(k, value);
+            prefs[k] = value;
+            ref.invalidate(appearance);
+          },
+        );
+    return Scaffold(
+      appBar: AppBar(title: const Text('设置 · 外观')),
+      body: ListView(
+        children: [
+          const ListTile(title: Text('主题色')),
+          for (final c in colors.entries)
+            choice(
+              'color',
+              c.key,
+              c.value.$1,
+              (colors.containsKey(p['color']) ? p['color'] : 'blue') == c.key,
+            ),
+          const Divider(),
+          for (final m in {
+            'system': '跟随系统',
+            'light': '浅色',
+            'dark': '深色',
+          }.entries)
+            choice('mode', m.key, m.value, (p['mode'] ?? 'system') == m.key),
+        ],
+      ),
+    );
+  }
+}
+
+String stamp(dynamic s) => s.toString().substring(0, 19).replaceFirst('T', ' ');
+String person(Json p) => "${p['pid']}  ${p['name']}";
+
+class Home extends StatefulWidget {
+  const Home({super.key});
+  @override
+  State<Home> createState() => _HomeState();
+}
+
+class _HomeState extends State<Home> {
+  int tab = 0;
+  Json? selected;
+  String query = '';
+  List<Json> patients = [], records = [];
+  Json? scale;
+  @override
+  void initState() {
+    super.initState();
+    reload();
+  }
+
+  Future<void> reload() async {
+    patients = await db.rows('SELECT * FROM patients ORDER BY pid');
+    records = await db.records();
+    scale = await db.active();
+    if (mounted) setState(() {});
+  }
+
+  Future<void> add() async {
+    String pid = 'D-${uid().substring(0, 6)}', name = '', error = '';
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, update) => AlertDialog(
+          title: const Text('新建虚拟患者'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextFormField(
+                  initialValue: pid,
+                  decoration: const InputDecoration(labelText: 'PID'),
+                  onChanged: (v) => pid = v.trim(),
+                ),
+                TextField(
+                  decoration: const InputDecoration(labelText: '虚拟姓名（选填）'),
+                  onChanged: (v) => update(() => name = v.trim()),
+                ),
+                if (name.isNotEmpty && patients.any((p) => p['name'] == name))
+                  const Text('已有同名患者，请核对 PID'),
+                if (error.isNotEmpty) Text(error),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('取消'),
+            ),
+            FilledButton(
+              onPressed: () async {
+                if (pid.isEmpty ||
+                    patients.any(
+                      (p) =>
+                          p['pid'].toString().toLowerCase() ==
+                          pid.toLowerCase(),
+                    )) {
+                  update(() => error = 'PID 为空或已存在');
+                  return;
+                }
+                try {
+                  await db.patient(pid, name);
+                  if (ctx.mounted) Navigator.pop(ctx, true);
+                } catch (_) {
+                  if (ctx.mounted) update(() => error = '未保存，请检查编号和存储空间');
+                }
+              },
+              child: const Text('保存'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (yes == true) {
+      query = '';
+      await reload();
+    }
+  }
+
+  Future<void> open(String id) async {
+    await context.push('/record/$id');
+    await reload();
+  }
+
+  Future<void> start(Json p) async {
+    final visits = await db.rows(
+      'SELECT * FROM encounters WHERE patient=? ORDER BY rowid DESC',
+      [p['id']],
+    );
+    if (!mounted) return;
+    final option = await showModalBottomSheet<Json>(
+      context: context,
+      useSafeArea: true,
+      builder: (ctx) => ListView(
+        shrinkWrap: true,
+        children: [
+          ListTile(
+            title: Text('核对患者 · ${person(p)}'),
+            subtitle: Text("图块整理练习 v${scale!['version']} · 演示用，禁止临床使用"),
+          ),
+          for (final kind in ['初诊', '随访'])
+            ListTile(
+              leading: const Icon(Icons.add),
+              title: Text('新建$kind'),
+              onTap: () => Navigator.pop(ctx, {'kind': kind}),
+            ),
+          for (final v in visits)
+            ListTile(
+              title: Text("沿用${v['kind']} · ${stamp(v['started'])}"),
+              onTap: () => Navigator.pop(ctx, v),
+            ),
+        ],
+      ),
+    );
+    if (option == null) return;
+    final id = await db.start(p['id'], option['kind'], visit: option['id']);
+    if (mounted) await open(id);
+  }
+
+  Widget record(Json r) {
+    final result = jsonDecode(r['body'])['result'];
+    return Card(
+      child: ListTile(
+        onTap: () => open(r['id']),
+        title: Text("${person(r)} · ${r['kind']}"),
+        subtitle: Text(
+          "${stamp(r['started'])}  v${r['version']}\n${result == null ? '草稿 · 继续评估' : '已提交 · 总分 ${result['total']}'}",
+        ),
+        trailing: const Icon(Icons.chevron_right),
+      ),
+    );
+  }
+
+  Widget detail(Json p) {
+    final history = records.where((r) => r['patient'] == p['id']);
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        ListTile(
+          leading: IconButton(
+            onPressed: () => setState(() => selected = null),
+            icon: const Icon(Icons.arrow_back),
+          ),
+          title: Text(person(p)),
+          subtitle: Text(
+            '${history.map((r) => r["visit"]).toSet().length} 次就诊',
+          ),
+        ),
+        FilledButton.icon(
+          onPressed: () => start(p),
+          icon: const Icon(Icons.add),
+          label: const Text('评估 · 图块整理练习'),
+        ),
+        const SizedBox(height: 20),
+        for (final id in history.map((r) => r['visit']).toSet()) ...[
+          Text(
+            "就诊 · ${stamp(history.lastWhere((r) => r['visit'] == id)['started'])}",
+          ),
+          for (final r in history.where((r) => r['visit'] == id)) record(r),
+        ],
+      ],
+    );
+  }
+
+  Future<void> upgrade() async {
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('发布测试版 v2？'),
+        content: const Text('新评估将改用新版，原版仅保留给草稿和历史。'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('取消'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('发布'),
+          ),
+        ],
+      ),
+    );
+    if (yes != true) return;
+    final Json next = jsonDecode(jsonEncode(scale));
+    next['version'] = 2;
+    next['items'][2]['title'] = '配对区最终放好了几块？';
+    await db.publish(next);
+    await reload();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final wide = MediaQuery.sizeOf(context).width >= 760;
+    final list = ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        if (tab == 0)
+          FilledButton.icon(
+            onPressed: add,
+            icon: const Icon(Icons.person_add_outlined),
+            label: const Text('新建虚拟患者'),
+          ),
+        if (tab == 1 && scale != null) ...[
+          Card(
+            child: ListTile(
+              title: Text("图块整理练习  v${scale!['version']}"),
+              subtitle: const Text('自定义 · 3 题 · 单选求和\n选一名虚拟患者开始评估'),
+            ),
+          ),
+          if (scale!['version'] == 1)
+            TextButton(onPressed: upgrade, child: const Text('发布测试新版')),
+        ],
+        const SizedBox(height: 12),
+        TextFormField(
+          key: ValueKey(tab),
+          initialValue: query,
+          decoration: const InputDecoration(
+            prefixIcon: Icon(Icons.search),
+            hintText: '搜索 PID 或姓名',
+            border: OutlineInputBorder(),
+          ),
+          onChanged: (s) => setState(() => query = s.trim()),
+        ),
+        const SizedBox(height: 12),
+        if (tab != 2) ...[
+          if (patients.isEmpty) const ListTile(title: Text('请先到患者页新建虚拟档案')),
+          for (final p in patients.where((p) => person(p).contains(query)))
+            ListTile(
+              title: Text(person(p)),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () {
+                if (tab == 1) {
+                  start(p);
+                } else {
+                  setState(() => selected = p);
+                }
+              },
+            ),
+        ] else ...[
+          if (records.isEmpty) const ListTile(title: Text('暂无评估记录')),
+          for (final r in records.where((r) => person(r).contains(query)))
+            record(r),
+        ],
+      ],
+    );
+    return PopScope(
+      canPop: selected == null,
+      onPopInvokedWithResult: (did, _) {
+        if (!did) setState(() => selected = null);
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(['患者', '量表库', '评估记录'][tab]),
+          actions: [
+            IconButton(
+              onPressed: () => context.push('/settings'),
+              icon: const Icon(Icons.settings_outlined),
+            ),
+          ],
+        ),
+        body: SafeArea(
+          child: Column(
+            children: [
+              const Text('演示用，禁止临床使用'),
+              Expanded(
+                child: wide && tab == 0
+                    ? Row(
+                        children: [
+                          Expanded(child: list),
+                          const VerticalDivider(),
+                          Expanded(
+                            child: selected == null
+                                ? const Center(child: Text('选择患者查看就诊'))
+                                : detail(selected!),
+                          ),
+                        ],
+                      )
+                    : selected == null
+                    ? list
+                    : detail(selected!),
+              ),
+            ],
+          ),
+        ),
+        bottomNavigationBar: NavigationBar(
+          selectedIndex: tab,
+          onDestinationSelected: (i) => setState(() {
+            tab = i;
+            selected = null;
+            query = '';
+          }),
+          destinations: const [
+            NavigationDestination(
+              icon: Icon(Icons.people_outline),
+              label: '患者',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.library_books_outlined),
+              label: '量表',
+            ),
+            NavigationDestination(icon: Icon(Icons.history), label: '评估记录'),
+          ],
+        ),
+      ),
+    );
+  }
+}

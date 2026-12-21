@@ -1,0 +1,33 @@
+# NeuroScale · Android 虚拟病例原型
+
+**演示用，禁止临床使用。禁止录入真实资料。** 仅包含原创图块整理练习，数据库未加密，尚未验证安全、备份、正式量表或临床有效性。版本 0.1.0+1，最低 API 29。
+
+[本次交接及阻塞](HANDOFF.md) · [测试输出](docs/test-results.txt) · [复用矩阵](docs/reuse.md) · [关系图与包格式](docs/architecture.md) · [原计划](docs/plan-v2.md) · [六页预览](../preview.html)
+
+## 运行与复测
+
+在工程目录打开 PowerShell，加载本机 Flutter 与 Android SDK。首次下载依赖和编译需要联网。演示流程仅使用本地数据库。
+
+```powershell
+$env:Path += ';' + [Environment]::GetEnvironmentVariable('Path','User')
+flutter doctor -v
+flutter pub get
+dart analyze
+flutter test --no-pub -r expanded
+flutter build apk --debug --no-pub
+adb devices
+```
+
+可用本地脚本 `./verify.ps1` 顺序执行依赖、分析与测试，附加 `-BuildApk` 构建，附加 `-EmulatorId emulator-5572` 时向指定测试模拟器安装并启动。实际设备编号以 adb 输出为准。APK 预期路径为 build/app/outputs/flutter-apk/app-debug.apk。预览是组件测试输出。Windows 安装微软雅黑且 Flutter 缓存含 MaterialIcons 时可用 `flutter test --no-pub --dart-define=PREVIEW=true test/ui_test.dart` 重新生成上级目录的六张 PNG。
+
+## 人工走查
+
+1. 仅用隔离的测试设备，关闭网络。患者页建立 001 和 002，姓名都填虚拟甲。重复 001 应被拒绝。
+2. 打开 001，点评估并新建初诊。第一题选未完成任何一块，填备注，点下一题。第二排条件题跳过，配对题未答。总分暂不可用。等到显示已保存。
+3. 用 adb 对测试包 org.neuroscale.neuroscale 执行 am force-stop。重新启动，从评估记录打开草稿，核对 PID、当前题、首题零分和备注。配对题选完成一块，提交得 1 分。
+4. 从量表页选 001，新建随访，依次填 2、2、1，提交得 5 分。检查 002 无记录。选沿用就诊可以在同一就诊新增评估。
+5. 从量表页发布测试新版，旧报告须保持 v1 的题干和分值，新评估应为 v2。切换主题、旋转设备、调整字体、重启，核对草稿和偏好。按计划分别在 API 29 和较新 Android 留存证据。
+
+## 继续开发
+
+先读 HANDOFF.md。main.dart 管理启动、路由、主题和列表，survey.dart 管理逐题与报告，session.dart 为计分器，store.dart 管理 Drift SQL、事务和快照。pubspec.lock 固定依赖。此工程是独立的本地 Git 仓库，不含远程发布配置。
