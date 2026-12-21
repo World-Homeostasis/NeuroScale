@@ -1,0 +1,135 @@
+{
+  "schema_version": 1,
+  "scale_id": "gallery",
+  "version": 1,
+  "metadata": {
+    "name": "画廊布置练习",
+    "source": "原创虚拟测试",
+    "direction": "完成数量",
+    "warning": "演示用，禁止临床使用"
+  },
+  "language": "zh-CN",
+  "license": "仅供演示测试",
+  "author": "NeuroScale",
+  "references": [],
+  "disease_category": "自定义",
+  "dimensions": [
+    "陈列",
+    "归档"
+  ],
+  "response_options": [
+    {
+      "id": "n0",
+      "label": "0 件",
+      "score": 0
+    },
+    {
+      "id": "n1",
+      "label": "1 件",
+      "score": 1
+    },
+    {
+      "id": "n2",
+      "label": "2 件",
+      "score": 2
+    },
+    {
+      "id": "n3",
+      "label": "3 件",
+      "score": 3
+    },
+    {
+      "id": "n4",
+      "label": "4 件",
+      "score": 4
+    }
+  ],
+  "items": [
+    {
+      "id": "s1",
+      "title": "展台 1 已整理几件？",
+      "dimension": "陈列",
+      "variable": "s1",
+      "required": true
+    },
+    {
+      "id": "s2",
+      "title": "展台 2 已整理几件？",
+      "dimension": "陈列",
+      "variable": "s2",
+      "required": true
+    },
+    {
+      "id": "s3",
+      "title": "展台 3 已整理几件？",
+      "dimension": "陈列",
+      "variable": "s3",
+      "required": true
+    },
+    {
+      "id": "s4",
+      "title": "展台 4 已整理几件？",
+      "dimension": "陈列",
+      "variable": "s4",
+      "required": true
+    },
+    {
+      "id": "s5",
+      "title": "展台 5 已整理几件？",
+      "dimension": "陈列",
+      "variable": "s5",
+      "required": true
+    },
+    {
+      "id": "s6",
+      "title": "展台 6 已整理几件？",
+      "dimension": "陈列",
+      "variable": "s6",
+      "required": true
+    },
+    {
+      "id": "s7",
+      "title": "资料架 1 已整理几件？",
+      "dimension": "归档",
+      "variable": "s7",
+      "required": true
+    },
+    {
+      "id": "s8",
+      "title": "资料架 2 已整理几件？",
+      "dimension": "归档",
+      "variable": "s8",
+      "required": true
+    },
+    {
+      "id": "s9",
+      "title": "资料架 3 已整理几件？",
+      "dimension": "归档",
+      "variable": "s9",
+      "required": true
+    },
+    {
+      "id": "s10",
+      "title": "资料架 4 已整理几件？",
+      "dimension": "归档",
+      "variable": "s10",
+      "required": true
+    },
+    {
+      "id": "s11",
+      "title": "资料架 5 已整理几件？",
+      "dimension": "归档",
+      "variable": "s11",
+      "required": true
+    },
+    {
+      "id": "s12",
+      "title": "资料架 6 已整理几件？",
+      "dimension": "归档",
+      "variable": "s12",
+      "required": true
+    }
+  ],
+  "scoring_rules": "sum",
+  "missing_value_policy": "require_visible"
+}

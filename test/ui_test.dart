@@ -121,7 +121,7 @@ void main() {
     addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
     await t.pumpAndSettle();
     await tap('患者');
-    await t.drag(find.byType(ListView).first, const Offset(0,-270));
+    await t.drag(find.byType(ListView).first, const Offset(0, -270));
     await t.pumpAndSettle();
     await tap('001  虚拟甲');
     expect(find.text('2 次就诊'), findsOneWidget);

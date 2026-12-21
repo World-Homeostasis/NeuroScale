@@ -1,0 +1,94 @@
+{
+  "schema_version": 1,
+  "scale_id": "sorting",
+  "version": 1,
+  "metadata": {
+    "name": "分类核对练习",
+    "source": "原创虚拟测试",
+    "direction": "题分均值",
+    "warning": "演示用，禁止临床使用"
+  },
+  "language": "zh-CN",
+  "license": "仅供演示测试",
+  "author": "NeuroScale",
+  "references": [],
+  "disease_category": "自定义",
+  "dimensions": [
+    "准确",
+    "整理"
+  ],
+  "response_options": [
+    {
+      "id": "n0",
+      "label": "0 件",
+      "score": 0
+    },
+    {
+      "id": "n1",
+      "label": "1 件",
+      "score": 1
+    },
+    {
+      "id": "n2",
+      "label": "2 件",
+      "score": 2
+    },
+    {
+      "id": "n3",
+      "label": "3 件",
+      "score": 3
+    },
+    {
+      "id": "n4",
+      "label": "4 件",
+      "score": 4
+    }
+  ],
+  "items": [
+    {
+      "id": "a",
+      "title": "已核对几件？",
+      "dimension": "准确",
+      "variable": "s1",
+      "required": true
+    },
+    {
+      "id": "b",
+      "title": "错放几件？",
+      "dimension": "准确",
+      "variable": "s2",
+      "required": true,
+      "reverse": true,
+      "when": {
+        "id": "a",
+        "in": [
+          "n1",
+          "n2",
+          "n3",
+          "n4"
+        ]
+      }
+    },
+    {
+      "id": "c",
+      "title": "完成归类了吗？",
+      "dimension": "整理",
+      "variable": "s3",
+      "required": true,
+      "options": [
+        {
+          "id": "no",
+          "label": "未完成",
+          "score": 0
+        },
+        {
+          "id": "yes",
+          "label": "已完成",
+          "score": 2
+        }
+      ]
+    }
+  ],
+  "scoring_rules": "mean",
+  "missing_value_policy": "allow_incomplete"
+}

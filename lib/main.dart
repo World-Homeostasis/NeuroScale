@@ -1,7 +1,9 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:drift/native.dart';
+import 'editor.dart';
+import 'exchange.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
@@ -18,7 +20,7 @@ late Store db;
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final dir = await getApplicationSupportDirectory();
-  db = Store(NativeDatabase(File('${dir.path}/neuroscale.db')));
+  db = openStore(File('${dir.path}/neuroscale.db'));
   await db.publish(
     jsonDecode(await rootBundle.loadString('assets/demo.scale.json')),
   );
@@ -210,6 +212,195 @@ class _HomeState extends State<Home> {
   String query = '';
   List<Json> patients = [], records = [];
   Json? scale;
+  List<Json> scales = [];
+  Future<void> guard(Future<void> Function() action) async {
+    try {
+      await action();
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              e is FormatException
+                  ? e.message
+                  : e is StateError
+                  ? e.message
+                  : '操作失败，请检查 JSON 格式、文件大小（上限 512 KiB）及存储权限',
+            ),
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> manage({
+    Json? source,
+    bool copy = false,
+    bool load = false,
+    Json? draft,
+  }) async {
+    final Json? d = load
+        ? await readPackage()
+        : await Navigator.push<Json>(
+            context,
+            MaterialPageRoute(
+              builder: (_) => Editor(source: source, copy: copy, draft: draft),
+            ),
+          );
+    if (d == null || !mounted) return;
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('${titleOf(d)} · v${d["version"]}'),
+        content: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(versionId(d)),
+              Text('来源 · ${d["metadata"]["source"]}'),
+              Text('许可声明 · ${d["license"]}'),
+              Text(
+                '规则 · ${rules[d["scoring_rules"]]}，${policies[d["missing_value_policy"]]}',
+              ),
+              const Text('仅限虚拟数据。每个量表以最高版本为当前版。已提交报告保持不变。'),
+              for (final Json q in d['items'])
+                ListTile(
+                  title: Text(q['title']),
+                  subtitle: Text(
+                    "${q['dimension']} ${q['reverse'] == true ? '反向' : ''} ${q['when'] ?? ''}\n${choices(d, q).map((o) => '${o["label"]} (${o["score"]})').join(' / ')}",
+                  ),
+                ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('取消'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('确认发布'),
+          ),
+        ],
+      ),
+    );
+    if (confirm != true) {
+      if (!load && mounted) return manage(source: source, copy: copy, draft: d);
+      return;
+    }
+    final added = await db.publish(d);
+    scale = await db.active(d['scale_id']);
+    await reload();
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            added ? '量表已保存，当前 v${scale!["version"]}' : '相同内容已存在，未重复导入',
+          ),
+        ),
+      );
+    }
+  }
+
+  Future<void> exportScale(Json d) async {
+    final saved = await writeFile(
+      '${d["scale_id"]}-v${d["version"]}.scale.json',
+      packageText(d),
+    );
+    if (saved && mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('已导出量表定义，不含评估数据')));
+    }
+  }
+
+  Future<void> choose(Json person) async {
+    if (scales.length == 1) {
+      return start(person, scales.single);
+    }
+    final d = await showModalBottomSheet<Json>(
+      context: context,
+      useSafeArea: true,
+      builder: (ctx) => ListView(
+        shrinkWrap: true,
+        children: [
+          const ListTile(title: Text('选择量表')),
+          for (final item in scales)
+            ListTile(
+              title: Text(titleOf(item)),
+              subtitle: Text(versionId(item)),
+              onTap: () => Navigator.pop(ctx, item),
+            ),
+        ],
+      ),
+    );
+    if (d != null && mounted) await start(person, d);
+  }
+
+  Widget library() {
+    final current = scale!;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Wrap(
+          spacing: 8,
+          children: [
+            TextButton.icon(
+              onPressed: () => guard(() => manage()),
+              icon: const Icon(Icons.add),
+              label: const Text('创建量表'),
+            ),
+            TextButton.icon(
+              onPressed: () => guard(() => manage(load: true)),
+              icon: const Icon(Icons.file_open_outlined),
+              label: const Text('导入量表'),
+            ),
+          ],
+        ),
+        DropdownButton<String>(
+          value: current['scale_id'],
+          isExpanded: true,
+          items: [
+            for (final d in scales)
+              DropdownMenuItem(
+                value: d['scale_id'],
+                child: Text(
+                  '${titleOf(d)} · ${d["scale_id"]}',
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+          ],
+          onChanged: (v) => setState(
+            () => scale = scales.firstWhere((d) => d['scale_id'] == v),
+          ),
+        ),
+        Summary(
+          '${titleOf(current)}  v${current["version"]}',
+          '${current["items"].length} 题 · ${rules[current["scoring_rules"]]} · ${current["language"]}',
+        ),
+        Wrap(
+          spacing: 6,
+          children: [
+            TextButton(
+              onPressed: () => guard(() => manage(source: current)),
+              child: const Text('编辑新版'),
+            ),
+            TextButton(
+              onPressed: () => guard(() => manage(source: current, copy: true)),
+              child: const Text('复制'),
+            ),
+            TextButton(
+              onPressed: () => guard(() => exportScale(current)),
+              child: const Text('导出量表'),
+            ),
+          ],
+        ),
+        const Section('选择评估对象'),
+      ],
+    );
+  }
+
   @override
   void initState() {
     super.initState();
@@ -219,7 +410,11 @@ class _HomeState extends State<Home> {
   Future<void> reload() async {
     patients = await db.rows('SELECT * FROM patients ORDER BY pid');
     records = await db.records();
-    scale = await db.active();
+    scales = await db.catalog();
+    scale = scales.firstWhere(
+      (d) => d['scale_id'] == scale?['scale_id'],
+      orElse: () => scales.first,
+    );
     if (mounted) setState(() {});
   }
 
@@ -289,7 +484,7 @@ class _HomeState extends State<Home> {
     await reload();
   }
 
-  Future<void> start(Json p) async {
+  Future<void> start(Json p, Json chosen) async {
     final visits = await db.rows(
       'SELECT * FROM encounters WHERE patient=? ORDER BY rowid DESC',
       [p['id']],
@@ -303,7 +498,9 @@ class _HomeState extends State<Home> {
         children: [
           ListTile(
             title: Text('核对患者 · ${person(p)}'),
-            subtitle: Text("图块整理练习 v${scale!['version']} · 演示用，禁止临床使用"),
+            subtitle: Text(
+              "${titleOf(chosen)} v${chosen['version']} · 演示用，禁止临床使用",
+            ),
           ),
           for (final kind in ['初诊', '随访'])
             ListTile(
@@ -320,12 +517,19 @@ class _HomeState extends State<Home> {
       ),
     );
     if (option == null) return;
-    final id = await db.start(p['id'], option['kind'], visit: option['id']);
+    final id = await db.start(
+      p['id'],
+      option['kind'],
+      visit: option['id'],
+      scaleId: chosen['scale_id'],
+      expected: chosen['version'],
+    );
     if (mounted) await open(id);
   }
 
   Widget record(Json r) {
-    final result = jsonDecode(r['body'])['result'];
+    final body = jsonDecode(r['body']);
+    final result = body['result'];
     return Card(
       child: ListTile(
         leading: Mark(
@@ -334,7 +538,7 @@ class _HomeState extends State<Home> {
         onTap: () => open(r['id']),
         title: Text("${person(r)} · ${r['kind']}"),
         subtitle: Text(
-          "${stamp(r['started'])}  v${r['version']}\n${result == null ? '草稿 · 继续评估' : '已提交 · 总分 ${result['total']}'}",
+          "${titleOf(body['scale'])} · ${stamp(r['started'])}  v${r['version']}\n${result == null ? '草稿 · 继续评估' : '已提交 · ${result['total'] == null ? '无总分' : '总分 ${result['total']}'}'}",
         ),
         trailing: const Icon(Icons.chevron_right_rounded),
       ),
@@ -365,9 +569,11 @@ class _HomeState extends State<Home> {
         ),
         const SizedBox(height: 14),
         FilledButton.icon(
-          onPressed: () => start(p),
+          onPressed: () => guard(() => choose(p)),
           icon: const Icon(Icons.add),
-          label: const Text('评估 · 图块整理练习'),
+          label: Text(
+            scales.length == 1 ? '评估 · ${titleOf(scales.single)}' : '选择量表并评估',
+          ),
         ),
         if (history.isEmpty)
           const Empty(
@@ -383,32 +589,6 @@ class _HomeState extends State<Home> {
         ],
       ],
     );
-  }
-
-  Future<void> upgrade() async {
-    final yes = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('发布测试版 v2？'),
-        content: const Text('新评估将改用新版，原版仅保留给草稿和历史。'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('取消'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('发布'),
-          ),
-        ],
-      ),
-    );
-    if (yes != true) return;
-    final Json next = jsonDecode(jsonEncode(scale));
-    next['version'] = 2;
-    next['items'][2]['title'] = '配对区最终放好了几块？';
-    await db.publish(next);
-    await reload();
   }
 
   @override
@@ -440,12 +620,15 @@ class _HomeState extends State<Home> {
             ),
           ),
         ],
-        if (tab == 1 && scale != null) ...[
-          Summary("图块整理练习  v${scale!['version']}", '自定义   ·   3 题   ·   单选求和'),
-          if (scale!['version'] == 1)
-            TextButton(onPressed: upgrade, child: const Text('发布测试新版')),
-          const Section('选择评估对象'),
-        ],
+        if (tab == 1 && scale != null) library(),
+        if (tab == 2)
+          TextButton.icon(
+            onPressed: found.any((r) => r['submitted'] != null)
+                ? () => guard(() => exportData(context, found))
+                : null,
+            icon: const Icon(Icons.download),
+            label: const Text('导出筛选记录'),
+          ),
         if (tab == 2)
           Summary(
             '评估概览',
@@ -495,7 +678,7 @@ class _HomeState extends State<Home> {
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () {
                   if (tab == 1) {
-                    start(p);
+                    guard(() => start(p, scale!));
                   } else {
                     setState(() => selected = p);
                   }

@@ -1,3 +1,8 @@
+﻿# NeuroScale 0.2.0+3
+
+**仅限虚拟病例，禁止临床使用。** Android 10+，ARM64，Release 内部调试密钥签名。运行 flutter pub get、flutter analyze、flutter test，构建 flutter build apk --release --target-platform android-arm64。参见 [交接](HANDOFF.md)、[示例](examples/)、[当前架构](docs/architecture.md)。
+
+## 以下归档为 0.1.1 说明
 # NeuroScale · Android 虚拟病例原型
 
 **演示用，禁止临床使用。禁止录入真实资料。** 仅包含原创图块整理练习，数据库未加密，尚未验证安全、备份、正式量表或临床有效性。版本 0.1.1+2，最低 API 29，仅交付 ARM64。采用 Release 优化，沿用本机调试密钥签名，仅供内部测试。
@@ -31,3 +36,4 @@ adb devices
 ## 继续开发
 
 先读 HANDOFF.md。main.dart 管理启动、路由、主题和列表，survey.dart 管理逐题与报告，session.dart 为计分器，store.dart 管理 Drift SQL、事务和快照。pubspec.lock 固定依赖。此工程是独立的本地 Git 仓库，不含远程发布配置。
+

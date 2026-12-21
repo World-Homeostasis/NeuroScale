@@ -1,0 +1,209 @@
+import 'dart:convert';
+
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'session.dart';
+
+const files = MethodChannel('neuroscale/files');
+Future<Json?> readPackage() async {
+  final bytes = await files.invokeMethod<Uint8List>('open');
+  if (bytes == null) return null;
+  return parseDefinition(utf8.decode(bytes));
+}
+
+Future<bool> writeFile(String name, String text) async =>
+    await files.invokeMethod<bool>('save', {
+      'name': name,
+      'mime': name.endsWith('.csv') ? 'text/csv' : 'application/json',
+      'bytes': utf8.encode(text),
+    }) ??
+    false;
+String packageText(Json d) {
+  validate(d);
+  return jsonEncode(d);
+}
+
+String cell(Object? value) {
+  var text = value?.toString() ?? '';
+  if (value is String && RegExp(r'^\s*[=+@-]').hasMatch(text)) text = "'$text";
+  return '"${text.replaceAll('"', '""')}"';
+}
+
+const exportFormats = ['逐题长表 CSV', '评估宽表 CSV', '结构化 JSON'];
+String research(
+  List<Json> records,
+  int format, {
+  bool pid = false,
+  bool name = false,
+  bool note = false,
+}) {
+  final data = <Json>[];
+  final columns = <String>{};
+  for (final r in records) {
+    if (r['submitted'] == null) continue;
+    final Json body = jsonDecode(r['body']),
+        d = body['scale'],
+        result = body['result'];
+    final items = <Json>[];
+    for (final Json item in result['items']) {
+      final q = d['items'].firstWhere((q) => q['id'] == item['id']);
+      final col = '${versionId(d)}.${item["variable"]}';
+      columns.add(col);
+      items.add({
+        'item_id': item['id'],
+        'variable': item['variable'],
+        'dimension': q['dimension'],
+        'answer': item['option'],
+        'raw_score': item.containsKey('raw') ? item['raw'] : item['score'],
+        'score': item['score'],
+        'missing_reason': item['reason'],
+        if (note) 'note': item['note'],
+      });
+    }
+    data.add({
+      if (pid) 'pid': r['pid'],
+      if (name) 'name': r['name'],
+      'patient_id': r['patient'],
+      'encounter_id': r['visit'],
+      'encounter_type': r['kind'],
+      'assessment_id': r['id'],
+      'scale_id': r['scale_id'],
+      'version_id': r['version_id'],
+      'version': r['version'],
+      'engine': body['engine'],
+      'started': r['started'],
+      'submitted': r['submitted'],
+      'complete': result['complete'] ?? true,
+      'total': result['total'],
+      'dimensions': result['dimensions'],
+      'items': items,
+    });
+  }
+  if (data.isEmpty) throw StateError('没有已提交记录');
+  if (format == 2) return jsonEncode({'format': 1, 'assessments': data});
+  final csv = StringBuffer('\uFEFF');
+  void line(Iterable values) => csv.write('${values.map(cell).join(",")}\r\n');
+  final head = data.first.keys.where((k) => k != 'items');
+  line([
+    ...head,
+    if (format == 0) ...data.first['items'].first.keys else ...columns,
+  ]);
+  for (final row in data) {
+    final base = head.map(
+      (k) => k == 'dimensions' ? jsonEncode(row[k]) : row[k],
+    );
+    if (format == 0) {
+      for (final Json i in row['items']) {
+        line([...base, ...i.values]);
+      }
+    } else {
+      final values = {
+        for (final i in row['items'])
+          "${row['version_id']}.${i['variable']}": i['score'],
+      };
+      line([...base, ...columns.map((k) => values[k])]);
+    }
+  }
+  return csv.toString();
+}
+
+Future<void> exportData(BuildContext context, List<Json> rows) async {
+  final submitted = rows.where((r) => r['submitted'] != null).toList();
+  int? mode;
+  int format = 0;
+  bool pid = false, name = false, note = false;
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, update) => AlertDialog(
+        title: const Text('导出当前筛选结果'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '${submitted.map((r) => r["patient"]).toSet().length} 位患者 · ${submitted.length} 次已提交评估，排除草稿',
+              ),
+              DropdownButton<int>(
+                value: format,
+                isExpanded: true,
+                items: [
+                  for (final f in exportFormats.indexed)
+                    DropdownMenuItem(value: f.$1, child: Text(f.$2)),
+                ],
+                onChanged: (v) => update(() => format = v!),
+              ),
+              Wrap(
+                spacing: 6,
+                children: [
+                  for (final entry in ['完整', '去直接标识', '自定义'].indexed)
+                    ChoiceChip(
+                      label: Text(entry.$2),
+                      selected: mode == entry.$1,
+                      onSelected: (_) => update(() {
+                        mode = entry.$1;
+                        pid = name = note = mode == 0;
+                      }),
+                    ),
+                ],
+              ),
+              if (mode == 2) ...[
+                CheckboxListTile(
+                  title: const Text('PID'),
+                  value: pid,
+                  onChanged: (v) => update(() => pid = v!),
+                ),
+                CheckboxListTile(
+                  title: const Text('姓名'),
+                  value: name,
+                  onChanged: (v) => update(() => name = v!),
+                ),
+                if (format != 1)
+                  CheckboxListTile(
+                    title: const Text('逐题备注'),
+                    value: note,
+                    onChanged: (v) => update(() => note = v!),
+                  ),
+              ],
+              if (mode != null)
+                Text(
+                  'PID ${pid ? "包含" : "排除"} · 姓名 ${name ? "包含" : "排除"} · 自由备注 ${note && format != 1 ? "包含" : "排除"}',
+                ),
+              Text(
+                format == 1
+                    ? '每行一次评估。条目列为计分值，缺失留空，宽表不含备注。'
+                    : '包含选项 ID、原始分、计分值及缺失原因。',
+              ),
+              const Text('均保留关联 UUID、时间、版本、维度与总分，可能重新识别。明文文件将离开应用控制范围。仅限虚拟数据。'),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('取消'),
+          ),
+          FilledButton(
+            onPressed: mode == null || submitted.isEmpty
+                ? null
+                : () => Navigator.pop(ctx, true),
+            child: const Text('确认导出'),
+          ),
+        ],
+      ),
+    ),
+  );
+  if (ok == true) {
+    final text = research(submitted, format, pid: pid, name: name, note: note);
+    final saved = await writeFile(
+      ['items.csv', 'assessments.csv', 'assessments.json'][format],
+      text,
+    );
+    if (saved && context.mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('已导出')));
+    }
+  }
+}

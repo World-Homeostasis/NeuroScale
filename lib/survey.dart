@@ -78,7 +78,7 @@ class _SurveyState extends State<Survey> {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       Summary(
-        "评估报告 · 总分 ${result['total']}",
+        "评估报告 · ${result["total"] == null ? (result["complete"] == false ? "未完整 · 无总分" : "仅维度分") : "总分 ${result['total']}"}",
         "提交时间 ${row!['submitted'].toString().replaceFirst('T', ' ').substring(0, 19)}",
         icon: Icons.task_alt_rounded,
       ),
@@ -90,7 +90,7 @@ class _SurveyState extends State<Survey> {
               ListTile(
                 title: Text(d.key),
                 trailing: Text(
-                  '${d.value} 分',
+                  d.value == null ? '—' : '${d.value} 分',
                   style: TextStyle(
                     fontWeight: FontWeight.w700,
                     fontSize: 18,
@@ -151,7 +151,7 @@ class _SurveyState extends State<Survey> {
                 ?.copyWith(fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 16),
-          for (final option in s.options)
+          for (final option in choices(s.scale, q))
             Card(
               color: s.answers[id] == option['id']
                   ? Theme.of(context).colorScheme.primary.withValues(alpha: .1)
@@ -168,10 +168,15 @@ class _SurveyState extends State<Survey> {
                       : Icons.radio_button_off,
                 ),
                 title: Text(option['label']),
-                trailing: Text("${option['score']} 分"),
+                trailing: Text(
+                  "${option['score']} ${q['reverse'] == true ? '原始分' : '分'}",
+                ),
                 onTap: () {
                   final before = s.visible;
-                  change(() => s.answers[id] = option['id']);
+                  change(() {
+                    s.answers[id] = option['id'];
+                    s.omissions.remove(id);
+                  });
                   if (s.visible.any(
                     (v) => !before.contains(v) && s.answers[v['id']] != null,
                   )) {
@@ -181,6 +186,18 @@ class _SurveyState extends State<Survey> {
                   }
                 },
               ),
+            ),
+          if (s.scale['missing_value_policy'] == 'allow_incomplete' &&
+              s.answers[id] == null)
+            DropdownButton<String>(
+              hint: const Text('如无法回答，请选缺失原因'),
+              isExpanded: true,
+              value: s.omissions[id],
+              items: [
+                for (final reason in reasons)
+                  DropdownMenuItem(value: reason, child: Text(reason)),
+              ],
+              onChanged: (v) => change(() => s.omissions[id] = v),
             ),
           TextFormField(
             key: ValueKey(id),
@@ -211,8 +228,10 @@ class _SurveyState extends State<Survey> {
           const SizedBox(height: 8),
           Text(
             s.missing.isEmpty
-                ? "当前总分 ${result['total']}"
-                : "总分暂不可用 · 未答 ${s.missing.map((m) => m['title']).join('、')}",
+                ? result['total'] == null
+                      ? '本量表仅报告维度分'
+                      : "当前总分 ${result['total']}"
+                : "总分暂不可用 · 未答 ${s.missing.map((m) => '${m["title"]}（${s.data["omissions"]?[m["id"]] ?? "未答"}）').join('、')}",
             style: TextStyle(
               color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
@@ -222,7 +241,7 @@ class _SurveyState extends State<Survey> {
             child: Text('草稿 · $status'),
           ),
           FilledButton(
-            onPressed: s.missing.isEmpty ? finish : null,
+            onPressed: s.canSubmit ? finish : null,
             child: const Text('提交评估'),
           ),
         ],
@@ -260,7 +279,7 @@ class _SurveyState extends State<Survey> {
                     horizontal: 18,
                   ),
                   child: Text(
-                    "${r['started'].toString().substring(0, 10)} · 图块整理练习 v${r['version']} · ${s.visible.length - s.missing.length}/${s.visible.length}",
+                    "${r['started'].toString().substring(0, 10)} · ${titleOf(s.scale)} v${r['version']} · ${s.visible.length - s.missing.length}/${s.visible.length}",
                   ),
                 ),
                 Expanded(

@@ -1,3 +1,13 @@
+﻿# 0.2 通用量表架构
+
+Flutter 双入口 → Store.start → Survey → Session → SQLite 逐题结果和评分快照 → Exchange。患者、就诊、评估三级关系不变。草稿绑定启动时版本，提交后只读。
+
+- lib/store.dart 使用 Drift 自定义 SQL，数据库 v2。升级前生成内部明文副本并校验，在事务中迁移旧版本和评估。scales 按 scale_id 分系列，versions 用 scale_id@version 标识版本，最高版供新评估使用。历史记录绑定所属系列及版本。
+- lib/editor.dart 和 Android 系统文件通道共用 lib/definition.dart 校验。内容包格式 v1 独立于数据库版本。限制大小、标识、前向依赖及枚举规则。仅导入数据。
+- lib/session.dart 评分引擎 v2 先判断可见性和缺失，按选项映射与反向规则计分，再分别聚合维度与总分。新增规则须同步校验器、预览、编辑器、快照和历史回归测试。
+- lib/exchange.dart 按筛选范围与用户选定字段输出长表、宽表或 JSON。Android MainActivity.kt 通过系统文档选择器读写，研究导出与定义导出分离。
+
+## 以下为早期设计归档
 # M0 架构与格式决策
 
 端内 Flutter + Material 3。go_router 管理主页、评估及外观路由，Riverpod 刷新外观。Home 只维护当前选人、搜索和导航，Survey 管理每次评估的输入。两个入口统一进入 Store.start，由 Drift 事务创建就诊和草稿。Session 只处理纯 Dart 数据。SQLite 使用 Drift 的自定义 SQL，schemaVersion=1。数据库连接由启动层注入，测试可换内存或临时文件。
@@ -43,3 +53,4 @@ erDiagram
 ## 下一次数据库升级
 
 先建立 v1 固定数据库样本、事务失败回滚和恢复副本测试，再增加 scales、以 scale_id 和 version 为联合唯一键的 scale_versions。回填 tiles 后按快照拆出逐题、维度和修订表，逐条比对旧报告。保留 JSON 快照。后续随访计划独立于就诊，项目成员关系与评估项目显式绑定。引入包导入前检查体积、字段类型、许可、ID 唯一性、引用、无环性、计分边界、操作白名单和版本冲突。加密与备份验证完成之前仅限虚拟数据。
+
