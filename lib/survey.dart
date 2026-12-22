@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
@@ -10,7 +11,17 @@ import 'components.dart';
 class Survey extends StatefulWidget {
   final Store db;
   final String id;
-  const Survey(this.db, this.id, {super.key});
+  final Json? temporary;
+  final bool batch;
+  final String? phase;
+  const Survey(
+    this.db,
+    this.id, {
+    super.key,
+    this.temporary,
+    this.phase,
+    this.batch = false,
+  });
   @override
   State<Survey> createState() => _SurveyState();
 }
@@ -25,7 +36,13 @@ class _SurveyState extends State<Survey> {
   @override
   void initState() {
     super.initState();
-    load();
+    if (widget.temporary != null) {
+      row = {'assessed_at': now()};
+      s = Session.start(widget.temporary!);
+      s.data['compact'] = true;
+    } else {
+      load();
+    }
   }
 
   Future<void> load() async {
@@ -43,8 +60,10 @@ class _SurveyState extends State<Survey> {
   void change(void Function() action) {
     setState(() {
       action();
+      s.data['index'] = (s.data['index'] as int).clamp(0, s.visible.length - 1);
       status = '保存中';
     });
+    if (widget.temporary != null) return;
     final copy = Session(jsonDecode(s.encode()));
     final current = ++sequence;
     writes = writes
@@ -64,9 +83,16 @@ class _SurveyState extends State<Survey> {
   Future<void> finish() async {
     setState(() => busy = true);
     try {
+      if (widget.temporary != null) {
+        s.data['result'] = s.calculate();
+        return;
+      }
       await writes;
       await widget.db.save(widget.id, s, submit: true);
       await load();
+      if (widget.batch && mounted) {
+        Navigator.pop(context, true);
+      }
     } catch (_) {
       if (mounted) setState(() => status = '提交失败，请重试');
     } finally {
@@ -79,7 +105,9 @@ class _SurveyState extends State<Survey> {
     children: [
       Summary(
         "评估报告 · ${result["total"] == null ? (result["complete"] == false ? "未完整 · 无总分" : "仅维度分") : "总分 ${result['total']}"}",
-        "提交时间 ${row!['submitted'].toString().replaceFirst('T', ' ').substring(0, 19)}",
+        widget.temporary != null
+            ? "临时结果 · 尚未保存"
+            : "提交时间 ${row!['submitted'].toString().replaceFirst('T', ' ').substring(0, 19)}",
         icon: Icons.task_alt_rounded,
       ),
       Text(
@@ -118,13 +146,167 @@ class _SurveyState extends State<Survey> {
             trailing: Text(item['score'] == null ? '—' : "${item['score']} 分"),
           ),
         ),
-      TextButton(onPressed: () => context.pop(), child: const Text('返回列表')),
+      if (widget.temporary != null) ...[
+        for (final label in ['关联已有患者', '新建患者并保存', '不保存并退出'])
+          FilledButton.tonal(
+            onPressed: () => Navigator.pop(context, {
+              'action': label,
+              'session': s,
+              'time': row!['assessed_at'],
+            }),
+            child: Text(label),
+          ),
+      ] else
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('返回列表'),
+        ),
     ],
+  );
+  int reset = 0;
+  void clear(Json q) => change(() {
+    s.answers.remove(q['id']);
+    s.omissions.remove(q['id']);
+    reset++;
+  });
+  Widget entry(Json q, bool compact) {
+    final id = q['id'], k = kindOf(q), value = s.answers[id];
+    final answered = accepts(q, value);
+    void set(dynamic x) {
+      final before = s.visible;
+      change(() {
+        if (x == null) {
+          s.answers.remove(id);
+        } else {
+          s.answers[id] = x;
+        }
+        s.omissions.remove(id);
+      });
+      if (s.visible.any(
+        (v) => !before.contains(v) && s.answers[v['id']] != null,
+      )) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('已恢复隐藏题的旧答案，请核对')));
+      }
+    }
+
+    final detail = explain(s.scale, q);
+    return Card(
+      key: ValueKey('entry$id'),
+      color: compact && !answered
+          ? Theme.of(context).colorScheme.secondaryContainer
+          : null,
+      child: Padding(
+        padding: const EdgeInsets.all(10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (compact)
+              ExpansionTile(
+                tilePadding: EdgeInsets.zero,
+                title: Text(
+                  prompt(q),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                subtitle: Text(answered ? '已答' : '未答'),
+                children: [
+                  Text(prompt(q)),
+                  Text(detail),
+                  note(q),
+                  TextButton(
+                    onPressed: () => clear(q),
+                    child: const Text('清除答案'),
+                  ),
+                ],
+              )
+            else ...[
+              Text(prompt(q), style: Theme.of(context).textTheme.titleLarge),
+              if (measured(q) ||
+                  q['help'] != null ||
+                  k != 'single' ||
+                  q['reverse'] == true)
+                Text(detail),
+            ],
+            if (k == 'multi' || k == 'single')
+              Wrap(
+                spacing: 6,
+                children: [
+                  for (final o in choices(s.scale, q))
+                    if (compact || k == 'multi')
+                      FilterChip(
+                        label: Text("${o['label']} · ${o['score']}"),
+                        selected: k == 'multi'
+                            ? value?.contains(o['id']) == true
+                            : value == o['id'],
+                        onSelected: (on) {
+                          if (k == 'single') {
+                            set(o['id']);
+                            return;
+                          }
+                          final list = List.of(value ?? []);
+                          if (on) {
+                            list.add(o['id']);
+                          } else {
+                            list.remove(o['id']);
+                          }
+                          set(list.isEmpty ? null : list);
+                        },
+                      )
+                    else
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        selected: value == o['id'],
+                        leading: Icon(
+                          value == o['id']
+                              ? Icons.radio_button_checked
+                              : Icons.radio_button_off,
+                        ),
+                        title: Text(o['label']),
+                        trailing: Text(
+                          "${o['score']} ${q['reverse'] == true ? '原始分' : '分'}",
+                        ),
+                        onTap: () => set(o['id']),
+                      ),
+                ],
+              )
+            else
+              Reading(
+                key: ValueKey('$id-$reset'),
+                q: q,
+                initial: value,
+                onInput: set,
+              ),
+            if (s.scale['missing_value_policy'] == 'allow_incomplete' &&
+                !answered)
+              DropdownButton<String>(
+                hint: const Text('如无法回答，请选缺失原因'),
+                isExpanded: true,
+                value: s.omissions[id],
+                items: [
+                  for (final reason in reasons)
+                    DropdownMenuItem(value: reason, child: Text(reason)),
+                ],
+                onChanged: (v) => change(() => s.omissions[id] = v),
+              ),
+            if (!compact) note(q),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget note(Json q) => TextFormField(
+    key: ValueKey(q['id']),
+    initialValue: s.notes[q['id']],
+    decoration: const InputDecoration(labelText: '本题备注'),
+    onChanged: (v) => change(() => s.notes[q['id']] = v),
   );
   Widget editor() {
     final items = s.visible;
     final int i = s.data['index'];
-    final q = items[i], id = q['id'], result = s.calculate();
+    final q = items[i], result = s.calculate();
+    final compact = s.data['compact'] == true;
     void go(int n) => change(() => s.data['index'] = n);
     return AbsorbPointer(
       absorbing: busy,
@@ -137,118 +319,60 @@ class _SurveyState extends State<Survey> {
             value: (items.length - s.missing.length) / items.length,
           ),
           const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            children: [
-              for (final (n, item) in items.indexed)
-                ChoiceChip(
-                  label: Text(
-                    "${n + 1}${s.answers[item['id']] == null ? '' : ' 已答'}",
+          if (compact) ...[
+            for (final item in items) entry(item, true),
+          ] else ...[
+            Wrap(
+              spacing: 8,
+              children: [
+                for (final (n, item) in items.indexed)
+                  ChoiceChip(
+                    label: Text(
+                      "${n + 1}${s.answers[item['id']] == null ? '' : ' 已答'}",
+                    ),
+                    selected: i == n,
+                    onSelected: (_) => go(n),
                   ),
-                  selected: i == n,
-                  onSelected: (_) => go(n),
-                ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Text(
-            q['title'],
-            style: Theme.of(context).textTheme.titleLarge
-                ?.copyWith(fontWeight: FontWeight.w700),
-          ),
-          const SizedBox(height: 16),
-          for (final option in choices(s.scale, q))
-            Card(
-              color: s.answers[id] == option['id']
-                  ? Theme.of(context).colorScheme.primary.withValues(alpha: .1)
-                  : null,
-              child: ListTile(
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 4,
-                ),
-                selected: s.answers[id] == option['id'],
-                leading: Icon(
-                  s.answers[id] == option['id']
-                      ? Icons.radio_button_checked
-                      : Icons.radio_button_off,
-                ),
-                title: Text(option['label']),
-                trailing: Text(
-                  "${option['score']} ${q['reverse'] == true ? '原始分' : '分'}",
-                ),
-                onTap: () {
-                  final before = s.visible;
-                  change(() {
-                    s.answers[id] = option['id'];
-                    s.omissions.remove(id);
-                  });
-                  if (s.visible.any(
-                    (v) => !before.contains(v) && s.answers[v['id']] != null,
-                  )) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('已恢复隐藏题的旧答案，请核对')),
-                    );
-                  }
-                },
-              ),
-            ),
-          if (s.scale['missing_value_policy'] == 'allow_incomplete' &&
-              s.answers[id] == null)
-            DropdownButton<String>(
-              hint: const Text('如无法回答，请选缺失原因'),
-              isExpanded: true,
-              value: s.omissions[id],
-              items: [
-                for (final reason in reasons)
-                  DropdownMenuItem(value: reason, child: Text(reason)),
               ],
-              onChanged: (v) => change(() => s.omissions[id] = v),
             ),
-          TextFormField(
-            key: ValueKey(id),
-            initialValue: s.notes[id],
-            decoration: const InputDecoration(
-              labelText: '本题备注',
-              prefixIcon: Icon(Icons.notes_rounded),
+            entry(q, false),
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              children: [
+                TextButton(
+                  onPressed: i == 0 ? null : () => go(i - 1),
+                  child: const Text('上一题'),
+                ),
+                TextButton(
+                  onPressed: () => clear(q),
+                  child: const Text('清除答案'),
+                ),
+                TextButton(
+                  onPressed: i == items.length - 1 ? null : () => go(i + 1),
+                  child: const Text('下一题'),
+                ),
+              ],
             ),
-            onChanged: (v) => change(() => s.notes[id] = v),
-          ),
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            children: [
-              TextButton(
-                onPressed: i == 0 ? null : () => go(i - 1),
-                child: const Text('上一题'),
-              ),
-              TextButton(
-                onPressed: () => change(() => s.answers.remove(id)),
-                child: const Text('清除答案'),
-              ),
-              TextButton(
-                onPressed: i == items.length - 1 ? null : () => go(i + 1),
-                child: const Text('下一题'),
-              ),
-            ],
-          ),
+          ],
           const SizedBox(height: 8),
           Text(
             s.missing.isEmpty
                 ? result['total'] == null
                       ? '本量表仅报告维度分'
                       : "当前总分 ${result['total']}"
-                : "总分暂不可用 · 未答 ${s.missing.map((m) => '${m["title"]}（${s.data["omissions"]?[m["id"]] ?? "未答"}）').join('、')}",
+                : "总分暂不可用 · 未答 ${s.missing.map((m) => '${prompt(m)}（${s.data["omissions"]?[m["id"]] ?? "未答"}）').join('、')}",
             style: TextStyle(
               color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
           ),
-          TextButton(
-            onPressed: () => change(() {}),
-            child: Text('草稿 · $status'),
-          ),
+          if (widget.temporary == null)
+            TextButton(
+              onPressed: () => change(() {}),
+              child: Text('草稿 · $status'),
+            ),
           FilledButton(
             onPressed: s.canSubmit ? finish : null,
-            child: const Text('提交评估'),
+            child: Text(widget.temporary == null ? '提交评估' : '查看结果'),
           ),
         ],
       ),
@@ -264,12 +388,19 @@ class _SurveyState extends State<Survey> {
     final result = s.data['result'];
     return Scaffold(
       appBar: AppBar(
-        title: Text("PID ${r['pid']}"),
+        title: Text(widget.temporary != null ? "临时评分" : "PID ${r['pid']}"),
         actions: [
-          IconButton(
-            onPressed: () => context.push('/settings'),
-            icon: const Icon(Icons.settings_outlined),
-          ),
+          if (result == null)
+            TextButton(
+              onPressed: () =>
+                  change(() => s.data['compact'] = s.data['compact'] != true),
+              child: Text(s.data['compact'] == true ? '逐题模式' : '紧凑模式'),
+            ),
+          if (widget.temporary == null && !widget.batch)
+            IconButton(
+              onPressed: () => context.push('/settings'),
+              icon: const Icon(Icons.settings_outlined),
+            ),
         ],
       ),
       body: SafeArea(
@@ -285,9 +416,13 @@ class _SurveyState extends State<Survey> {
                     horizontal: 18,
                   ),
                   child: Text(
-                    "${r['assessed_at'].toString().substring(0, 10)} · ${titleOf(s.scale)} v${r['version']} · ${s.visible.length - s.missing.length}/${s.visible.length}",
+                    "${widget.phase ?? r['assessed_at'].toString().substring(0, 10)} · ${titleOf(s.scale)} v${r['version']} · ${s.visible.length - s.missing.length}/${s.visible.length}",
                   ),
                 ),
+                if (result == null && s.data['compact'] == true)
+                  Text(
+                    "计分项小计 ${(s.calculate()['items'] as List).fold<int>(0, (a, b) => a + ((b['score'] ?? 0) as int))} · 未答 ${s.missing.length} · 总分 ${s.calculate()['total'] ?? '—'}",
+                  ),
                 Expanded(
                   child: ListView(
                     padding: const EdgeInsets.all(16),
@@ -299,6 +434,102 @@ class _SurveyState extends State<Survey> {
           ),
         ),
       ),
+    );
+  }
+}
+
+class Reading extends StatefulWidget {
+  final Json q;
+  final dynamic initial;
+  final ValueChanged<dynamic> onInput;
+  const Reading({
+    super.key,
+    required this.q,
+    required this.initial,
+    required this.onInput,
+  });
+  @override
+  State<Reading> createState() => _ReadingState();
+}
+
+class _ReadingState extends State<Reading> {
+  late final ctrl = TextEditingController(
+    text: widget.initial?.toString() ?? '',
+  );
+  final watch = Stopwatch();
+  Timer? tick;
+  @override
+  void dispose() {
+    tick?.cancel();
+    watch.stop();
+    ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final q = widget.q, k = kindOf(q);
+    void update(String x) {
+      final v = measured(q) ? num.tryParse(x) : x;
+      widget.onInput(accepts(q, v) ? v : null);
+      setState(() {});
+    }
+
+    return Column(
+      children: [
+        TextField(
+          controller: ctrl,
+          readOnly: watch.isRunning,
+          keyboardType: measured(q)
+              ? const TextInputType.numberWithOptions(
+                  decimal: true,
+                  signed: true,
+                )
+              : TextInputType.text,
+          decoration: InputDecoration(
+            labelText: k == 'date'
+                ? '日期 YYYY-MM-DD'
+                : measured(q)
+                ? "测量值 · ${q['unit']}"
+                : '内容',
+            errorText:
+                !watch.isRunning &&
+                    ctrl.text.isNotEmpty &&
+                    !accepts(
+                      q,
+                      measured(q) ? num.tryParse(ctrl.text) : ctrl.text,
+                    )
+                ? '请检查格式及下限'
+                : null,
+          ),
+          onChanged: update,
+        ),
+        if (k == 'timer')
+          TextButton.icon(
+            icon: const Icon(Icons.timer),
+            label: Text(watch.isRunning ? '停止并记录' : '开始计时'),
+            onPressed: () {
+              if (watch.isRunning) {
+                tick?.cancel();
+                watch.stop();
+                ctrl.text = (watch.elapsedMilliseconds / 1000).toStringAsFixed(
+                  2,
+                );
+                update(ctrl.text);
+              } else {
+                widget.onInput(null);
+                watch
+                  ..reset()
+                  ..start();
+                tick = Timer.periodic(const Duration(milliseconds: 100), (_) {
+                  ctrl.text = (watch.elapsedMilliseconds / 1000)
+                      .toStringAsFixed(2);
+                });
+                setState(() {});
+              }
+            },
+          ),
+      ],
     );
   }
 }

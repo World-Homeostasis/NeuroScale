@@ -8,7 +8,7 @@ class Session {
   Session(this.data);
   factory Session.start(Json d) => Session({
     'scale': d,
-    'engine': 2,
+    'engine': 3,
     'answers': <String, dynamic>{},
     'notes': <String, dynamic>{},
     'index': 0,
@@ -30,7 +30,7 @@ class Session {
   }
 
   List<Json> get missing =>
-      visible.where((q) => answers[q['id']] == null).toList();
+      visible.where((q) => !accepts(q, answers[q['id']])).toList();
   bool get canSubmit =>
       missing.isEmpty ||
       (scale['missing_value_policy'] == 'allow_incomplete' &&
@@ -47,13 +47,31 @@ class Session {
     for (final Json q in scale['items']) {
       final id = q['id'], dim = q['dimension'];
       final shown = active.contains(q);
-      final choice = shown ? answers[id] : null;
+      final choice = shown && accepts(q, answers[id]) ? answers[id] : null;
       final os = choices(scale, q);
-      final option = choice == null
-          ? null
-          : os.singleWhere((o) => o['id'] == choice);
-      final int? raw = option?['score'];
-      int? score = raw;
+      final k = kindOf(q);
+      int? raw, score;
+      String? label;
+      if (choice != null) {
+        if (measured(q)) {
+          raw = (q['bands'] as List).lastWhere(
+            (r) => choice >= r['min'],
+          )['score'];
+          label = "$choice ${q['unit']}";
+        } else if (k == 'multi') {
+          final picked = os.where((o) => choice.contains(o['id'])).toList();
+          check(picked.length == choice.length, '存在未知选项');
+          raw = picked.fold<int>(0, (a, o) => a + (o['score'] as int));
+          label = picked.map((o) => o['label']).join('、');
+        } else if (k == 'single') {
+          final o = os.singleWhere((o) => o['id'] == choice);
+          raw = o['score'];
+          label = o['label'];
+        } else {
+          label = choice;
+        }
+      }
+      score = raw;
       if (raw != null) {
         if (q['reverse'] == true) {
           final values = os.map((v) => v['score'] as int).toList()..sort();
@@ -61,16 +79,20 @@ class Session {
         }
         points.add(score!);
         sums[dim] = (sums[dim] ?? 0) + score;
-      } else if (shown) {
+      } else if (shown && choice == null) {
         blocked.add(dim);
       }
       rows.add({
         'id': id,
         'variable': q['variable'],
-        'title': q['title'],
+        'title': prompt(q),
+        'type': k,
+        'unit': q['unit'],
+        'side': q['side'],
+        'measurement': measured(q) ? choice : null,
         'dimension': dim,
         'option': choice,
-        'label': option?['label'],
+        'label': label,
         'raw': raw,
         'score': score,
         'note': shown ? notes[id] : null,

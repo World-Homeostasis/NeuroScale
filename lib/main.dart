@@ -17,18 +17,22 @@ import 'survey.dart';
 import 'components.dart';
 
 import 'package:drift/native.dart';
-part 'workflow.dart';
 
+import 'protected.dart';
+part 'lock.dart';
+part 'workflow.dart';
+part 'rounds.dart';
+part 'compare.dart';
+
+Directory? appDir;
 bool surveyOpen = false;
 late Store db;
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final dir = await getApplicationSupportDirectory();
-  db = openStore(File('${dir.path}/neuroscale.db'));
-  await db.publish(
-    jsonDecode(await rootBundle.loadString('assets/demo.scale.json')),
+  runApp(
+    MaterialApp(debugShowCheckedModeBanner: false, home: PasswordGate(dir)),
   );
-  await launch();
 }
 
 final prefs = <String, String>{};
@@ -141,6 +145,8 @@ class App extends ConsumerWidget {
     return MaterialApp.router(
       debugShowCheckedModeBanner: false,
       routerConfig: router,
+      builder: (_, child) =>
+          appDir == null ? child! : PasswordGate(appDir!, content: child),
       locale: const Locale('zh', 'CN'),
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       supportedLocales: const [Locale('zh', 'CN')],
@@ -177,7 +183,7 @@ class Settings extends ConsumerWidget {
           },
         );
     return Scaffold(
-      appBar: AppBar(title: const Text('设置 · 外观')),
+      appBar: AppBar(title: const Text('设置')),
       body: ListView(
         children: [
           const ListTile(title: Text('主题色')),
@@ -198,7 +204,7 @@ class Settings extends ConsumerWidget {
           if (!GoRouter.of(context).routerDelegate.currentConfiguration.uri.path
                   .contains('record') &&
               !surveyOpen) ...[
-            const Section('完整备份 · 本机数据库仍为明文'),
+            const Section('完整备份 · 独立备份密码'),
             ListTile(
               title: const Text('创建加密备份'),
               onTap: () => backup(context, ref, false),
@@ -208,6 +214,28 @@ class Settings extends ConsumerWidget {
               onTap: () => backup(context, ref, true),
             ),
           ],
+          ListTile(
+            title: const Text('开源许可'),
+            onTap: () async {
+              final text = await rootBundle.loadString(
+                'assets/THIRD_PARTY.txt',
+              );
+              if (!context.mounted) return;
+              await showDialog<void>(
+                context: context,
+                builder: (c) => AlertDialog(
+                  title: const Text('SQLCipher / OpenSSL'),
+                  content: SingleChildScrollView(child: Text(text)),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(c),
+                      child: const Text('关闭'),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
         ],
       ),
     );
@@ -280,6 +308,14 @@ class _HomeState extends State<Home> {
             ),
           );
     if (d == null || !mounted) return;
+    if (!copy && source != null && draft == null) {
+      final max = (await db.rows(
+        'SELECT max(version) AS top FROM versions WHERE scale_id=?',
+        [source['scale_id']],
+      )).single['top'];
+      d['version'] = max + 1;
+    }
+    if (!mounted) return;
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -294,12 +330,12 @@ class _HomeState extends State<Home> {
               Text(
                 '规则 · ${rules[d["scoring_rules"]]}，${policies[d["missing_value_policy"]]}',
               ),
-              const Text('仅限虚拟数据。每个量表以最高版本为当前版。已提交报告保持不变。'),
+              const Text('仅限虚拟数据。未固定活动版本时使用最高版。已提交报告保持不变。'),
               for (final Json q in d['items'])
                 ListTile(
-                  title: Text(q['title']),
+                  title: Text(prompt(q)),
                   subtitle: Text(
-                    "${q['dimension']} ${q['reverse'] == true ? '反向' : ''} ${q['when'] == null ? '' : '条件显示'}\n${choices(d, q).map((o) => '${o["label"]} (${o["score"]})').join(' / ')}",
+                    "${q['dimension']} ${q['reverse'] == true ? '反向' : ''} ${q['when'] == null ? '' : '条件显示'}\n${explain(d, q)}",
                   ),
                 ),
             ],
@@ -396,7 +432,7 @@ class _HomeState extends State<Home> {
     if (mounted) setState(() {});
   }
 
-  Future<void> add([Json? old]) async {
+  Future<Json?> add([Json? old]) async {
     final Json info = jsonDecode(old?['info'] ?? '{}');
     const dates = ['出生日期', '起病日期', '确诊日期'];
     String pid = old?['pid'] ?? 'D-${uid().substring(0, 6)}',
@@ -502,7 +538,9 @@ class _HomeState extends State<Home> {
     if (yes == true) {
       query = '';
       await reload();
+      return patients.firstWhere((p) => p['pid'] == pid);
     }
+    return null;
   }
 
   Future<void> open(String id) async {

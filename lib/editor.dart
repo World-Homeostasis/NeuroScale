@@ -12,7 +12,7 @@ Json blank() => {
   'metadata': {
     'name': '',
     'source': '个人创建',
-    'direction': '自定义分数',
+    'direction': '无明确方向',
     'warning': '演示用，禁止临床使用',
   },
   'language': 'zh-CN',
@@ -146,6 +146,123 @@ class _EditorState extends State<Editor> {
     }
   }
 
+  void duplicate(Json q, {bool pair = false}) {
+    final Json copy = jsonDecode(jsonEncode(q));
+    final k = 'q_${uid().substring(0, 8)}';
+    copy['id'] = copy['variable'] = k;
+    if (pair) {
+      q['side'] = '左';
+      copy['side'] = '右';
+    }
+    final List items = d['items'];
+    items.insert(items.indexOf(q) + 1, copy);
+  }
+
+  Widget types(Json q) {
+    final k = kindOf(q);
+    final List b = q['bands'] ?? [];
+    final List local = q['options'] ?? [];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        DropdownButton<String>(
+          value: k,
+          isExpanded: true,
+          items: [
+            for (final t in kinds.entries)
+              DropdownMenuItem(value: t.key, child: Text(t.value)),
+          ],
+          onChanged: (v) => setState(() {
+            q['type'] = v;
+            for (final key in ['unit', 'side', 'bands', 'options', 'reverse']) {
+              q.remove(key);
+            }
+            if (measured(q)) {
+              q['unit'] = v == 'timer' ? '秒' : '';
+              q['bands'] = [
+                {'min': 0, 'score': 0},
+              ];
+            }
+            revision++;
+          }),
+        ),
+        field(q, 'help', '评分说明（选填）'),
+        if (measured(q)) ...[
+          field(q, 'unit', '原始测量单位', enabled: k != 'timer'),
+          const Text('按下限递增排列，达到该值即进入本区间。低于第一档不接受。'),
+          for (final Json band in b)
+            Row(
+              key: ObjectKey(band),
+              children: [
+                Expanded(
+                  child: TextFormField(
+                    initialValue: band['min'].toString(),
+                    decoration: const InputDecoration(labelText: '下限（含）'),
+                    onChanged: (v) => band['min'] = num.tryParse(v),
+                  ),
+                ),
+                Expanded(child: field(band, 'score', '得分', number: true)),
+                if (b.length > 1)
+                  IconButton(
+                    icon: const Icon(Icons.remove_circle_outline),
+                    onPressed: () => setState(() => b.remove(band)),
+                  ),
+              ],
+            ),
+          TextButton(
+            onPressed: () => setState(
+              () => b.add({'min': (b.last['min'] ?? 0) + 1, 'score': b.length}),
+            ),
+            child: const Text('添加区间'),
+          ),
+          if (q['side'] == null)
+            TextButton(
+              onPressed: () => setState(() => duplicate(q, pair: true)),
+              child: const Text('拆为左右侧独立测量'),
+            )
+          else
+            Text("${q['side']}侧"),
+        ],
+        if (k == 'single' || k == 'multi') ...[
+          TextButton(
+            onPressed: () => setState(() {
+              if (local.isEmpty) {
+                q['options'] = jsonDecode(jsonEncode(d['response_options']));
+              } else {
+                q.remove('options');
+              }
+            }),
+            child: Text(local.isEmpty ? '复制通用模板并单独编辑' : '改用通用选项'),
+          ),
+          for (final Json o in local)
+            Row(
+              key: ObjectKey(o),
+              children: [
+                Expanded(flex: 2, child: field(o, 'label', '独立选项')),
+                Expanded(child: field(o, 'score', '分值', number: true)),
+                if (local.length > 2)
+                  IconButton(
+                    onPressed: () => setState(() => local.remove(o)),
+                    icon: const Icon(Icons.remove),
+                  ),
+              ],
+            ),
+          if (local.isNotEmpty)
+            TextButton(
+              onPressed: () => setState(
+                () => local.add({
+                  'id': 'o_${uid().substring(0, 8)}',
+                  'label': '',
+                  'score': 0,
+                }),
+              ),
+              child: const Text('加独立选项'),
+            ),
+        ],
+      ],
+    );
+  }
+
   void submit() {
     try {
       syncDims();
@@ -176,11 +293,16 @@ class _EditorState extends State<Editor> {
           children: [
             const Text('演示用，禁止临床使用。相同维度名的题目会合并计分。'),
             field(d['metadata'], 'name', '量表名称'),
-            field(
-              d,
-              'scale_id',
-              '量表 ID',
-              enabled: widget.source == null || widget.copy,
+            ExpansionTile(
+              title: const Text('高级标识'),
+              children: [
+                field(
+                  d,
+                  'scale_id',
+                  '量表 ID',
+                  enabled: widget.source == null || widget.copy,
+                ),
+              ],
             ),
             field(d, 'disease_category', '疾病分类'),
             field(d['metadata'], 'abbreviation', '英文缩写（选填）'),
@@ -188,11 +310,24 @@ class _EditorState extends State<Editor> {
             field(d['metadata'], 'source', '来源'),
             field(d, 'author', '作者'),
             field(d, 'license', '许可状态'),
-            field(d['metadata'], 'direction', '分数方向'),
+            DropdownButton<String>(
+              isExpanded: true,
+              value: d['metadata']['direction'],
+              items: [
+                for (final v in <String>{
+                  d['metadata']['direction'],
+                  '高分更好',
+                  '低分更好',
+                  '无明确方向',
+                })
+                  DropdownMenuItem(value: v, child: Text('分数方向 · $v')),
+              ],
+              onChanged: (v) => setState(() => d['metadata']['direction'] = v),
+            ),
             const Text('总分规则 · 各维度按题分求和'),
             select('scoring_rules', rules),
             select('missing_value_policy', policies),
-            const Text('通用选项 · 独立选项请用高级 JSON 编辑'),
+            const Text('通用选项模板 · 各题可复用或独立修改'),
             for (final Json o in opts)
               Card(
                 key: ObjectKey(o),
@@ -229,19 +364,28 @@ class _EditorState extends State<Editor> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('第 ${items.indexOf(q) + 1} 题 · ${q['id']}'),
+                      Text('第 ${items.indexOf(q) + 1} 题'),
                       field(q, 'title', '题干'),
                       field(q, 'dimension', '维度'),
-                      field(q, 'variable', '导出变量名'),
-                      if (q.containsKey('when') || q.containsKey('options'))
-                        const Text('本题含独立选项或显示条件，请在高级 JSON 核对。'),
-                      SwitchListTile(
-                        title: const Text('反向计分'),
-                        value: q['reverse'] == true,
-                        onChanged: (v) => setState(() => q['reverse'] = v),
+                      types(q),
+                      ExpansionTile(
+                        title: const Text('高级变量'),
+                        children: [field(q, 'variable', '导出变量名')],
                       ),
+                      if (q.containsKey('when'))
+                        const Text('此题包含前题条件，可在高级编辑中修改。'),
+                      if (kindOf(q) == 'single')
+                        SwitchListTile(
+                          title: const Text('反向计分'),
+                          value: q['reverse'] == true,
+                          onChanged: (v) => setState(() => q['reverse'] = v),
+                        ),
                       Wrap(
                         children: [
+                          TextButton(
+                            onPressed: () => setState(() => duplicate(q)),
+                            child: const Text('复制本题'),
+                          ),
                           if (items.indexOf(q) > 0)
                             TextButton(
                               onPressed: () => setState(() {

@@ -1,3 +1,11 @@
+# NeuroScale 0.4.0+5
+
+仅虚拟数据，禁止临床使用。Android 10+，ARM64，内部签名。Flutter 3.50.3，Dart 3.14.3。flutter pub get，flutter analyze，flutter test，flutter build apk --release --target-platform android-arm64。必须保留 pubspec.yaml 的 SQLCipher hooks。第一次构建需要下载并核验 sqlite3 包对应的 SQLCipher 二进制文件。离线运行不需要网络。详见 HANDOFF.md 和 docs/architecture.md。
+
+---
+
+## 以下为历史版本记录，现状以上文为准
+
 # NeuroScale 0.3.0+4
 
 Android 10+，仅交付 ARM64。禁止临床使用及真实资料。应用内数据库仍明文，仅完整备份已加密。源代码、测试和 docs/requirements-030.md 一起保留。见 [接续开发](HANDOFF.md)、[架构](docs/architecture.md) 与 [截图](docs/device/)。

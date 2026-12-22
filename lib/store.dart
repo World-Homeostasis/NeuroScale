@@ -163,19 +163,32 @@ class Store extends GeneratedDatabase {
   }
 
   Future<List<Json>> catalog() async => [
-    for (final r in await rows(
-      'SELECT definition FROM versions v WHERE version=(SELECT MAX(version) FROM versions WHERE scale_id=v.scale_id) ORDER BY rowid',
-    ))
-      jsonDecode(r['definition']) as Json,
+    for (final r in await rows('SELECT scale_id FROM scales ORDER BY rowid'))
+      await active(r['scale_id']),
   ];
   Future<Json> active([String id = 'tiles']) async => jsonDecode(
     (await rows(
-      'SELECT definition FROM versions WHERE scale_id=? ORDER BY version DESC LIMIT 1',
+      "SELECT definition FROM versions WHERE scale_id=? ORDER BY (version_id=(SELECT v FROM prefs WHERE k='active.'||scale_id)) DESC,version DESC LIMIT 1",
       [id],
     )).single['definition'],
   );
+  Future<void> activate(String id, String? version) async {
+    if (version == null) {
+      await customStatement('DELETE FROM prefs WHERE k=?', ['active.$id']);
+      return;
+    }
+    check(
+      (await rows(
+        'SELECT version_id FROM versions WHERE scale_id=? AND version_id=?',
+        [id, version],
+      )).isNotEmpty,
+      '版本不存在',
+    );
+    await pref('active.$id', version);
+  }
+
   Future<List<Json>> records([String? patient]) => rows(
-    'SELECT a.*,e.kind,e.patient,e.encounter_date,p.pid,p.name,x.reason,x.replacement,x.changed,coalesce(x.state,iif(a.submitted IS NULL,\'draft\',\'valid\')) AS status FROM assessments a JOIN encounters e ON a.visit=e.id JOIN patients p ON e.patient=p.id LEFT JOIN changes x ON x.original=a.id ${patient == null ? "" : "WHERE p.id=?"} ORDER BY a.assessed_at DESC,a.rowid DESC',
+    'SELECT a.*,e.kind,e.patient,e.encounter_date,p.pid,p.name,p.info,x.reason,x.replacement,x.changed,coalesce(x.state,iif(a.submitted IS NULL,\'draft\',\'valid\')) AS status FROM assessments a JOIN encounters e ON a.visit=e.id JOIN patients p ON e.patient=p.id LEFT JOIN changes x ON x.original=a.id ${patient == null ? "" : "WHERE p.id=?"} ORDER BY a.assessed_at DESC,a.rowid DESC',
     [?patient],
   );
   Future<String> start(
@@ -186,6 +199,7 @@ class Store extends GeneratedDatabase {
     int? expected,
     String? assessed,
     String? encounterDate,
+    String node = '',
     Json? manual,
   }) => transaction(() async {
     final v = visit ?? uid(), id = uid(), stamp = now();
@@ -224,8 +238,8 @@ class Store extends GeneratedDatabase {
         stamp,
         manual == null ? null : stamp,
         manual == null
-            ? Session.start(scale).encode()
-            : manualBody(scale, manual),
+            ? (Session.start(scale)..data['node'] = node).encode()
+            : manualBody(scale, {...manual, 'node': node}),
         assessed ?? stamp,
         stamp,
       ],
@@ -315,7 +329,7 @@ class Store extends GeneratedDatabase {
     check((b['manual'] == true) == (manual != null), '修订类型不一致');
     b.remove('result');
     b['index'] = 0;
-    b['engine'] = 2;
+    b['engine'] = 3;
     await customStatement(
       'INSERT INTO assessments VALUES(?,?,?,?,?,?,?,?,?,?,?,?)',
       [
@@ -326,7 +340,9 @@ class Store extends GeneratedDatabase {
         r['version'],
         t,
         manual == null ? null : t,
-        manual == null ? jsonEncode(b) : manualBody(b['scale'], manual),
+        manual == null
+            ? jsonEncode(b)
+            : manualBody(b['scale'], {...manual, 'node': b['node']}),
         r['assessed_at'],
         t,
         id,
@@ -430,6 +446,7 @@ String manualBody(Json d, Json m) {
   return jsonEncode({
     ...s.data,
     'manual': true,
+    'node': m['node'] ?? '',
     'source': m['source'],
     'result': {
       ...result,
@@ -442,3 +459,52 @@ String manualBody(Json d, Json m) {
 
 bool validRecord(Json r) =>
     r['submitted'] != null && (r['status'] ?? 'valid') == 'valid';
+
+extension RoundsStore on Store {
+  Future<Json> beginRound(
+    Json pack,
+    String patient,
+    String kind,
+    String at,
+    String date,
+    String node, {
+    String? visit,
+  }) => transaction(() async {
+    final entries = <String>[];
+    for (final id in pack['ids']) {
+      check(
+        (await rows("SELECT v FROM prefs WHERE k=? AND v='1'", [
+          'off.$id',
+        ])).isEmpty,
+        '组合包含停用量表',
+      );
+      final entry = await start(
+        patient,
+        kind,
+        scaleId: id,
+        visit: visit,
+        assessed: at,
+        encounterDate: date,
+        node: node,
+      );
+      visit ??= (await rows('SELECT visit FROM assessments WHERE id=?', [
+        entry,
+      ])).single['visit'];
+      entries.add(entry);
+    }
+    check(entries.isNotEmpty, '空组合');
+    final run = {
+      'name': pack['name'],
+      'ids': pack['ids'],
+      'patient': patient,
+      'visit': visit,
+      'time': at,
+      'node': node,
+      'entries': entries,
+      'skip': [],
+      'key': 'run.${uid()}',
+    };
+    await pref(run['key'] as String, jsonEncode(run));
+    return run;
+  });
+}

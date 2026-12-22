@@ -1,0 +1,161 @@
+{
+  "schema_version": 1,
+  "scale_id": "bench",
+  "version": 1,
+  "metadata": {
+    "name": "工位测量练习",
+    "source": "原创虚拟测试",
+    "direction": "无明确方向",
+    "warning": "演示用，禁止临床使用",
+    "abbreviation": "BENCH",
+    "duration": "约 2 分钟"
+  },
+  "language": "zh-CN",
+  "license": "仅供演示测试",
+  "author": "NeuroScale",
+  "references": [],
+  "disease_category": "自定义",
+  "dimensions": [
+    "长度",
+    "时长",
+    "记录"
+  ],
+  "response_options": [
+    {
+      "id": "n0",
+      "label": "0 件",
+      "score": 0
+    },
+    {
+      "id": "n1",
+      "label": "1 件",
+      "score": 1
+    },
+    {
+      "id": "n2",
+      "label": "2 件",
+      "score": 2
+    },
+    {
+      "id": "n3",
+      "label": "3 件",
+      "score": 3
+    },
+    {
+      "id": "n4",
+      "label": "4 件",
+      "score": 4
+    }
+  ],
+  "items": [
+    {
+      "id": "left",
+      "variable": "left",
+      "type": "number",
+      "dimension": "长度",
+      "title": "桌边长度",
+      "required": true,
+      "unit": "cm",
+      "bands": [
+        {
+          "min": 0,
+          "score": 0
+        },
+        {
+          "min": 5,
+          "score": 1
+        },
+        {
+          "min": 10,
+          "score": 2
+        }
+      ],
+      "side": "左"
+    },
+    {
+      "id": "right",
+      "variable": "right",
+      "type": "number",
+      "dimension": "长度",
+      "title": "桌边长度",
+      "required": true,
+      "unit": "cm",
+      "bands": [
+        {
+          "min": 0,
+          "score": 0
+        },
+        {
+          "min": 5,
+          "score": 1
+        },
+        {
+          "min": 10,
+          "score": 2
+        }
+      ],
+      "side": "右"
+    },
+    {
+      "id": "elapsed",
+      "variable": "elapsed",
+      "type": "timer",
+      "dimension": "时长",
+      "title": "整理用时",
+      "required": true,
+      "unit": "秒",
+      "bands": [
+        {
+          "min": 0,
+          "score": 0
+        },
+        {
+          "min": 5,
+          "score": 1
+        },
+        {
+          "min": 10,
+          "score": 2
+        }
+      ]
+    },
+    {
+      "id": "tools",
+      "variable": "tools",
+      "type": "multi",
+      "dimension": "记录",
+      "title": "使用了哪些工具？",
+      "required": true,
+      "options": [
+        {
+          "id": "ruler",
+          "label": "尺",
+          "score": 1
+        },
+        {
+          "id": "pen",
+          "label": "笔",
+          "score": 2
+        }
+      ]
+    },
+    {
+      "id": "memo",
+      "variable": "memo",
+      "type": "text",
+      "dimension": "记录",
+      "title": "材料代号",
+      "required": true
+    },
+    {
+      "id": "day",
+      "variable": "day",
+      "type": "date",
+      "dimension": "记录",
+      "title": "制作日期",
+      "required": true
+    }
+  ],
+  "scoring_rules": "sum",
+  "missing_value_policy": "require_visible"
+}

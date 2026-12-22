@@ -117,7 +117,10 @@ void validate(Json d) {
   final seen = <String, Set<String>>{}, vars = <String>{}, used = <String>{};
   for (final q in items) {
     check(q is Json, '题目格式错误');
-    fields(q, 'id variable title dimension required when reverse options');
+    fields(
+      q,
+      'id variable title dimension required when reverse options type unit bands side help',
+    );
     final k = q['id'];
     check(id(k) && !seen.containsKey(k), '重复或无效题号 $k');
     check(id(q['variable']) && vars.add(q['variable']), '导出变量名重复或无效');
@@ -140,7 +143,84 @@ void validate(Json d) {
         '条件必须引用已有前题及有效选项 $k',
       );
     }
-    seen[k] = q.containsKey('options') ? options(q['options']) : shared;
+    final kind = q['type'] ?? 'single';
+    check(kinds.containsKey(kind), '未知题型');
+    if (q.containsKey('help')) check(q['help'] is String, '说明须为文本');
+    if (q.containsKey('side')) check(['左', '右'].contains(q['side']), '测量侧别无效');
+    if (kind != 'single') check(q['reverse'] != true, '仅单选可反向');
+    if (['number', 'timer'].contains(kind)) {
+      check(
+        label(q['unit']) && (kind != 'timer' || q['unit'] == '秒'),
+        '需填写单位，计时使用秒',
+      );
+      final b = q['bands'];
+      check(list(b, 1, 100), '必须设置数值区间');
+      num? prev;
+      for (final band in b) {
+        check(band is Json, '区间无效');
+        fields(band, 'min score');
+        final low = band['min'];
+        check(
+          low is num && low.isFinite && (prev == null || low > prev),
+          '区间下限必须递增',
+        );
+        check(band['score'] is int && band['score'].abs() <= 10000, '区间分值无效');
+        prev = low;
+      }
+    }
+    final ids = q.containsKey('options') ? options(q['options']) : shared;
+    seen[k] = kind == 'single' ? ids : <String>{};
   }
   check(used.length == dims.length, '存在未使用的维度');
+}
+
+const kinds = {
+  'single': '单选',
+  'multi': '多选求和',
+  'number': '数值',
+  'timer': '秒表',
+  'text': '文本',
+  'date': '日期',
+};
+String kindOf(Json q) => q['type'] ?? 'single';
+bool measured(Json q) => ['number', 'timer'].contains(kindOf(q));
+String prompt(Json q) =>
+    "${q['side'] == null ? '' : '${q['side']}侧 · '}${q['title']}";
+String explain(Json d, Json q) {
+  final k = kindOf(q);
+  return [
+    if (q['help'] != null) q['help'],
+    if (measured(q))
+      "单位 ${q['unit']} · 按达到的最高下限计分。${(q['bands'] as List).map((b) => "≥${b['min']} → ${b['score']} 分").join('，')}"
+    else if (['text', 'date'].contains(k))
+      '仅记录，不计分'
+    else
+      "${k == 'multi'
+          ? '多选求和 · '
+          : q['reverse'] == true
+          ? '反向，以下为原始分 · '
+          : ''}${choices(d, q).map((o) => "${o['label']} (${o['score']})").join(' / ')}",
+  ].join('\n');
+}
+
+bool accepts(Json q, dynamic value) {
+  if (value == null) return false;
+  if (measured(q)) {
+    return value is num &&
+        value.isFinite &&
+        value >= q['bands'][0]['min'] &&
+        (kindOf(q) != 'timer' || value >= 0);
+  }
+  if (kindOf(q) == 'multi') {
+    return value is List &&
+        value.isNotEmpty &&
+        value.toSet().length == value.length;
+  }
+  if (kindOf(q) == 'date') {
+    return value is String &&
+        value.length == 10 &&
+        DateTime.tryParse(value)?.toIso8601String().substring(0, 10) == value;
+  }
+  if (kindOf(q) == 'text') return value is String && value.trim().isNotEmpty;
+  return true;
 }

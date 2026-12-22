@@ -1,3 +1,17 @@
+# 0.4.0 架构
+
+仍为 Flutter、Drift 与原七张表，schemaVersion 3。通过 sqlite3 3.9.3 的 SQLCipher hook 编译，启动强制检查 PRAGMA cipher_version。使用独立文件 neuroscale.secure，SQLCipher 原生口令派生及页加密。旧库逻辑快照写入临时密文库，比较七表数据、完整性检查、重开确认后迁移。已有标准名称的 v1 迁移副本按块写入单独加密档案并逐字节比较。不能承诺擦除用户之前导出的明文文件或设备存储残留。无找回功能。冷启动解锁，后台超过 60 秒返回需再次输入口令，后台锁不关闭 SQLCipher 连接。完整 .nsb 备份仍由 Android JCA 独立口令处理。引擎依赖与许可见 assets/THIRD_PARTY.txt，参考 https://www.zetetic.net/sqlcipher/sqlcipher-api/index.html 。
+
+- lib/main.dart、workflow.dart 保留入口。lib/rounds.dart 负责组合与免建档关联。组合配置 pack.*、执行快照 run.*、固定版本 active.* 均在 prefs。启动时同一事务创建同次就诊及逐表空草稿。新一轮只复用系列和顺序；续评沿用原快照。跳过为可恢复的组合标记，不视为提交。修订通过 replacement 关联查找有效记录。免建档先用内存 Session，确认归属后在事务内创建并提交。
+- lib/session.dart 与 definition.dart 兼容旧单选。新增 engine 3，schema_version 仍为 1，旧端无法导入带新字段的内容包。type 可用 single、multi、number、timer、text、date。多选求和，数值按 bands 中已达到的最高 min 取 score，侧别按独立条目记录。原始测量和单位保留。日期、文本不计入总分。when 仍只允许引用前面的单选题。无任意脚本。
+- lib/survey.dart 紧凑与逐题共享一个 Session 和待写队列。秒表从开始到停止只在内存中，停止后才能持久化。editor.dart 支持表单配置及高级 JSON。
+- lib/compare.dart 按患者与 version_id 隔离，有效记录依 assessed_at 正序，首条有效记录为基线，数值缺失时折线断开。图上按评估次序等距，条目按 id 对齐。方向只显示，不推断疾病变化。
+- lib/exchange.dart 筛选有效评估，使用患者当前诊断、系列与实际日期，宽表按所选量表一次导出一份。followup_node 为评估快照字段，组合共享；无强制项目日程。字典按版本列出变量、单位、规则、缺失说明。外发研究文件为明文。
+
+---
+
+## 以下为历史版本记录，现状以上文为准
+
 # 0.3.0 · SQLite v3 与可恢复评估
 
 - 继续沿用 Material 3、Riverpod、go_router、Drift。main.dart 管理三入口和筛选状态，workflow.dart 承载量表卡片、就诊选择、补录、修订、患者详情及备份交互。相同系列最高版用于新评估，评估本体仍存定义和结果快照。prefs 以系列标记收藏和停用。最近使用按评估时间去重。

@@ -31,7 +31,7 @@ String cell(Object? value) {
   return '"${text.replaceAll('"', '""')}"';
 }
 
-const exportFormats = ['逐题长表 CSV', '评估宽表 CSV', '结构化 JSON'];
+const exportFormats = ['逐题长表 CSV', '评估宽表 CSV', '结构化 JSON', '数据字典 CSV'];
 String research(
   List<Json> records,
   int format, {
@@ -39,6 +39,7 @@ String research(
   bool name = false,
   bool note = false,
 }) {
+  if (format == 3) return dictionary(records);
   final data = <Json>[];
   final columns = <String>{};
   for (final r in records) {
@@ -51,11 +52,25 @@ String research(
       final q = d['items'].firstWhere((q) => q['id'] == item['id']);
       final col = '${versionId(d)}.${item["variable"]}';
       columns.add(col);
+      if (measured(q)) {
+        columns.add('$col.raw');
+        columns.add('$col.unit');
+      }
+      if (kindOf(q) == 'multi' ||
+          (note && ['date', 'text'].contains(kindOf(q)))) {
+        columns.add('$col.answer');
+      }
       items.add({
         'item_id': item['id'],
         'variable': item['variable'],
         'dimension': q['dimension'],
-        'answer': item['option'],
+        'answer': !note && ['text', 'date'].contains(kindOf(q))
+            ? null
+            : item['option'],
+        'type': kindOf(q),
+        'measurement': item['measurement'],
+        'unit': q['unit'],
+        'side': q['side'],
         'raw_score': item.containsKey('raw') ? item['raw'] : item['score'],
         'score': item['score'],
         'missing_reason': item['reason'],
@@ -75,6 +90,7 @@ String research(
       'engine': body['engine'],
       'encounter_date': r['encounter_date'],
       'assessed_at': r['assessed_at'],
+      'followup_node': body['node'],
       'created_at': r['started'],
       'submitted_at': r['submitted'],
       'updated_at': r['updated_at'],
@@ -104,13 +120,21 @@ String research(
     );
     if (format == 0) {
       for (final Json i in row['items']) {
-        line([...base, ...i.values]);
+        line([...base, ...i.values.map((a) => a is List ? jsonEncode(a) : a)]);
       }
     } else {
       final values = {
         for (final i in row['items'])
           "${row['version_id']}.${i['variable']}": i['score'],
       };
+      for (final i in row['items']) {
+        final key = "${row['version_id']}.${i['variable']}";
+        values['$key.raw'] = i['measurement'];
+        values['$key.unit'] = i['unit'];
+        values['$key.answer'] = i['answer'] is List
+            ? jsonEncode(i['answer'])
+            : i['answer'];
+      }
       line([...base, ...columns.map((k) => values[k])]);
     }
   }
@@ -118,96 +142,159 @@ String research(
 }
 
 Future<void> exportData(BuildContext context, List<Json> rows) async {
-  final submitted = rows.where(validRecord).toList();
+  final all = rows.where(validRecord).toList();
+  String series = '', condition = '';
+  DateTimeRange? dates;
+  final labels = {
+    for (final r in all) r['scale_id']: titleOf(jsonDecode(r['body'])['scale']),
+  };
+  List<Json> filtered() => filterResearch(
+    all,
+    series: series,
+    disease: condition,
+    from: dates?.start,
+    to: dates?.end,
+  );
   int? mode = 1;
   int format = 0;
   bool pid = false, name = false, note = false;
   final ok = await showDialog<bool>(
     context: context,
     builder: (ctx) => StatefulBuilder(
-      builder: (ctx, update) => AlertDialog(
-        title: const Text('导出当前筛选结果'),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                '${submitted.map((r) => r["patient"]).toSet().length} 位患者 · ${submitted.length} 次已提交评估，排除草稿',
-              ),
-              DropdownButton<int>(
-                value: format,
-                isExpanded: true,
-                items: [
-                  for (final f in exportFormats.indexed)
-                    DropdownMenuItem(value: f.$1, child: Text(f.$2)),
-                ],
-                onChanged: (v) => update(() => format = v!),
-              ),
-              Wrap(
-                spacing: 6,
-                children: [
-                  for (final entry in ['完整', '去直接标识', '自定义'].indexed)
-                    ChoiceChip(
-                      label: Text(entry.$2),
-                      selected: mode == entry.$1,
-                      onSelected: (_) => update(() {
-                        mode = entry.$1;
-                        pid = name = note = mode == 0;
-                      }),
+      builder: (ctx, update) {
+        final submitted = filtered();
+        return AlertDialog(
+          title: const Text('导出当前筛选结果'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${submitted.map((r) => r["patient"]).toSet().length} 位患者 · ${submitted.length} 次已提交评估，排除草稿',
+                ),
+                ExpansionTile(
+                  title: const Text('筛选量表、疾病和日期'),
+                  children: [
+                    DropdownButton<String>(
+                      value: series,
+                      isExpanded: true,
+                      items: [
+                        const DropdownMenuItem(value: '', child: Text('全部量表')),
+                        for (final k in labels.keys)
+                          DropdownMenuItem(value: k, child: Text(labels[k]!)),
+                      ],
+                      onChanged: (v) => update(() => series = v!),
+                    ),
+                    TextFormField(
+                      initialValue: condition,
+                      decoration: const InputDecoration(labelText: '主要或其他诊断包含'),
+                      onChanged: (v) => update(() => condition = v.trim()),
+                    ),
+                    TextButton(
+                      onPressed: () async {
+                        final r = await showDateRangePicker(
+                          context: ctx,
+                          firstDate: DateTime(1900),
+                          lastDate: DateTime.now(),
+                          initialDateRange: dates,
+                        );
+                        if (r != null && ctx.mounted) update(() => dates = r);
+                      },
+                      child: Text(
+                        dates == null
+                            ? '选择实际评估日期范围'
+                            : "${dates!.start.toString().substring(0, 10)} 至 ${dates!.end.toString().substring(0, 10)}",
+                      ),
+                    ),
+                    if (dates != null)
+                      TextButton(
+                        onPressed: () => update(() => dates = null),
+                        child: const Text('清除日期'),
+                      ),
+                  ],
+                ),
+                DropdownButton<int>(
+                  value: format,
+                  isExpanded: true,
+                  items: [
+                    for (final f in exportFormats.indexed)
+                      DropdownMenuItem(value: f.$1, child: Text(f.$2)),
+                  ],
+                  onChanged: (v) => update(() => format = v!),
+                ),
+                Wrap(
+                  spacing: 6,
+                  children: [
+                    for (final entry in ['完整', '去直接标识', '自定义'].indexed)
+                      ChoiceChip(
+                        label: Text(entry.$2),
+                        selected: mode == entry.$1,
+                        onSelected: (_) => update(() {
+                          mode = entry.$1;
+                          pid = name = note = mode == 0;
+                        }),
+                      ),
+                  ],
+                ),
+                if (mode == 2) ...[
+                  CheckboxListTile(
+                    title: const Text('PID'),
+                    value: pid,
+                    onChanged: (v) => update(() => pid = v!),
+                  ),
+                  CheckboxListTile(
+                    title: const Text('姓名'),
+                    value: name,
+                    onChanged: (v) => update(() => name = v!),
+                  ),
+                  if (format != 3)
+                    CheckboxListTile(
+                      title: const Text('文本与日期答案、来源及长表备注'),
+                      value: note,
+                      onChanged: (v) => update(() => note = v!),
                     ),
                 ],
-              ),
-              if (mode == 2) ...[
-                CheckboxListTile(
-                  title: const Text('PID'),
-                  value: pid,
-                  onChanged: (v) => update(() => pid = v!),
-                ),
-                CheckboxListTile(
-                  title: const Text('姓名'),
-                  value: name,
-                  onChanged: (v) => update(() => name = v!),
-                ),
-                if (format != 1)
-                  CheckboxListTile(
-                    title: const Text('逐题备注'),
-                    value: note,
-                    onChanged: (v) => update(() => note = v!),
+                if (mode != null)
+                  Text(
+                    'PID ${pid ? "包含" : "排除"} · 姓名 ${name ? "包含" : "排除"} · 自由备注 ${note ? "包含" : "排除"}',
                   ),
-              ],
-              if (mode != null)
                 Text(
-                  'PID ${pid ? "包含" : "排除"} · 姓名 ${name ? "包含" : "排除"} · 自由备注 ${note && format != 1 ? "包含" : "排除"}',
+                  format == 1
+                      ? '每行一次评估。条目列为计分值，缺失留空，宽表不含备注。'
+                      : '包含选项 ID、原始分、计分值及缺失原因。',
                 ),
-              Text(
-                format == 1
-                    ? '每行一次评估。条目列为计分值，缺失留空，宽表不含备注。'
-                    : '包含选项 ID、原始分、计分值及缺失原因。',
-              ),
-              const Text('均保留关联 UUID、时间、版本、维度与总分，可能重新识别。明文文件将离开应用控制范围。仅限虚拟数据。'),
-            ],
+                const Text(
+                  '研究数据保留 UUID、时间和节点，可能重新识别。节点中请勿填写身份信息。明文文件将离开应用控制范围。仅限虚拟数据。',
+                ),
+              ],
+            ),
           ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('取消'),
-          ),
-          FilledButton(
-            onPressed: mode == null || submitted.isEmpty
-                ? null
-                : () => Navigator.pop(ctx, true),
-            child: const Text('确认导出'),
-          ),
-        ],
-      ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('取消'),
+            ),
+            FilledButton(
+              onPressed: mode == null || submitted.isEmpty
+                  ? null
+                  : () => Navigator.pop(ctx, true),
+              child: const Text('确认导出'),
+            ),
+          ],
+        );
+      },
     ),
   );
   if (ok == true) {
-    final text = research(submitted, format, pid: pid, name: name, note: note);
+    final text = research(filtered(), format, pid: pid, name: name, note: note);
     final saved = await writeFile(
-      ['items.csv', 'assessments.csv', 'assessments.json'][format],
+      [
+        'items.csv',
+        series.isEmpty ? 'assessments.csv' : '$series-wide.csv',
+        'assessments.json',
+        'data_dictionary.csv',
+      ][format],
       text,
     );
     if (saved && context.mounted) {
@@ -215,4 +302,75 @@ Future<void> exportData(BuildContext context, List<Json> rows) async {
           .showSnackBar(const SnackBar(content: Text('已导出')));
     }
   }
+}
+
+List<Json> filterResearch(
+  List<Json> rows, {
+  String series = '',
+  String disease = '',
+  DateTime? from,
+  DateTime? to,
+}) => rows.where((r) {
+  if (!validRecord(r) || series.isNotEmpty && r['scale_id'] != series) {
+    return false;
+  }
+  final info = jsonDecode(r['info'] ?? '{}');
+  if (!"${info['主要诊断'] ?? ''} ${info['其他诊断'] ?? ''}".toLowerCase().contains(
+    disease.toLowerCase(),
+  )) {
+    return false;
+  }
+  final day = DateTime.parse(r['assessed_at'].substring(0, 10));
+  return (from == null ||
+          !day.isBefore(DateTime(from.year, from.month, from.day))) &&
+      (to == null || !day.isAfter(DateTime(to.year, to.month, to.day)));
+}).toList();
+String dictionary(List<Json> records) {
+  final out = StringBuffer('\uFEFF');
+  void row(List<dynamic> a) => out.write('${a.map(cell).join(',')}\r\n');
+  row([
+    'version_id',
+    'scale',
+    'item_id',
+    'column',
+    'meaning',
+    'type',
+    'unit',
+    'dimension',
+    'rule',
+    'missing',
+    'direction',
+    'total_rule',
+  ]);
+  final seen = <String>{};
+  for (final r in records.where(validRecord)) {
+    if (!seen.add(r['version_id'])) continue;
+    final Json d = jsonDecode(r['body'])['scale'];
+    for (final q in d['items']) {
+      final name = "${versionId(d)}.${q['variable']}";
+      void variable(String suffix, String label, String description) => row([
+        versionId(d),
+        titleOf(d),
+        q['id'],
+        '$name$suffix',
+        label,
+        kindOf(q),
+        q['unit'],
+        q['dimension'],
+        description,
+        '空值非零分，见长表 missing_reason：条件跳过、未记录、${reasons.join('、')}',
+        d['metadata']['direction'],
+        rules[d['scoring_rules']],
+      ]);
+      variable('', prompt(q), explain(d, q));
+      if (measured(q)) {
+        variable('.raw', '${prompt(q)} 原始值', '未换算');
+        variable('.unit', '原始单位', q['unit']);
+      }
+      if (['multi', 'date', 'text'].contains(kindOf(q))) {
+        variable('.answer', '${prompt(q)} 答案', '多选按选项 ID 数组保存，文本与日期按导出权限保留');
+      }
+    }
+  }
+  return out.toString();
 }

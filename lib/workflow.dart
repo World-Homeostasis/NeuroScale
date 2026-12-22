@@ -13,6 +13,7 @@ bool dateOK(String x) {
 
 String range(Json d) {
   if (d['scoring_rules'] == 'dimensions_only' ||
+      d['items'].any((q) => kindOf(q) != 'single') ||
       d['items'].any((q) => q['when'] != null)) {
     return rules[d['scoring_rules']]!;
   }
@@ -244,6 +245,11 @@ extension _Workflow on _HomeState {
               icon: const Icon(Icons.file_open),
               label: const Text('导入量表'),
             ),
+            TextButton.icon(
+              onPressed: () => guard(rounds),
+              icon: const Icon(Icons.playlist_play),
+              label: const Text('量表组合'),
+            ),
           ],
         ),
         if (found.isEmpty) const Text('暂无符合条件的量表'),
@@ -293,6 +299,7 @@ extension _Workflow on _HomeState {
                       '导出量表',
                       '分享量表',
                       '历史版本',
+                      '选择活动版本',
                       off ? '恢复' : '停用',
                     ])
                       PopupMenuItem(value: k, child: Text(k)),
@@ -301,6 +308,7 @@ extension _Workflow on _HomeState {
                     if (k == '编辑新版' || k == '复制') {
                       return manage(source: d, copy: k == '复制');
                     }
+                    if (k == '选择活动版本') return selectVersion(d);
                     if (k == '导出量表') return exportScale(d);
                     if (k == '分享量表') {
                       await files.invokeMethod('share', {
@@ -334,7 +342,7 @@ extension _Workflow on _HomeState {
                                 ),
                                 for (final q in a['items'])
                                   Text(
-                                    "\n${q['title']} · ${q['dimension']}${q['reverse'] == true ? '（反向）' : ''}${q['when'] != null ? '（条件显示）' : ''}\n${choices(a, q).map((o) => "${o['label']} (${o['score']})").join(' / ')}",
+                                    "\n${q['title']} · ${q['dimension']}${q['reverse'] == true ? '（反向）' : ''}${q['when'] != null ? '（条件显示）' : ''}\n${explain(a, q)}",
                                   ),
                               ],
                             ],
@@ -362,13 +370,18 @@ extension _Workflow on _HomeState {
               icon: Icon(off ? Icons.restore : Icons.play_arrow_rounded),
               label: Text(off ? '恢复' : '开始评估'),
             ),
+            if (!off)
+              TextButton(
+                onPressed: () => guard(() => quick(d)),
+                child: const Text('不建档快速评分'),
+              ),
           ],
         ),
       ),
     );
   }
 
-  Future<void> pickPatient(Json d) async {
+  Future<void> pickPatient(Json d, {Json? pack, Json? quickResult}) async {
     String q = '';
     final p = await showModalBottomSheet<Json>(
       context: context,
@@ -380,7 +393,10 @@ extension _Workflow on _HomeState {
           child: ListView(
             shrinkWrap: true,
             children: [
-              ListTile(title: Text(titleOf(d)), subtitle: const Text('选择虚拟患者')),
+              ListTile(
+                title: Text(pack?['name'] ?? titleOf(d)),
+                subtitle: const Text('选择虚拟患者'),
+              ),
               TextField(
                 decoration: const InputDecoration(hintText: '搜索 PID 或姓名'),
                 onChanged: (v) => u(() => q = v),
@@ -401,7 +417,9 @@ extension _Workflow on _HomeState {
         ),
       ),
     );
-    if (p != null && mounted) await start(p, d);
+    if (p != null && mounted) {
+      await start(p, d, pack: pack, quickResult: quickResult);
+    }
   }
 
   Future<Json?> manualForm(Json d) async {
@@ -433,25 +451,45 @@ extension _Workflow on _HomeState {
                   title: const Text('已知条目'),
                   children: [
                     for (final q in d['items'])
-                      DropdownButtonFormField<String>(
-                        isExpanded: true,
-                        decoration: InputDecoration(labelText: q['title']),
-                        items: [
-                          const DropdownMenuItem(value: '', child: Text('未记录')),
-                          for (final o in choices(d, q))
-                            DropdownMenuItem(
-                              value: o['id'],
-                              child: Text(o['label']),
+                      if (kindOf(q) != 'single') ...[
+                        Text(prompt(q)),
+                        if (kindOf(q) == 'multi')
+                          MultiManual(q: q, d: d, answers: a)
+                        else
+                          Reading(
+                            q: q,
+                            initial: null,
+                            onInput: (v) {
+                              if (v == null) {
+                                a.remove(q['id']);
+                              } else {
+                                a[q['id']] = v;
+                              }
+                            },
+                          ),
+                      ] else
+                        DropdownButtonFormField<String>(
+                          isExpanded: true,
+                          decoration: InputDecoration(labelText: q['title']),
+                          items: [
+                            const DropdownMenuItem(
+                              value: '',
+                              child: Text('未记录'),
                             ),
-                        ],
-                        onChanged: (v) {
-                          if (v == '') {
-                            a.remove(q['id']);
-                          } else {
-                            a[q['id']] = v;
-                          }
-                        },
-                      ),
+                            for (final o in choices(d, q))
+                              DropdownMenuItem(
+                                value: o['id'],
+                                child: Text(o['label']),
+                              ),
+                          ],
+                          onChanged: (v) {
+                            if (v == '') {
+                              a.remove(q['id']);
+                            } else {
+                              a[q['id']] = v;
+                            }
+                          },
+                        ),
                   ],
                 ),
                 Text(error),
@@ -490,13 +528,23 @@ extension _Workflow on _HomeState {
     );
   }
 
-  Future<void> start(Json p, Json chosen, {String? same}) async {
+  Future<void> start(
+    Json p,
+    Json chosen, {
+    String? same,
+    Json? pack,
+    Json? quickResult,
+  }) async {
     final visits = await db.rows(
       'SELECT * FROM encounters WHERE patient=? ORDER BY encounter_date DESC,rowid DESC',
       [p['id']],
     );
     if (!mounted) return;
-    DateTime at = DateTime.now(), date = at;
+    String node = '';
+    DateTime at = quickResult == null
+            ? DateTime.now()
+            : DateTime.parse(quickResult['time']),
+        date = at;
     bool manual = false, custom = false;
     final option = same != null
         ? visits.firstWhere((v) => v['id'] == same)
@@ -510,7 +558,11 @@ extension _Workflow on _HomeState {
                 children: [
                   ListTile(
                     title: Text('核对患者 · ${person(p)}'),
-                    subtitle: Text("${titleOf(chosen)} v${chosen['version']}"),
+                    subtitle: Text(
+                      pack == null
+                          ? "${titleOf(chosen)} v${chosen['version']}"
+                          : "${pack['name']} · ${members(pack).map(titleOf).join(' → ')}",
+                    ),
                   ),
                   ListTile(
                     leading: const Icon(Icons.schedule),
@@ -537,11 +589,21 @@ extension _Workflow on _HomeState {
                       }
                     },
                   ),
-                  SwitchListTile(
-                    title: const Text('历史补录'),
-                    value: manual,
-                    onChanged: (v) => u(() => manual = v),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: TextField(
+                      decoration: const InputDecoration(
+                        labelText: '随访节点（选填，如基线、4周）',
+                      ),
+                      onChanged: (v) => node = v.trim(),
+                    ),
                   ),
+                  if (pack == null && quickResult == null)
+                    SwitchListTile(
+                      title: const Text('历史补录'),
+                      value: manual,
+                      onChanged: (v) => u(() => manual = v),
+                    ),
                   ListTile(
                     title: Text('新就诊日期 · ${date.toString().substring(0, 10)}'),
                     onTap: () async {
@@ -593,18 +655,45 @@ extension _Workflow on _HomeState {
             ),
           );
     if (option == null || !mounted) return;
+    if (node.isEmpty && option['id'] != null) {
+      final r = records.where((r) => r['visit'] == option['id']).firstOrNull;
+      if (r != null) node = bodyOf(r)['node'] ?? '';
+    }
+    if (pack != null) {
+      final run = await db.beginRound(
+        pack,
+        p['id'],
+        option['kind'],
+        at.toIso8601String(),
+        date.toString().substring(0, 10),
+        node,
+        visit: option['id'],
+      );
+      await reload();
+      if (mounted) await progress(run, first: true);
+      return;
+    }
     final input = manual ? await manualForm(chosen) : null;
     if (manual && input == null) return;
-    final id = await db.start(
-      p['id'],
-      option['kind'],
-      visit: option['id'],
-      scaleId: chosen['scale_id'],
-      expected: chosen['version'],
-      assessed: at.toIso8601String(),
-      encounterDate: date.toString().substring(0, 10),
-      manual: input,
-    );
+    final id = await db.transaction(() async {
+      final result = await db.start(
+        p['id'],
+        option['kind'],
+        visit: option['id'],
+        scaleId: chosen['scale_id'],
+        expected: chosen['version'],
+        assessed: at.toIso8601String(),
+        encounterDate: date.toString().substring(0, 10),
+        manual: input,
+        node: node,
+      );
+      if (quickResult != null) {
+        final Session temp = quickResult['session'];
+        temp.data['node'] = node;
+        await db.save(result, temp, submit: true);
+      }
+      return result;
+    });
     currentVisit = (await db.rows('SELECT visit FROM assessments WHERE id=?', [
       id,
     ])).single['visit'];
@@ -732,6 +821,18 @@ extension _Workflow on _HomeState {
         Text(
           "${info['主要诊断'] ?? '未填诊断'} · ${v.length} 次有效评估 · ${draft.length} 份草稿\n最近评估 ${v.isEmpty ? '—' : dateText(v.first['assessed_at'])}",
         ),
+        if (!archived) ...[
+          TextButton.icon(
+            onPressed: () => guard(() => rounds(patient: p)),
+            icon: const Icon(Icons.playlist_play),
+            label: const Text('量表组合与续评'),
+          ),
+          if (runs(p).isNotEmpty)
+            TextButton(
+              onPressed: () => guard(() => repeat(p, runs(p).first)),
+              child: Text("复用上次组合 · ${runs(p).first['name']}"),
+            ),
+        ],
         if (info.isNotEmpty)
           ExpansionTile(
             title: const Text('基本资料'),
@@ -815,6 +916,12 @@ extension _Workflow on _HomeState {
               "最近 ${a ?? '—'}　上次 ${b ?? '—'}　变化 $delta\n${d['metadata']['direction']}",
             ),
           ),
+          if (v.isNotEmpty)
+            TextButton.icon(
+              icon: const Icon(Icons.show_chart),
+              label: const Text('趋势与逐题对比'),
+              onPressed: () => compare(v.reversed.toList()),
+            ),
           if (p['archived'] == 0 && active != null)
             TextButton(
               onPressed: () => guard(() => start(p, active)),
