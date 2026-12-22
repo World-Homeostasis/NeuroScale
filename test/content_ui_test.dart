@@ -43,12 +43,20 @@ void main() {
     await tap('量表');
     await tap('导入量表');
     await tap('确认发布');
+    Future<void> menu() async {
+      await t.tap(find.byTooltip('量表管理').last);
+      await t.pumpAndSettle();
+    }
+
+    await menu();
     await tap('导出量表');
     expect(saved!['name'], 'sorting-v1.scale.json');
     expect(
       jsonDecode(utf8.decode(saved!['bytes'])),
       jsonDecode(utf8.decode(source)),
     );
+    await t.tap(find.text('开始评估').last);
+    await t.pumpAndSettle();
     await tap('001  Demo');
     await tap('新建初诊');
     await tap('3 件');
@@ -59,10 +67,12 @@ void main() {
     await tap('提交评估');
     expect(find.text('评估报告 · 总分 2.67'), findsOneWidget);
     await tap('返回列表');
+    await menu();
     await tap('编辑新版');
     await tap('预览发布');
     await tap('确认发布');
     expect((await db.active('sorting'))['version'], 2);
+    await menu();
     await tap('复制');
     await tap('预览发布');
     await tap('确认发布');
@@ -84,7 +94,7 @@ void main() {
       t
           .widget<FilledButton>(find.widgetWithText(FilledButton, '确认导出'))
           .onPressed,
-      isNull,
+      isNotNull,
     );
     await tap('去直接标识');
     await tap('确认导出');

@@ -8,6 +8,7 @@ import io.flutter.plugin.common.MethodChannel
 import java.io.ByteArrayOutputStream
 
 class MainActivity : FlutterActivity() {
+    private var limit = 524288
     private var pending: MethodChannel.Result? = null
     private var content: ByteArray? = null
 
@@ -18,8 +19,34 @@ class MainActivity : FlutterActivity() {
                 result.error("busy", "File picker busy", null)
                 return@setMethodCallHandler
             }
+            if(call.method=="share") {
+                try {
+                    val dir=java.io.File(cacheDir,"share").apply { mkdirs() }
+                    val file=java.io.File(dir,java.io.File(call.argument<String>("name")!!).name)
+                    file.writeBytes(call.argument<ByteArray>("bytes")!!)
+                    val uri=androidx.core.content.FileProvider.getUriForFile(this,"$packageName.scales",file)
+                    val send=Intent(Intent.ACTION_SEND).setType("application/json").putExtra(Intent.EXTRA_STREAM,uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    startActivity(Intent.createChooser(send,null))
+                    result.success(true)
+                } catch(_:Exception) { result.error("share","Cannot share",null) }
+                return@setMethodCallHandler
+            }
+            if (call.method == "seal" || call.method == "unseal") {
+                val password = call.argument<String>("password")!!.toCharArray()
+                val input = call.argument<ByteArray>("bytes")!!
+                Thread {
+                    try {
+                        val output = Vault.convert(call.method == "seal",password,input)
+                        runOnUiThread { result.success(output) }
+                    } catch (_: Exception) {
+                        runOnUiThread { result.error("backup","Invalid backup",null) }
+                    } finally { password.fill('\u0000') }
+                }.start()
+                return@setMethodCallHandler
+            }
+            limit = if(call.method=="openBackup") 33554432 else 524288
             val save = call.method == "save"
-            if (!save && call.method != "open") {
+            if (!save && call.method != "open" && call.method != "openBackup") {
                 result.notImplemented()
                 return@setMethodCallHandler
             }
@@ -67,7 +94,7 @@ class MainActivity : FlutterActivity() {
                         while (true) {
                             val size = input.read(buffer)
                             if (size < 0) break
-                            require(output.size() + size <= 524288)
+                            require(output.size() + size <= limit)
                             output.write(buffer,0,size)
                         }
                         output.toByteArray()

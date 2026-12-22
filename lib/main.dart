@@ -16,6 +16,10 @@ import 'session.dart';
 import 'survey.dart';
 import 'components.dart';
 
+import 'package:drift/native.dart';
+part 'workflow.dart';
+
+bool surveyOpen = false;
 late Store db;
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -191,6 +195,19 @@ class Settings extends ConsumerWidget {
             'dark': '深色',
           }.entries)
             choice('mode', m.key, m.value, (p['mode'] ?? 'system') == m.key),
+          if (!GoRouter.of(context).routerDelegate.currentConfiguration.uri.path
+                  .contains('record') &&
+              !surveyOpen) ...[
+            const Section('完整备份 · 本机数据库仍为明文'),
+            ListTile(
+              title: const Text('创建加密备份'),
+              onTap: () => backup(context, ref, false),
+            ),
+            ListTile(
+              title: const Text('恢复加密备份'),
+              onTap: () => backup(context, ref, true),
+            ),
+          ],
         ],
       ),
     );
@@ -209,7 +226,22 @@ class Home extends StatefulWidget {
 class _HomeState extends State<Home> {
   int tab = 0;
   Json? selected;
-  String query = '';
+  final queries = ['', '', ''];
+  String get query => queries[tab];
+  set query(String x) => queries[tab] = x;
+  String group = '全部',
+      detailMode = '按量表',
+      sort = 'PID',
+      filter = '',
+      filterBy = '主要诊断';
+  String? currentVisit, disease;
+  bool archivedOnly = false;
+  List<Json> get available =>
+      scales.where((d) => prefs['off.${d["scale_id"]}'] != '1').toList();
+  void refresh(VoidCallback fn) {
+    if (mounted) setState(fn);
+  }
+
   List<Json> patients = [], records = [];
   Json? scale;
   List<Json> scales = [];
@@ -257,7 +289,6 @@ class _HomeState extends State<Home> {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(versionId(d)),
               Text('来源 · ${d["metadata"]["source"]}'),
               Text('许可声明 · ${d["license"]}'),
               Text(
@@ -268,7 +299,7 @@ class _HomeState extends State<Home> {
                 ListTile(
                   title: Text(q['title']),
                   subtitle: Text(
-                    "${q['dimension']} ${q['reverse'] == true ? '反向' : ''} ${q['when'] ?? ''}\n${choices(d, q).map((o) => '${o["label"]} (${o["score"]})').join(' / ')}",
+                    "${q['dimension']} ${q['reverse'] == true ? '反向' : ''} ${q['when'] == null ? '' : '条件显示'}\n${choices(d, q).map((o) => '${o["label"]} (${o["score"]})').join(' / ')}",
                   ),
                 ),
             ],
@@ -291,6 +322,9 @@ class _HomeState extends State<Home> {
       return;
     }
     final added = await db.publish(d);
+    group = "全部";
+    disease = null;
+    query = "";
     scale = await db.active(d['scale_id']);
     await reload();
     if (mounted) {
@@ -315,9 +349,11 @@ class _HomeState extends State<Home> {
     }
   }
 
-  Future<void> choose(Json person) async {
+  Future<void> choose(Json person, {String? same}) async {
+    final scales = available;
+    check(scales.isNotEmpty, "请先恢复或导入量表");
     if (scales.length == 1) {
-      return start(person, scales.single);
+      return start(person, scales.single, same: same);
     }
     final d = await showModalBottomSheet<Json>(
       context: context,
@@ -329,76 +365,13 @@ class _HomeState extends State<Home> {
           for (final item in scales)
             ListTile(
               title: Text(titleOf(item)),
-              subtitle: Text(versionId(item)),
+              subtitle: Text('v${item['version']}'),
               onTap: () => Navigator.pop(ctx, item),
             ),
         ],
       ),
     );
-    if (d != null && mounted) await start(person, d);
-  }
-
-  Widget library() {
-    final current = scale!;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Wrap(
-          spacing: 8,
-          children: [
-            TextButton.icon(
-              onPressed: () => guard(() => manage()),
-              icon: const Icon(Icons.add),
-              label: const Text('创建量表'),
-            ),
-            TextButton.icon(
-              onPressed: () => guard(() => manage(load: true)),
-              icon: const Icon(Icons.file_open_outlined),
-              label: const Text('导入量表'),
-            ),
-          ],
-        ),
-        DropdownButton<String>(
-          value: current['scale_id'],
-          isExpanded: true,
-          items: [
-            for (final d in scales)
-              DropdownMenuItem(
-                value: d['scale_id'],
-                child: Text(
-                  '${titleOf(d)} · ${d["scale_id"]}',
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-          ],
-          onChanged: (v) => setState(
-            () => scale = scales.firstWhere((d) => d['scale_id'] == v),
-          ),
-        ),
-        Summary(
-          '${titleOf(current)}  v${current["version"]}',
-          '${current["items"].length} 题 · ${rules[current["scoring_rules"]]} · ${current["language"]}',
-        ),
-        Wrap(
-          spacing: 6,
-          children: [
-            TextButton(
-              onPressed: () => guard(() => manage(source: current)),
-              child: const Text('编辑新版'),
-            ),
-            TextButton(
-              onPressed: () => guard(() => manage(source: current, copy: true)),
-              child: const Text('复制'),
-            ),
-            TextButton(
-              onPressed: () => guard(() => exportScale(current)),
-              child: const Text('导出量表'),
-            ),
-          ],
-        ),
-        const Section('选择评估对象'),
-      ],
-    );
+    if (d != null && mounted) await start(person, d, same: same);
   }
 
   @override
@@ -408,7 +381,12 @@ class _HomeState extends State<Home> {
   }
 
   Future<void> reload() async {
+    prefs.clear();
+    for (final a in await db.rows('SELECT * FROM prefs')) {
+      prefs[a['k']] = a['v'];
+    }
     patients = await db.rows('SELECT * FROM patients ORDER BY pid');
+    selected = patients.where((p) => p['id'] == selected?['id']).firstOrNull;
     records = await db.records();
     scales = await db.catalog();
     scale = scales.firstWhere(
@@ -418,13 +396,17 @@ class _HomeState extends State<Home> {
     if (mounted) setState(() {});
   }
 
-  Future<void> add() async {
-    String pid = 'D-${uid().substring(0, 6)}', name = '', error = '';
+  Future<void> add([Json? old]) async {
+    final Json info = jsonDecode(old?['info'] ?? '{}');
+    const dates = ['出生日期', '起病日期', '确诊日期'];
+    String pid = old?['pid'] ?? 'D-${uid().substring(0, 6)}',
+        name = old?['name'] ?? '',
+        error = '';
     final yes = await showDialog<bool>(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, update) => AlertDialog(
-          title: const Text('新建虚拟患者'),
+          title: Text(old == null ? '新建虚拟患者' : '编辑患者'),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -434,11 +416,42 @@ class _HomeState extends State<Home> {
                   decoration: const InputDecoration(labelText: 'PID'),
                   onChanged: (v) => pid = v.trim(),
                 ),
-                TextField(
+                TextFormField(
+                  initialValue: name,
                   decoration: const InputDecoration(labelText: '虚拟姓名（选填）'),
                   onChanged: (v) => update(() => name = v.trim()),
                 ),
-                if (name.isNotEmpty && patients.any((p) => p['name'] == name))
+                for (final k in [
+                  '性别',
+                  '主要诊断',
+                  '其他诊断',
+                  ...dates,
+                  '标签',
+                  '研究项目',
+                  '备注',
+                ])
+                  TextFormField(
+                    initialValue: info[k] ?? '',
+                    decoration: InputDecoration(
+                      labelText: k,
+                      hintText: dates.contains(k)
+                          ? 'YYYY / YYYY-MM / YYYY-MM-DD'
+                          : ['标签', '研究项目'].contains(k)
+                          ? '多项用逗号分隔'
+                          : null,
+                    ),
+                    onChanged: (v) {
+                      if (v.trim().isEmpty) {
+                        info.remove(k);
+                      } else {
+                        info[k] = v.trim();
+                      }
+                    },
+                  ),
+                if (name.isNotEmpty &&
+                    patients.any(
+                      (p) => p['id'] != old?['id'] && p['name'] == name,
+                    ))
                   const Text('已有同名患者，请核对 PID'),
                 if (error.isNotEmpty) Text(error),
               ],
@@ -451,17 +464,30 @@ class _HomeState extends State<Home> {
             ),
             FilledButton(
               onPressed: () async {
+                if (dates.any((k) => !dateOK(info[k] ?? ''))) {
+                  update(() => error = '请检查日期，例如 2024、2024-01、2024-01-02');
+                  return;
+                }
                 if (pid.isEmpty ||
                     patients.any(
                       (p) =>
+                          p['id'] != old?['id'] &&
                           p['pid'].toString().toLowerCase() ==
-                          pid.toLowerCase(),
+                              pid.toLowerCase(),
                     )) {
                   update(() => error = 'PID 为空或已存在');
                   return;
                 }
                 try {
-                  await db.patient(pid, name);
+                  if (old == null) {
+                    await db.patient(pid, name, info);
+                    archivedOnly = false;
+                  } else {
+                    await db.customStatement(
+                      'UPDATE patients SET pid=?,name=?,info=? WHERE id=?',
+                      [pid, name, jsonEncode(info), old['id']],
+                    );
+                  }
                   if (ctx.mounted) Navigator.pop(ctx, true);
                 } catch (_) {
                   if (ctx.mounted) update(() => error = '未保存，请检查编号和存储空间');
@@ -480,150 +506,137 @@ class _HomeState extends State<Home> {
   }
 
   Future<void> open(String id) async {
-    await context.push('/record/$id');
+    surveyOpen = true;
+    try {
+      await context.push('/record/$id');
+    } finally {
+      surveyOpen = false;
+    }
     await reload();
-  }
-
-  Future<void> start(Json p, Json chosen) async {
-    final visits = await db.rows(
-      'SELECT * FROM encounters WHERE patient=? ORDER BY rowid DESC',
-      [p['id']],
-    );
-    if (!mounted) return;
-    final option = await showModalBottomSheet<Json>(
-      context: context,
-      useSafeArea: true,
-      builder: (ctx) => ListView(
-        shrinkWrap: true,
-        children: [
-          ListTile(
-            title: Text('核对患者 · ${person(p)}'),
-            subtitle: Text(
-              "${titleOf(chosen)} v${chosen['version']} · 演示用，禁止临床使用",
-            ),
-          ),
-          for (final kind in ['初诊', '随访'])
-            ListTile(
-              leading: const Icon(Icons.add),
-              title: Text('新建$kind'),
-              onTap: () => Navigator.pop(ctx, {'kind': kind}),
-            ),
-          for (final v in visits)
-            ListTile(
-              title: Text("沿用${v['kind']} · ${stamp(v['started'])}"),
-              onTap: () => Navigator.pop(ctx, v),
-            ),
-        ],
-      ),
-    );
-    if (option == null) return;
-    final id = await db.start(
-      p['id'],
-      option['kind'],
-      visit: option['id'],
-      scaleId: chosen['scale_id'],
-      expected: chosen['version'],
-    );
-    if (mounted) await open(id);
-  }
-
-  Widget record(Json r) {
-    final body = jsonDecode(r['body']);
-    final result = body['result'];
-    return Card(
-      child: ListTile(
-        leading: Mark(
-          result == null ? Icons.edit_note_rounded : Icons.task_alt_rounded,
-        ),
-        onTap: () => open(r['id']),
-        title: Text("${person(r)} · ${r['kind']}"),
-        subtitle: Text(
-          "${titleOf(body['scale'])} · ${stamp(r['started'])}  v${r['version']}\n${result == null ? '草稿 · 继续评估' : '已提交 · ${result['total'] == null ? '无总分' : '总分 ${result['total']}'}'}",
-        ),
-        trailing: const Icon(Icons.chevron_right_rounded),
-      ),
-    );
-  }
-
-  Widget detail(Json p) {
-    final history = records.where((r) => r['patient'] == p['id']);
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        Row(
-          children: [
-            IconButton(
-              onPressed: () => setState(() => selected = null),
-              icon: const Icon(Icons.arrow_back),
-            ),
-            const Text(
-              '患者详情',
-              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
-            ),
-          ],
-        ),
-        Summary(
-          person(p),
-          '${history.map((r) => r["visit"]).toSet().length} 次就诊',
-          icon: Icons.person_outline_rounded,
-        ),
-        const SizedBox(height: 14),
-        FilledButton.icon(
-          onPressed: () => guard(() => choose(p)),
-          icon: const Icon(Icons.add),
-          label: Text(
-            scales.length == 1 ? '评估 · ${titleOf(scales.single)}' : '选择量表并评估',
-          ),
-        ),
-        if (history.isEmpty)
-          const Empty(
-            '还没有就诊记录',
-            '开始一次评估，建立初诊或随访记录。',
-            Icons.calendar_today_outlined,
-          ),
-        for (final id in history.map((r) => r['visit']).toSet()) ...[
-          Section(
-            "就诊 · ${stamp(history.lastWhere((r) => r['visit'] == id)['started'])}",
-          ),
-          for (final r in history.where((r) => r['visit'] == id)) record(r),
-        ],
-      ],
-    );
   }
 
   @override
   Widget build(BuildContext context) {
     final wide = MediaQuery.sizeOf(context).width >= 760;
+    final current = records
+        .where((a) => a['visit'] == currentVisit)
+        .firstOrNull;
     final matches = patients
+        .where(
+          (p) =>
+              (p['archived'] == 1) == archivedOnly &&
+              (jsonDecode(p['info'])[filterBy] ?? '')
+                  .toString()
+                  .toLowerCase()
+                  .contains(filter.toLowerCase()),
+        )
         .where((p) => person(p).toLowerCase().contains(query.toLowerCase()))
         .toList();
+    String latest(Json p) =>
+        records
+            .where((r) => r['patient'] == p['id'] && validRecord(r))
+            .firstOrNull?['assessed_at'] ??
+        '';
+    if (sort != 'PID') {
+      String key(Json p) => sort == '建档时间' ? p['created'] ?? '' : latest(p);
+      matches.sort((a, b) => key(b).compareTo(key(a)));
+    }
     final found = records
         .where((p) => person(p).toLowerCase().contains(query.toLowerCase()))
         .toList();
     final drafts = records.where((r) => r['submitted'] == null).length;
     final list = ListView(
+      key: PageStorageKey('tab$tab'),
       padding: const EdgeInsets.all(16),
       children: [
         if (tab == 0) ...[
           Summary(
             '患者档案',
-            '${patients.length} 位患者    ·    ${records.length} 次评估    ·    $drafts 份草稿',
+            '${patients.length} 位患者    ·    ${records.where(validRecord).length} 次有效评估    ·    $drafts 份草稿',
             icon: Icons.folder_shared_outlined,
             child: FilledButton.icon(
               style: FilledButton.styleFrom(
                 backgroundColor: Theme.of(context).colorScheme.onPrimary,
                 foregroundColor: Theme.of(context).colorScheme.primary,
               ),
-              onPressed: add,
+              onPressed: () => add(),
               icon: const Icon(Icons.person_add_alt_1_outlined),
               label: const Text('新建虚拟患者'),
             ),
           ),
         ],
         if (tab == 1 && scale != null) library(),
+        if (tab == 0) ...[
+          Wrap(
+            spacing: 8,
+            children: [
+              FilterChip(
+                label: const Text('已归档'),
+                selected: archivedOnly,
+                onSelected: (v) => setState(() => archivedOnly = v),
+              ),
+              DropdownButton<String>(
+                value: sort,
+                items: [
+                  for (final k in ['PID', '最近评估', '建档时间'])
+                    DropdownMenuItem(value: k, child: Text(k)),
+                ],
+                onChanged: (v) => setState(() => sort = v!),
+              ),
+            ],
+          ),
+          ExpansionTile(
+            title: const Text('筛选疾病、标签或项目'),
+            initiallyExpanded: filter.isNotEmpty,
+            children: [
+              DropdownButton<String>(
+                value: filterBy,
+                items: [
+                  for (final k in ['主要诊断', '其他诊断', '标签', '研究项目'])
+                    DropdownMenuItem(value: k, child: Text(k)),
+                ],
+                onChanged: (v) => setState(() => filterBy = v!),
+              ),
+              TextFormField(
+                initialValue: filter,
+                decoration: const InputDecoration(hintText: '输入关键词，清空取消筛选'),
+                onChanged: (v) => setState(() => filter = v.trim()),
+              ),
+            ],
+          ),
+        ],
+        if (tab == 2 &&
+            found.any(
+              (r) => r['status'] == 'replaced' || r['status'] == 'void',
+            ))
+          TextButton(
+            onPressed: () => guard(() async {
+              final yes = await showDialog<bool>(
+                context: context,
+                builder: (c) => AlertDialog(
+                  title: const Text('导出完整修订历史？'),
+                  content: const Text('明文 JSON 含 PID、姓名、备注、原因与原记录，仅限虚拟资料。'),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(c),
+                      child: const Text('取消'),
+                    ),
+                    TextButton(
+                      onPressed: () => Navigator.pop(c, true),
+                      child: const Text('确认导出'),
+                    ),
+                  ],
+                ),
+              );
+              if (yes == true) {
+                await writeFile('history.json', jsonEncode(found));
+              }
+            }),
+            child: const Text('导出完整修订历史'),
+          ),
         if (tab == 2)
           TextButton.icon(
-            onPressed: found.any((r) => r['submitted'] != null)
+            onPressed: found.any(validRecord)
                 ? () => guard(() => exportData(context, found))
                 : null,
             icon: const Icon(Icons.download),
@@ -632,13 +645,13 @@ class _HomeState extends State<Home> {
         if (tab == 2)
           Summary(
             '评估概览',
-            '${records.length - drafts} 份已提交    ·    $drafts 份草稿',
+            '${records.where(validRecord).length} 份有效    ·    $drafts 份草稿',
             icon: Icons.fact_check_outlined,
           ),
         const SizedBox(height: 12),
-        if (tab == 2 ? records.isNotEmpty : patients.isNotEmpty)
+        if (tab != 1 && (tab == 2 ? records.isNotEmpty : patients.isNotEmpty))
           TextFormField(
-            key: ValueKey(tab),
+            key: ValueKey("$tab-$archivedOnly"),
             initialValue: query,
             decoration: const InputDecoration(
               prefixIcon: Icon(Icons.search),
@@ -647,7 +660,7 @@ class _HomeState extends State<Home> {
             onChanged: (s) => setState(() => query = s.trim()),
           ),
         const SizedBox(height: 12),
-        if (tab != 2) ...[
+        if (tab == 0) ...[
           if (patients.isEmpty)
             const Empty(
               '还没有患者档案',
@@ -673,19 +686,18 @@ class _HomeState extends State<Home> {
                             r['patient'] == p['id'] && r['submitted'] == null,
                       )
                       ? '有未完成的草稿'
-                      : '${records.where((r) => r['patient'] == p['id']).length} 次评估',
+                      : '${records.where((r) => r['patient'] == p['id'] && validRecord(r)).length} 次评估',
                 ),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () {
-                  if (tab == 1) {
-                    guard(() => start(p, scale!));
-                  } else {
-                    setState(() => selected = p);
-                  }
+                  setState(() {
+                    currentVisit = null;
+                    selected = p;
+                  });
                 },
               ),
             ),
-        ] else ...[
+        ] else if (tab == 2) ...[
           if (records.isEmpty)
             const Empty(
               '暂无评估记录',
@@ -719,7 +731,12 @@ class _HomeState extends State<Home> {
           title: Text(['患者', '量表库', '评估记录'][tab]),
           actions: [
             IconButton(
-              onPressed: () => context.push('/settings'),
+              onPressed: () async {
+                await context.push('/settings');
+                currentVisit = null;
+                disease = null;
+                await reload();
+              },
               icon: const Icon(Icons.settings_outlined),
             ),
           ],
@@ -728,6 +745,28 @@ class _HomeState extends State<Home> {
           child: Column(
             children: [
               const DemoNotice(),
+              if (tab != 2 &&
+                  current != null &&
+                  patients.any(
+                    (p) => p['id'] == current['patient'] && p['archived'] == 0,
+                  ))
+                ListTile(
+                  title: Text(
+                    "${current['pid']} · ${current['kind']} ${current['encounter_date']}",
+                  ),
+                  subtitle: const Text('本次就诊加测'),
+                  leading: const Icon(Icons.add_circle_outline),
+                  onTap: () => guard(
+                    () => choose(
+                      patients.firstWhere((p) => p['id'] == current['patient']),
+                      same: currentVisit,
+                    ),
+                  ),
+                  trailing: IconButton(
+                    icon: const Icon(Icons.close),
+                    onPressed: () => setState(() => currentVisit = null),
+                  ),
+                ),
               Expanded(
                 child: wide && tab == 0
                     ? Row(
@@ -751,9 +790,11 @@ class _HomeState extends State<Home> {
         bottomNavigationBar: NavigationBar(
           selectedIndex: tab,
           onDestinationSelected: (i) => setState(() {
+            if (tab != i) {
+              currentVisit = null;
+            }
             tab = i;
             selected = null;
-            query = '';
           }),
           destinations: const [
             NavigationDestination(

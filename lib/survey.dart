@@ -30,7 +30,7 @@ class _SurveyState extends State<Survey> {
 
   Future<void> load() async {
     final r = (await widget.db.rows(
-      'SELECT a.*,p.pid FROM assessments a JOIN encounters e ON e.id=a.visit JOIN patients p ON p.id=e.patient WHERE a.id=?',
+      'SELECT a.*,p.pid,x.state FROM assessments a LEFT JOIN changes x ON x.original=a.id JOIN encounters e ON e.id=a.visit JOIN patients p ON p.id=e.patient WHERE a.id=?',
       [widget.id],
     )).single;
     if (!mounted) return;
@@ -82,6 +82,12 @@ class _SurveyState extends State<Survey> {
         "提交时间 ${row!['submitted'].toString().replaceFirst('T', ' ').substring(0, 19)}",
         icon: Icons.task_alt_rounded,
       ),
+      Text(
+        "实际评估 ${row!['assessed_at'].toString().substring(0, 16).replaceFirst('T', ' ')}",
+      ),
+      if (s.data['manual'] == true) Text("历史补录 · ${s.data['source']}"),
+      if (row!['state'] != null)
+        Text(row!['state'] == 'void' ? '已作废 · 不计入统计' : '已被修订替代 · 不计入统计'),
       const Section('维度得分'),
       Card(
         child: Column(
@@ -279,7 +285,7 @@ class _SurveyState extends State<Survey> {
                     horizontal: 18,
                   ),
                   child: Text(
-                    "${r['started'].toString().substring(0, 10)} · ${titleOf(s.scale)} v${r['version']} · ${s.visible.length - s.missing.length}/${s.visible.length}",
+                    "${r['assessed_at'].toString().substring(0, 10)} · ${titleOf(s.scale)} v${r['version']} · ${s.visible.length - s.missing.length}/${s.visible.length}",
                   ),
                 ),
                 Expanded(

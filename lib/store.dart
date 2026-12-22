@@ -38,7 +38,7 @@ Store openStore(File file) {
 class Store extends GeneratedDatabase {
   Store(super.executor);
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
   @override
   Iterable<TableInfo<Table, Object?>> get allTables => const [];
   Future<void> _schema() async {
@@ -71,9 +71,14 @@ class Store extends GeneratedDatabase {
         await customStatement(sql);
       }
       await _schema();
+      await upgrade3();
     }),
     onUpgrade: (_, from, to) => transaction(() async {
-      if (from != 1 || to != 2) throw StateError('未支持的迁移');
+      if (from == 2) {
+        await upgrade3();
+        return;
+      }
+      if (from != 1 || to != 3) throw StateError('未支持的迁移');
       for (final sql in [
         'DROP TRIGGER IF EXISTS freeze',
         'DROP INDEX IF EXISTS by_visit',
@@ -105,6 +110,7 @@ class Store extends GeneratedDatabase {
       }
       await customStatement('DROP TABLE old_a');
       await customStatement('DROP TABLE old_v');
+      await upgrade3();
       if ((await rows('PRAGMA foreign_key_check')).isNotEmpty) {
         throw StateError('关联校验失败');
       }
@@ -115,13 +121,12 @@ class Store extends GeneratedDatabase {
         sql,
         variables: args.map(Variable.withString).toList(),
       ).get()).map((r) => r.data).toList();
-  Future<void> patient(String pid, String name) async {
+  Future<void> patient(String pid, String name, [Json? info]) async {
     if (pid.trim().isEmpty) throw ArgumentError('PID');
-    await customStatement('INSERT INTO patients VALUES(?,?,?)', [
-      uid(),
-      pid.trim(),
-      name.trim(),
-    ]);
+    await customStatement(
+      'INSERT INTO patients(id,pid,name,info,created) VALUES(?,?,?,?,?)',
+      [uid(), pid.trim(), name.trim(), jsonEncode(info ?? {}), now()],
+    );
   }
 
   Future<void> pref(String key, String value) =>
@@ -170,7 +175,7 @@ class Store extends GeneratedDatabase {
     )).single['definition'],
   );
   Future<List<Json>> records([String? patient]) => rows(
-    'SELECT a.*,e.kind,e.patient,p.pid,p.name FROM assessments a JOIN encounters e ON a.visit=e.id JOIN patients p ON e.patient=p.id ${patient == null ? "" : "WHERE p.id=?"} ORDER BY a.rowid DESC',
+    'SELECT a.*,e.kind,e.patient,e.encounter_date,p.pid,p.name,x.reason,x.replacement,x.changed,coalesce(x.state,iif(a.submitted IS NULL,\'draft\',\'valid\')) AS status FROM assessments a JOIN encounters e ON a.visit=e.id JOIN patients p ON e.patient=p.id LEFT JOIN changes x ON x.original=a.id ${patient == null ? "" : "WHERE p.id=?"} ORDER BY a.assessed_at DESC,a.rowid DESC',
     [?patient],
   );
   Future<String> start(
@@ -179,14 +184,24 @@ class Store extends GeneratedDatabase {
     String? visit,
     String scaleId = 'tiles',
     int? expected,
+    String? assessed,
+    String? encounterDate,
+    Json? manual,
   }) => transaction(() async {
     final v = visit ?? uid(), id = uid(), stamp = now();
+    check(
+      (await rows('SELECT id FROM patients WHERE id=? AND archived=0', [
+        patient,
+      ])).isNotEmpty,
+      '请先恢复患者',
+    );
     if (visit == null) {
-      await customStatement('INSERT INTO encounters VALUES(?,?,?,?)', [
+      await customStatement('INSERT INTO encounters VALUES(?,?,?,?,?)', [
         v,
         patient,
         kind,
         stamp,
+        encounterDate ?? (assessed ?? stamp).substring(0, 10),
       ]);
     } else if ((await rows(
       'SELECT id FROM encounters WHERE id=? AND patient=?',
@@ -199,7 +214,7 @@ class Store extends GeneratedDatabase {
       throw StateError('量表版本已改变，请重新核对');
     }
     await customStatement(
-      'INSERT INTO assessments VALUES(?,?,?,?,?,?,NULL,?)',
+      'INSERT INTO assessments VALUES(?,?,?,?,?,?,?,?,?,?,NULL,NULL)',
       [
         id,
         v,
@@ -207,23 +222,223 @@ class Store extends GeneratedDatabase {
         versionId(scale),
         scale['version'],
         stamp,
-        Session.start(scale).encode(),
+        manual == null ? null : stamp,
+        manual == null
+            ? Session.start(scale).encode()
+            : manualBody(scale, manual),
+        assessed ?? stamp,
+        stamp,
       ],
     );
     return id;
   });
-  Future<void> save(String id, Session s, {bool submit = false}) async {
-    final json = s.encode(submit: submit);
-    final count = await customUpdate(
-      'UPDATE assessments SET body=?,submitted=? WHERE id=? AND submitted IS NULL AND version_id=? AND version_id IN (SELECT version_id FROM versions WHERE definition=?)',
-      variables: [
-        Variable.withString(json),
-        Variable<String>(submit ? now() : null),
-        Variable.withString(id),
-        Variable.withString(versionId(s.scale)),
-        Variable.withString(jsonEncode(s.scale)),
+  Future<void> save(String id, Session s, {bool submit = false}) =>
+      transaction(() async {
+        final json = s.encode(submit: submit);
+        final count = await customUpdate(
+          'UPDATE assessments SET body=?,submitted=?,updated_at=? WHERE id=? AND submitted IS NULL AND version_id=? AND version_id IN (SELECT version_id FROM versions WHERE definition=?)',
+          variables: [
+            Variable.withString(json),
+            Variable<String>(submit ? now() : null),
+            Variable.withString(now()),
+            Variable.withString(id),
+            Variable.withString(versionId(s.scale)),
+            Variable.withString(jsonEncode(s.scale)),
+          ],
+        );
+        if (count != 1) throw StateError('记录不存在、已提交或定义不一致');
+
+        if (submit) await replaceParent(id);
+      });
+  Future<void> upgrade3() async {
+    for (final q in [
+      "ALTER TABLE patients ADD info TEXT NOT NULL DEFAULT '{}'",
+      'ALTER TABLE patients ADD created TEXT',
+      'ALTER TABLE patients ADD archived INTEGER NOT NULL DEFAULT 0',
+      'ALTER TABLE encounters ADD encounter_date TEXT',
+      'UPDATE encounters SET encounter_date=substr(started,1,10)',
+      'ALTER TABLE assessments ADD assessed_at TEXT',
+      'ALTER TABLE assessments ADD updated_at TEXT',
+      'ALTER TABLE assessments ADD parent TEXT REFERENCES assessments(id)',
+      'ALTER TABLE assessments ADD explanation TEXT',
+      'DROP TRIGGER freeze',
+      'UPDATE assessments SET assessed_at=started,updated_at=coalesce(submitted,started)',
+      "CREATE TRIGGER freeze BEFORE UPDATE ON assessments WHEN OLD.submitted IS NOT NULL BEGIN SELECT RAISE(ABORT,'immutable'); END",
+      'CREATE UNIQUE INDEX one_revision ON assessments(parent)',
+      'CREATE TABLE changes(original TEXT PRIMARY KEY REFERENCES assessments(id),state TEXT NOT NULL,reason TEXT NOT NULL,replacement TEXT REFERENCES assessments(id),changed TEXT NOT NULL)',
+    ]) {
+      await customStatement(q);
+    }
+  }
+
+  Future<void> replaceParent(String id) async {
+    final r = (await rows(
+      'SELECT parent,explanation FROM assessments WHERE id=?',
+      [id],
+    )).single;
+    if (r['parent'] != null) {
+      await customStatement('INSERT INTO changes VALUES(?,?,?,?,?)', [
+        r['parent'],
+        'replaced',
+        r['explanation'],
+        id,
+        now(),
+      ]);
+    }
+  }
+
+  Future<String?> correct(
+    String id,
+    String why, {
+    bool voidIt = false,
+    Json? manual,
+  }) => transaction(() async {
+    check(why.trim().isNotEmpty, '必须填写原因');
+    final a = await rows(
+      'SELECT * FROM assessments WHERE id=? AND submitted IS NOT NULL AND id NOT IN (SELECT original FROM changes) AND NOT EXISTS(SELECT 1 FROM assessments WHERE parent=?)',
+      [id, id],
+    );
+    check(a.isNotEmpty, '记录已变更或有待完成修订');
+    final r = a.single;
+    if (voidIt) {
+      await customStatement('INSERT INTO changes VALUES(?,?,?,?,?)', [
+        id,
+        'void',
+        why,
+        null,
+        now(),
+      ]);
+      return null;
+    }
+    final n = uid(), t = now();
+    final Json b = jsonDecode(r['body']);
+    check((b['manual'] == true) == (manual != null), '修订类型不一致');
+    b.remove('result');
+    b['index'] = 0;
+    b['engine'] = 2;
+    await customStatement(
+      'INSERT INTO assessments VALUES(?,?,?,?,?,?,?,?,?,?,?,?)',
+      [
+        n,
+        r['visit'],
+        r['scale_id'],
+        r['version_id'],
+        r['version'],
+        t,
+        manual == null ? null : t,
+        manual == null ? jsonEncode(b) : manualBody(b['scale'], manual),
+        r['assessed_at'],
+        t,
+        id,
+        why,
       ],
     );
-    if (count != 1) throw StateError('记录不存在、已提交或定义不一致');
-  }
+    if (manual != null) await replaceParent(n);
+    return n;
+  });
+  static const tables = [
+    'prefs',
+    'patients',
+    'encounters',
+    'scales',
+    'versions',
+    'assessments',
+    'changes',
+  ];
+  Future<Json> snapshot() => transaction(
+    () async => {
+      'schema': 3,
+      for (final t in tables) t: await rows('SELECT * FROM $t ORDER BY rowid'),
+    },
+  );
+  Future<void> restore(Json data) => transaction(() async {
+    check(data['schema'] == 3, '不兼容的备份');
+    await customStatement('DROP TRIGGER keep_definition');
+    for (final t in tables.reversed) {
+      await customStatement('DELETE FROM $t');
+    }
+    await customStatement(
+      "CREATE TRIGGER keep_definition BEFORE DELETE ON versions BEGIN SELECT RAISE(ABORT,'immutable'); END",
+    );
+    for (final t in tables) {
+      final names = (await rows('PRAGMA table_info($t)'))
+          .map((r) => r['name'])
+          .toList();
+      for (final Json r in data[t]) {
+        check(
+          names.length == r.length && names.every(r.containsKey),
+          '备份字段不一致',
+        );
+        await customStatement(
+          "INSERT INTO $t VALUES(${List.filled(names.length, '?').join(',')})",
+          names.map((n) => r[n]).toList(),
+        );
+      }
+    }
+    check(
+      (await rows('PRAGMA foreign_key_check')).isEmpty &&
+          (await rows('PRAGMA integrity_check')).single.values.first == 'ok',
+      '数据库不完整',
+    );
+    for (final r in await rows('SELECT * FROM versions')) {
+      final d = parseDefinition(r['definition']);
+      check(
+        versionId(d) == r['version_id'] &&
+            d['scale_id'] == r['scale_id'] &&
+            d['version'] == r['version'],
+        '量表版本错误',
+      );
+    }
+    check((await catalog()).isNotEmpty, '缺少量表');
+    for (final r in await rows(
+      'SELECT a.*,v.definition FROM assessments a JOIN versions v USING(version_id)',
+    )) {
+      final b = jsonDecode(r['body']);
+      check(
+        canonical(b['scale']) == canonical(jsonDecode(r['definition'])) &&
+            (r['submitted'] == null) == (b['result'] == null),
+        '快照不匹配',
+      );
+    }
+    for (final r in await rows('SELECT info FROM patients')) {
+      check(jsonDecode(r['info']) is Json, '患者资料错误');
+    }
+  });
 }
+
+String manualBody(Json d, Json m) {
+  check(m['source'] is String && m['source'].trim().isNotEmpty, '请填写来源');
+  final s = Session.start(d);
+  s.answers.addAll(m['answers'] ?? {});
+  final result = s.calculate();
+  final dims = m['dimensions'] ?? {};
+  check(
+    m['total'] != null || dims.isNotEmpty || s.answers.isNotEmpty,
+    '至少录入一个分值或答案',
+  );
+  for (final value in [m['total'], ...dims.values]) {
+    check(value == null || value is num && value.isFinite, '无效分数');
+  }
+  for (final i in result['items']) {
+    if (i['option'] == null) i['reason'] = '未记录';
+  }
+  check(
+    result['items'].where((i) => i['option'] != null).length ==
+        s.answers.length,
+    '请清除不适用的条目',
+  );
+  return jsonEncode({
+    ...s.data,
+    'manual': true,
+    'source': m['source'],
+    'result': {
+      ...result,
+      'complete': false,
+      'total': m['total'],
+      'dimensions': dims,
+    },
+  });
+}
+
+bool validRecord(Json r) =>
+    r['submitted'] != null && (r['status'] ?? 'valid') == 'valid';

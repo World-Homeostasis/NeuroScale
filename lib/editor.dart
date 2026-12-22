@@ -149,6 +149,9 @@ class _EditorState extends State<Editor> {
   void submit() {
     try {
       syncDims();
+      for (final k in ['abbreviation', 'duration']) {
+        if (d['metadata'][k] == '') d['metadata'].remove(k);
+      }
       validate(d);
       Navigator.pop(context, d);
     } on FormatException catch (e) {
@@ -179,6 +182,9 @@ class _EditorState extends State<Editor> {
               '量表 ID',
               enabled: widget.source == null || widget.copy,
             ),
+            field(d, 'disease_category', '疾病分类'),
+            field(d['metadata'], 'abbreviation', '英文缩写（选填）'),
+            field(d['metadata'], 'duration', '预计耗时（选填）'),
             field(d['metadata'], 'source', '来源'),
             field(d, 'author', '作者'),
             field(d, 'license', '许可状态'),

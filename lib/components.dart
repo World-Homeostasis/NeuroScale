@@ -64,11 +64,7 @@ class Summary extends StatelessWidget {
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(22),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [c.primary, Color.lerp(c.primary, c.onPrimary, .09)!],
-        ),
+        color: c.primary,
       ),
       child: DefaultTextStyle(
         style: Theme.of(context).textTheme.bodyMedium!

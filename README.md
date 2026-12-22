@@ -1,4 +1,14 @@
-﻿# NeuroScale 0.2.0+3
+# NeuroScale 0.3.0+4
+
+Android 10+，仅交付 ARM64。禁止临床使用及真实资料。应用内数据库仍明文，仅完整备份已加密。源代码、测试和 docs/requirements-030.md 一起保留。见 [接续开发](HANDOFF.md)、[架构](docs/architecture.md) 与 [截图](docs/device/)。
+
+使用 Flutter 3.50.3，JDK 17 兼容工具链。flutter pub get、flutter analyze、flutter test。flutter build apk --release --target-platform android-arm64。当前为本地调试签名的 Release，换签不能直接覆盖安装。
+
+---
+
+## 历史归档（下方内容仅适用于早期版本）
+
+# NeuroScale 0.2.0+3
 
 **仅限虚拟病例，禁止临床使用。** Android 10+，ARM64，Release 内部调试密钥签名。运行 flutter pub get、flutter analyze、flutter test，构建 flutter build apk --release --target-platform android-arm64。参见 [交接](HANDOFF.md)、[示例](examples/)、[当前架构](docs/architecture.md)。
 

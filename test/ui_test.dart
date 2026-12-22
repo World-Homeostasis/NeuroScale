@@ -104,6 +104,7 @@ void main() {
     await snap('detail');
     await tap('量表');
     await snap('library');
+    await tap('开始评估');
     await tap('001  虚拟甲');
     await tap('新建随访');
     await tap('完成两块');
@@ -121,7 +122,11 @@ void main() {
     addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
     await t.pumpAndSettle();
     await tap('患者');
-    await t.drag(find.byType(ListView).first, const Offset(0, -270));
+    await t.dragUntilVisible(
+      find.text('001  虚拟甲'),
+      find.byType(ListView).first,
+      const Offset(0, -160),
+    );
     await t.pumpAndSettle();
     await tap('001  虚拟甲');
     expect(find.text('2 次就诊'), findsOneWidget);

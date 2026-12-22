@@ -63,11 +63,13 @@ void validate(Json d) {
   check(v is int && v > 0 && v <= 2147483647, '版本必须是正整数');
   check(d['metadata'] is Json, '缺少元数据');
   final Json m = d['metadata'];
-  fields(m, 'name source direction warning');
+  fields(m, 'name source direction warning abbreviation duration');
   for (final k in [
     'name',
     'source',
     'direction',
+    if (m.containsKey('abbreviation')) 'abbreviation',
+    if (m.containsKey('duration')) 'duration',
     if (m.containsKey('warning')) 'warning',
   ]) {
     check(label(m[k]), '请填写 metadata.$k');

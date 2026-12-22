@@ -1,4 +1,17 @@
-﻿# 0.2 通用量表架构
+# 0.3.0 · SQLite v3 与可恢复评估
+
+- 继续沿用 Material 3、Riverpod、go_router、Drift。main.dart 管理三入口和筛选状态，workflow.dart 承载量表卡片、就诊选择、补录、修订、患者详情及备份交互。相同系列最高版用于新评估，评估本体仍存定义和结果快照。prefs 以系列标记收藏和停用。最近使用按评估时间去重。
+- v1 先走原迁移再进 v3，v2 在事务中直接升级。patients.info 存选填资料和部分日期，只以文本保留精度。旧建档时间不明留空；旧 encounter_date 取就诊 started 日期，assessed_at 回填评估 started。本地时间无跨时区换算。started、submitted 在导出时另有 created_at、submitted_at 别名。updated_at 记录本行最后写入，changes.changed 单独记状态变化时点。
+- 同一就诊可有多条评估，parent 唯一仅限制一条记录的直接修订。原始已提交行禁止更新，changes 记录作废或被替代的原因、关联及时间。修订草稿提交时同一事务变更有效集合。补录直接提交，保留来源，不依据总分生成答案。逐题导出以未记录保留空项位置。
+- 备份以事务读取 prefs、patients、encounters、scales、versions、assessments、changes 全七表，非 SQLite 页文件。Vault.java 使用 Android JCA，NSB v1，16 字节随机盐、12 字节随机 nonce，PBKDF2-HMAC-SHA256 600000 次，AES-256-GCM，头部作为 AAD，128 位认证标签。仅限 32 MiB，当前在内存中编码。系统文件选择器只写密文。恢复需密码、认证、独立临时库结构/外键/快照检查，再确认、事务覆盖，失败回滚。仅兼容当前 v3 逻辑备份。系统 allowBackup=false。量表包及研究导出均不加密。
+- P1 安全设计待实现。选用经维护的 SQLite 加密驱动，Android Keystore 包装每库随机密钥，解锁后才打开数据库。迁移应在受保护副本上完成行数、外键与快照核对后再原子切换，失败保留原库。需同时覆盖 WAL、历史明文迁移副本、后台重锁、密钥失效与跨设备恢复演练。不可把设备密钥当成备份口令。
+- 工程参考 [Android 加密开发指南](https://developer.android.com/privacy-and-security/cryptography) 与 [OWASP 口令派生参数](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html)。未进行独立安全审计。
+
+---
+
+## 历史归档（下方内容仅适用于早期版本）
+
+# 0.2 通用量表架构
 
 Flutter 双入口 → Store.start → Survey → Session → SQLite 逐题结果和评分快照 → Exchange。患者、就诊、评估三级关系不变。草稿绑定启动时版本，提交后只读。
 

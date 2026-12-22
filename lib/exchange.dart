@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'session.dart';
+import 'store.dart';
 
 const files = MethodChannel('neuroscale/files');
 Future<Json?> readPackage() async {
@@ -41,7 +42,7 @@ String research(
   final data = <Json>[];
   final columns = <String>{};
   for (final r in records) {
-    if (r['submitted'] == null) continue;
+    if (!validRecord(r)) continue;
     final Json body = jsonDecode(r['body']),
         d = body['scale'],
         result = body['result'];
@@ -72,6 +73,14 @@ String research(
       'version_id': r['version_id'],
       'version': r['version'],
       'engine': body['engine'],
+      'encounter_date': r['encounter_date'],
+      'assessed_at': r['assessed_at'],
+      'created_at': r['started'],
+      'submitted_at': r['submitted'],
+      'updated_at': r['updated_at'],
+      'entry_type': body['manual'] == true ? 'historical' : 'questionnaire',
+      'revision_of': r['parent'],
+      if (note) 'source': body['source'],
       'started': r['started'],
       'submitted': r['submitted'],
       'complete': result['complete'] ?? true,
@@ -109,8 +118,8 @@ String research(
 }
 
 Future<void> exportData(BuildContext context, List<Json> rows) async {
-  final submitted = rows.where((r) => r['submitted'] != null).toList();
-  int? mode;
+  final submitted = rows.where(validRecord).toList();
+  int? mode = 1;
   int format = 0;
   bool pid = false, name = false, note = false;
   final ok = await showDialog<bool>(
