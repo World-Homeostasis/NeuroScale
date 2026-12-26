@@ -1,3 +1,6 @@
+import 'registry.dart';
+import 'center.dart';
+
 import 'dart:convert';
 import 'dart:io';
 
@@ -260,6 +263,15 @@ class Home extends StatefulWidget {
 }
 
 class _HomeState extends State<Home> {
+  late final Registry registry = Registry(db);
+  Future<void> startRegistry() async {
+    try {
+      await registry.load();
+      if (appDir != null) await registry.refreshAll(automatic: true);
+      if (mounted) setState(() {});
+    } catch (_) {}
+  }
+
   int tab = 1;
   Json? selected;
   final queries = ['', '', ''];
@@ -422,6 +434,7 @@ class _HomeState extends State<Home> {
   void initState() {
     super.initState();
     reload();
+    startRegistry();
   }
 
   Future<void> reload() async {
@@ -781,6 +794,21 @@ class _HomeState extends State<Home> {
           titleSpacing: 6,
           title: Text(['患者', '量表库', '评估记录'][tab]),
           actions: [
+            if (tab == 1)
+              IconButton(
+                tooltip: '量表中心',
+                icon: Badge(
+                  isLabelVisible: registry.prefs['net.news'] == '1',
+                  child: const Icon(Icons.cloud_download_outlined),
+                ),
+                onPressed: () async {
+                  await Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => CenterPage(registry)),
+                  );
+                  await reload();
+                },
+              ),
             IconButton(
               onPressed: () async {
                 await context.push('/settings');

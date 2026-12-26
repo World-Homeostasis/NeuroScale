@@ -70,3 +70,6 @@ patients/
 backups/
 exports/
 __pycache__/
+
+.kotlin/
+*.sha256
