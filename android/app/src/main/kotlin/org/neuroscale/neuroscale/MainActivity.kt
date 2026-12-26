@@ -14,6 +14,47 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(engine: FlutterEngine) {
         super.configureFlutterEngine(engine)
+        MethodChannel(engine.dartExecutor.binaryMessenger, "neuroscale/update").setMethodCallHandler { call, result ->
+            when (call.method) {
+                "build" -> result.success(packageManager.getPackageInfo(packageName, 0).longVersionCode)
+                "install" -> {
+                    val code = call.argument<Number>("code")!!.toLong()
+                    val version = call.argument<String>("version")!!
+                    val apk = java.io.File(cacheDir, "updates/update.apk")
+                    Thread {
+                        try {
+                            val flags = android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES
+                            val current = packageManager.getPackageInfo(packageName, flags)
+                            val next = requireNotNull(packageManager.getPackageArchiveInfo(apk.absolutePath, flags))
+                            require(next.packageName == packageName && next.versionName == version)
+                            require(next.longVersionCode == code && code > current.longVersionCode)
+                            val signer = requireNotNull(current.signingInfo).apkContentsSigners.single()
+                            require(requireNotNull(next.signingInfo).apkContentsSigners.single() == signer)
+                            runOnUiThread {
+                                try {
+                                    if (!packageManager.canRequestPackageInstalls()) {
+                                        startActivity(Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                            android.net.Uri.parse("package:$packageName")))
+                                        result.success(false)
+                                    } else {
+                                        val uri = androidx.core.content.FileProvider.getUriForFile(this, "$packageName.scales", apk)
+                                        startActivity(Intent(Intent.ACTION_VIEW)
+                                            .setDataAndType(uri, "application/vnd.android.package-archive")
+                                            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
+                                        result.success(true)
+                                    }
+                                } catch (_: Exception) {
+                                    result.error("installer", "Installer unavailable", null)
+                                }
+                            }
+                        } catch (_: Exception) {
+                            result.error("invalid", "Package verification failed", null)
+                        }
+                    }.start()
+                }
+                else -> result.notImplemented()
+            }
+        }
         MethodChannel(engine.dartExecutor.binaryMessenger, "neuroscale/files").setMethodCallHandler { call, result ->
             if (pending != null) {
                 result.error("busy", "File picker busy", null)

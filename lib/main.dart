@@ -1,4 +1,5 @@
 import 'registry.dart';
+import 'update.dart';
 import 'center.dart';
 
 import 'dart:convert';
@@ -186,6 +187,7 @@ class Settings extends ConsumerWidget {
               ],
             ),
           ),
+          if (appDir != null && !surveyOpen) const UpdateTile(),
           if (appDir != null && !surveyOpen)
             SurfaceGroup(
               children: [
@@ -357,7 +359,6 @@ class _HomeState extends State<Home> {
   Future<void> startRegistry() async {
     try {
       await registry.load();
-      if (appDir != null) await registry.refreshAll(automatic: true);
       if (mounted) setState(() {});
     } catch (_) {}
   }
@@ -1089,10 +1090,7 @@ class _HomeState extends State<Home> {
                     ),
                   ),
                   label: const Text('量表中心', style: TextStyle(fontSize: 13)),
-                  icon: Badge(
-                    isLabelVisible: registry.prefs['net.news'] == '1',
-                    child: const Icon(Icons.cloud_download_outlined, size: 18),
-                  ),
+                  icon: const Icon(Icons.cloud_download_outlined, size: 18),
                   onPressed: () async {
                     await Navigator.push(
                       context,

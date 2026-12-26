@@ -1,4 +1,4 @@
-"""Private, local ARM64 pre-release. No signing material is read by this script."""
+"""Public, local ARM64 pre-release. No signing material is read by this script."""
 from pathlib import Path
 import os,hashlib,subprocess,re,shutil,json
 from tkinter import Tk,simpledialog,messagebox
@@ -11,7 +11,7 @@ def run(*args,read=False):
     return p.stdout.decode('utf8','replace').strip() if read else ''
 def guard():
     if run('git','remote','get-url','--push','origin',read=True)!='https://github.com/'+repo+'.git':raise ValueError('远程地址不匹配')
-    if run('gh','api','repos/'+repo,'--jq','.private',read=True)!='true':raise ValueError('仓库不是私有状态')
+    if run('gh','api','repos/'+repo,'--jq','.private',read=True)!='false':raise ValueError('仓库不是公开状态')
     if run('git','branch','--show-current',read=True)!='main' or run('git','status','--porcelain',read=True):raise ValueError('请先保存并提交本次开发改动，确认 main 工作区干净')
     run('git','fetch','origin','main')
     run('git','merge-base','--is-ancestor','origin/main','HEAD')
@@ -35,18 +35,27 @@ def publish(version,notes,files):
     run('git','tag',tag)
     run('git','push','--atomic','origin','main','refs/tags/'+tag)
     run('gh','release','create',tag,apk,'--repo',repo,'--verify-tag','--prerelease','--title','NeuroScale '+version+' · ARM64 内测','--notes',notes+'\nAndroid 10+ ARM64 · 调试签名 · 仅限虚构数据验证，不用于临床。\n\n**APK SHA-256**\n\n    '+digest)
+    # Publish the small anonymous feed only after the APK upload succeeds.
+    asset = dict(name=apk.name, state='uploaded', size=apk.stat().st_size,
+                 digest='sha256:'+digest,
+                 browser_download_url=f'https://github.com/{repo}/releases/download/{tag.replace("+","%2B")}/{apk.name}')
+    feed = [dict(tag_name=tag, draft=False, assets=[asset])]
+    Path('update.json').write_text(json.dumps(feed,indent=2)+'\n',encoding='utf8')
+    run('git','add','update.json')
+    run('git','commit','-m','Publish update feed for '+tag,'--','update.json')
+    run('git','push','origin','main')
 def main():
     w=Tk();w.withdraw();guard()
     pub=Path('pubspec.yaml');reg=Path('lib/registry.dart');log=Path('CHANGELOG.md')
     old=re.search(r'(?m)^version: (\d+\.\d+\.\d+)\+(\d+)',pub.read_text(encoding='utf8'))
     current=old[1];a,b,c=map(int,current.split('.'))
-    name=simpledialog.askstring('私有内测版','新版本号',initialvalue=f'{a}.{b}.{c+1}')
+    name=simpledialog.askstring('公开内测版','新版本号',initialvalue=f'{a}.{b}.{c+1}')
     if not name:return
     if not re.fullmatch(r'\d+\.\d+\.\d+',name) or tuple(map(int,name.split('.')))<=(a,b,c):raise ValueError('版本号必须递增')
-    notes=simpledialog.askstring('本次更新','填写私有发布说明')
+    notes=simpledialog.askstring('本次更新','填写公开发布说明')
     if not notes:return
     version=name+'+'+str(int(old[2])+1)
-    if not messagebox.askyesno('确认私有预发布',version+'\n'+notes+'\n检查、测试、构建、验签后自动发布到私有仓库？'):return
+    if not messagebox.askyesno('确认公开预发布',version+'\n'+notes+'\n检查、测试、构建、验签后自动发布到公开仓库？'):return
     before={p:p.read_bytes() for p in [pub,reg,log]}
     try:
         pub.write_text(pub.read_text(encoding='utf8').replace(old[0],'version: '+version),encoding='utf8')
@@ -61,7 +70,7 @@ def main():
         raise
     run('git','commit','-m','Prepare '+version,'--',pub,reg,log)
     publish(version,notes,files)
-    messagebox.showinfo('完成','已发布私有预览版')
+    messagebox.showinfo('完成','已发布公开预览版')
 if __name__=='__main__':
     try:main()
     except Exception as e:messagebox.showerror('发布停止',str(e));raise

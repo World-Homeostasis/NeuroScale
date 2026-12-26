@@ -1,3 +1,7 @@
+# NeuroScale 0.7.5+11
+
+仅限虚构数据测试。默认离线，不推送更新。首次从 [Releases](https://github.com/World-Homeostasis/NeuroScale/releases) 覆盖安装。以后点「设置 → 检查并下载更新」获取 ARM64 内测版，无需令牌。Android 首次可能要求允许安装，授权返回后点安装。量表目录改为手动同步，旧自动同步设置不再生效。
+
 # NeuroScale 0.7.0+10
 
 重构全套 UI/UX（统一主题、解锁页、量表卡片、整表与逐题录分、评估报告、趋势图、量表中心与设置页），沿用数据库 v3、SQLCipher 加密与全部离线评分逻辑。

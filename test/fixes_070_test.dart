@@ -61,7 +61,7 @@ void main() {
     );
   });
 
-  test('0.7.0: refreshAll 自动同步失败时不推进 net.last，成功后更新', () async {
+  test('0.7.0: refreshAll 手动同步失败时不推进 net.last，成功后更新', () async {
     final db = Store(NativeDatabase.memory());
     addTearDown(db.close);
     final bytes = File('test/fixtures/index.json').readAsBytesSync();
@@ -74,14 +74,14 @@ void main() {
       },
     );
     await r.load();
-    await r.refreshAll(automatic: true);
+    await r.refreshAll();
     expect(r.prefs.containsKey('net.last'), isFalse);
 
     await r.refreshAll();
     await r.load();
     expect(r.prefs.containsKey('net.last'), isFalse);
     fail = false;
-    await r.refreshAll(automatic: true);
+    await r.refreshAll();
     expect(r.prefs.containsKey('net.last'), isTrue);
   });
 
@@ -102,7 +102,7 @@ void main() {
     expect(r.prefs['net.last'], isNull);
     r.sources.single['enabled'] = true;
     r.sources.add({'url': 'https://example.org/index.json', 'enabled': true});
-    await r.refreshAll(automatic: true);
+    await r.refreshAll();
     await r.load();
     expect(r.prefs['net.last'], isNull);
     expect(r.cache(r.sources.last), isNotNull);

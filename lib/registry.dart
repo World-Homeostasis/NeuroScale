@@ -9,7 +9,7 @@ import 'store.dart';
 
 const official =
     'https://world-homeostasis.github.io/NeuroScale-Library/index.json';
-const appVersion = '0.7.0';
+const appVersion = '0.7.5';
 const maxIndex = 4194304;
 Uri safeUrl(String raw) {
   final u = Uri.parse(raw);
@@ -168,10 +168,6 @@ class Registry {
           );
         }
       }
-      final known = {for (final Json d in old?['scales'] ?? []) versionId(d)};
-      if ((r['scales'] as List).any((d) => !known.contains(versionId(d)))) {
-        await put('net.news', '1');
-      }
       s['index'] = r;
       s['time'] = now();
       s['status'] = '连接正常';
@@ -183,20 +179,7 @@ class Registry {
     return success;
   }
 
-  int get syncDays => switch (prefs['net.auto']) {
-    '0' => 0,
-    '7' => 7,
-    _ => 1,
-  };
-  Future<void> refreshAll({bool automatic = false}) async {
-    final last = DateTime.tryParse(prefs['net.last'] ?? '');
-    if (automatic &&
-        (syncDays == 0 ||
-            last != null &&
-                !last.isAfter(DateTime.now()) &&
-                DateTime.now().difference(last) < Duration(days: syncDays))) {
-      return;
-    }
+  Future<void> refreshAll() async {
     final active = sources.where((s) => s['enabled'] == true).toList();
     var allOk = active.isNotEmpty;
     for (final s in active) {

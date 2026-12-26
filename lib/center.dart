@@ -26,9 +26,7 @@ class _CenterState extends State<CenterPage> {
   @override
   void initState() {
     super.initState();
-    run(() async {
-      await r.put('net.news', '0');
-    });
+    run(() async {});
   }
 
   Future<void> run(Future<void> Function() f) async {
@@ -516,7 +514,7 @@ class _CenterState extends State<CenterPage> {
           title: const Text('量表中心'),
           actions: [
             IconButton(
-              tooltip: '检查更新',
+              tooltip: '同步量表目录',
               onPressed: busy ? null : () => run(() => r.refreshAll()),
               icon: const Icon(Icons.refresh_rounded),
             ),
@@ -652,21 +650,8 @@ class _CenterState extends State<CenterPage> {
                         children: [
                           ListTile(
                             leading: const Mark(Icons.sync_rounded, size: 36),
-                            title: const Text('自动同步目录'),
-                            subtitle: const Text('到期后下次打开应用时检查，不自动安装量表。'),
-                            trailing: DropdownButton<int>(
-                              value: r.syncDays,
-                              items: const [
-                                DropdownMenuItem(value: 1, child: Text('每 1 天')),
-                                DropdownMenuItem(value: 7, child: Text('每 1 周')),
-                                DropdownMenuItem(value: 0, child: Text('不同步')),
-                              ],
-                              onChanged: busy
-                                  ? null
-                                  : (v) => run(
-                                      () => r.put('net.auto', v.toString()),
-                                    ),
-                            ),
+                            title: const Text('手动同步目录'),
+                            subtitle: const Text('平时只读取本地缓存。同步、添加来源或下载量表时才联网。'),
                           ),
                         ],
                       ),
