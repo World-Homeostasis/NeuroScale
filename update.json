@@ -1,0 +1,15 @@
+[
+  {
+    "tag_name": "v0.7.5+11",
+    "draft": false,
+    "assets": [
+      {
+        "name": "NeuroScale-0.7.5-arm64-test.apk",
+        "state": "uploaded",
+        "size": 33770091,
+        "digest": "sha256:c188676f14f2e018c6748cb9782cbf41f5f40c26c82c13078339cd2bd231d1ff",
+        "browser_download_url": "https://github.com/World-Homeostasis/NeuroScale/releases/download/v0.7.5%2B11/NeuroScale-0.7.5-arm64-test.apk"
+      }
+    ]
+  }
+]
