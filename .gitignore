@@ -46,3 +46,27 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+*.db*
+*.sqlite*
+*.backup*
+*.bak
+*.jks
+*.keystore
+*.pem
+*.p12
+*.key
+*.apk
+*.aab
+*.csv
+*.xlsx
+*.zip
+.env*
+key.properties
+local.properties
+*secret*
+*credentials*
+patients/
+backups/
+exports/
+__pycache__/
