@@ -357,6 +357,13 @@ class Store extends GeneratedDatabase {
     if (manual != null) await replaceParent(n);
     return n;
   });
+  Future<void> discardRevisionDraft(String id) => transaction(() async {
+    final count = await customUpdate(
+      'DELETE FROM assessments WHERE id=? AND submitted IS NULL AND parent IS NOT NULL AND id NOT IN (SELECT original FROM changes)',
+      variables: [Variable.withString(id)],
+    );
+    if (count != 1) throw StateError('只能放弃未提交的修订草稿');
+  });
   static const tables = [
     'prefs',
     'patients',
@@ -434,7 +441,9 @@ String manualBody(Json d, Json m) {
   final result = s.calculate();
   final dims = m['dimensions'] ?? {};
   check(
-    m['total'] != null || dims.isNotEmpty || s.answers.isNotEmpty,
+    m['total'] != null ||
+        dims.values.any((v) => v != null) ||
+        s.answers.isNotEmpty,
     '至少录入一个分值或答案',
   );
   for (final value in [m['total'], ...dims.values]) {

@@ -18,6 +18,7 @@ import 'store.dart';
 import 'session.dart';
 import 'survey.dart';
 import 'components.dart';
+import 'theme.dart';
 
 import 'package:drift/native.dart';
 
@@ -35,7 +36,13 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final dir = await getApplicationSupportDirectory();
   runApp(
-    MaterialApp(debugShowCheckedModeBanner: false, home: PasswordGate(dir)),
+    MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: buildNeuroTheme('blue', Brightness.light),
+      darkTheme: buildNeuroTheme('blue', Brightness.dark),
+      themeMode: ThemeMode.system,
+      home: PasswordGate(dir),
+    ),
   );
 }
 
@@ -47,12 +54,7 @@ Future<void> launch() async {
   runApp(const ProviderScope(child: App()));
 }
 
-const colors = {
-  'blue': ('蓝色', 0xff175eab, 0xffa6c8ff),
-  'green': ('绿色', 0xff176b49, 0xff87dbb1),
-  'purple': ('紫色', 0xff6941a5, 0xffd3b8ff),
-  'yellow': ('黄色', 0xff805600, 0xffffd56a),
-};
+const colors = brandColors;
 final appearance = Provider((ref) => Map.of(prefs));
 final router = GoRouter(
   routes: [
@@ -70,82 +72,7 @@ class App extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final p = ref.watch(appearance);
-    final c = colors[p['color']] ?? colors['blue']!;
-    ThemeData theme(Brightness b) {
-      final seed = Color(b == Brightness.light ? c.$2 : c.$3);
-      final dark = b == Brightness.dark;
-      final scheme =
-          ColorScheme.fromSeed(
-            seedColor: seed,
-            brightness: b,
-            primary: seed,
-          ).copyWith(
-            surface: Color(dark ? 0xff181e26 : 0xffffffff),
-            onSurface: Color(dark ? 0xffe9edf4 : 0xff192637),
-            onSurfaceVariant: Color(dark ? 0xffbdc7d5 : 0xff526277),
-            surfaceContainerHigh: Color(dark ? 0xff242d38 : 0xffe9eef4),
-          );
-      final bg = Color(dark ? 0xff10151c : 0xfff4f7fa);
-      final shape = RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-      );
-      return ThemeData(
-        useMaterial3: true,
-        colorScheme: scheme,
-        scaffoldBackgroundColor: bg,
-        appBarTheme: AppBarTheme(
-          backgroundColor: bg,
-          scrolledUnderElevation: 0,
-          centerTitle: false,
-          titleTextStyle: TextStyle(
-            fontFamily: 'Roboto',
-            color: scheme.onSurface,
-            fontWeight: FontWeight.w700,
-            fontSize: 22,
-          ),
-        ),
-        navigationBarTheme: NavigationBarThemeData(
-          backgroundColor: scheme.surface,
-          indicatorColor: seed.withValues(alpha: .14),
-          height: 70,
-          elevation: 0,
-        ),
-        cardTheme: CardThemeData(
-          elevation: 0,
-          color: scheme.surface,
-          margin: const EdgeInsets.only(bottom: 10),
-          shape: shape.copyWith(
-            side: BorderSide(
-              color: scheme.outlineVariant.withValues(alpha: .45),
-            ),
-          ),
-        ),
-        inputDecorationTheme: InputDecorationTheme(
-          filled: true,
-          fillColor: scheme.surface,
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14),
-            borderSide: BorderSide.none,
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14),
-            borderSide: BorderSide(color: seed, width: 1.5),
-          ),
-        ),
-        filledButtonTheme: FilledButtonThemeData(
-          style: FilledButton.styleFrom(
-            minimumSize: const Size(52, 50),
-            shape: shape,
-            textStyle: const TextStyle(
-              fontFamily: 'Roboto',
-              fontSize: 16,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ),
-      );
-    }
-
+    final colorKey = p['color'];
     return MaterialApp.router(
       debugShowCheckedModeBanner: false,
       routerConfig: router,
@@ -154,8 +81,8 @@ class App extends ConsumerWidget {
       locale: const Locale('zh', 'CN'),
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       supportedLocales: const [Locale('zh', 'CN')],
-      theme: theme(Brightness.light),
-      darkTheme: theme(Brightness.dark),
+      theme: buildNeuroTheme(colorKey, Brightness.light),
+      darkTheme: buildNeuroTheme(colorKey, Brightness.dark),
       themeMode: ThemeMode.values.firstWhere(
         (v) => v.name == p['mode'],
         orElse: () => ThemeMode.system,
@@ -169,114 +96,244 @@ class Settings extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final p = ref.watch(appearance);
+    final pal = NeuroPalette.of(context);
+    final cs = Theme.of(context).colorScheme;
+    final activeColor = colors.containsKey(p['color']) ? p['color']! : 'blue';
+    final activeMode = p['mode'] ?? 'system';
+    Future<void> setPref(String k, String value) async {
+      await db.pref(k, value);
+      prefs[k] = value;
+      ref.invalidate(appearance);
+    }
+
     Widget choice(String k, String value, String label, bool selected) =>
         ListTile(
           leading: k == 'color'
-              ? CircleAvatar(
-                  radius: 10,
-                  backgroundColor: Color(colors[value]!.$2),
+              ? Container(
+                  width: 24,
+                  height: 24,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Color(colors[value]!.$2),
+                    border: Border.all(
+                      color: selected ? cs.onSurface : Colors.transparent,
+                      width: 2,
+                    ),
+                  ),
                 )
-              : null,
+              : Icon(
+                  value == 'system'
+                      ? Icons.brightness_auto_outlined
+                      : value == 'light'
+                      ? Icons.light_mode_outlined
+                      : Icons.dark_mode_outlined,
+                  size: 20,
+                  color: selected ? cs.primary : cs.onSurfaceVariant,
+                ),
           title: Text(label),
           selected: selected,
-          trailing: selected ? const Icon(Icons.check) : null,
-          onTap: () async {
-            await db.pref(k, value);
-            prefs[k] = value;
-            ref.invalidate(appearance);
-          },
+          trailing: selected
+              ? Icon(Icons.check_circle_rounded, color: cs.primary, size: 20)
+              : null,
+          onTap: () => setPref(k, value),
         );
+
     return Scaffold(
       appBar: AppBar(title: const Text('设置')),
       body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 6, 16, 28),
         children: [
-          if (appDir != null && !surveyOpen)
-            ListTile(
-              leading: const Icon(Icons.lock_outline),
-              title: const Text('修改本机密码'),
-              subtitle: const Text('至少 4 位，可用数字'),
-              onTap: () => editPassword(context),
+          Container(
+            padding: const EdgeInsets.all(16),
+            margin: const EdgeInsets.only(bottom: 14),
+            decoration: BoxDecoration(
+              color: pal.surface,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: pal.border),
             ),
-          ExpansionTile(
-            title: const Text('外观'),
-            leading: const Icon(Icons.palette_outlined),
-            children: [
-              const ListTile(title: Text('主题色')),
-              for (final c in colors.entries)
-                choice(
-                  'color',
-                  c.key,
-                  c.value.$1,
-                  (colors.containsKey(p['color']) ? p['color'] : 'blue') ==
-                      c.key,
+            child: Row(
+              children: [
+                const BrandMark(size: 46),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'NeuroScale',
+                        style: TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '离线加密量表工作台 · 仅供虚拟数据测试',
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          color: cs.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              const Divider(),
-              for (final m in {
-                'system': '跟随系统',
-                'light': '浅色',
-                'dark': '深色',
-              }.entries)
-                choice(
-                  'mode',
-                  m.key,
-                  m.value,
-                  (p['mode'] ?? 'system') == m.key,
-                ),
-            ],
-          ),
-          ExpansionTile(
-            title: const Text('高级设置'),
-            leading: const Icon(Icons.tune),
-            children: [
-              SwitchListTile(
-                title: const Text('新评估默认逐题显示'),
-                subtitle: const Text('关闭时整表显示，已有草稿保持原样'),
-                value: p['view.single'] == '1',
-                onChanged: (v) async {
-                  final value = v ? '1' : '0';
-                  await db.pref('view.single', value);
-                  prefs['view.single'] = value;
-                  ref.invalidate(appearance);
-                },
-              ),
-              if (!GoRouter.of(context)
-                      .routerDelegate
-                      .currentConfiguration
-                      .uri
-                      .path
-                      .contains('record') &&
-                  !surveyOpen) ...[
-                const Section('完整备份 · 独立备份密码'),
-                ListTile(
-                  title: const Text('创建加密备份'),
-                  onTap: () => backup(context, ref, false),
-                ),
-                ListTile(
-                  title: const Text('恢复加密备份'),
-                  onTap: () => backup(context, ref, true),
+                MetaPill(
+                  'v$appVersion',
+                  fg: cs.primary,
+                  bg: cs.primary.withValues(alpha: .10),
+                  bordered: true,
                 ),
               ],
-              ListTile(
-                title: const Text('开源许可'),
-                onTap: () async {
-                  final text = await rootBundle.loadString(
-                    'assets/THIRD_PARTY.txt',
-                  );
-                  if (!context.mounted) return;
-                  await showDialog<void>(
-                    context: context,
-                    builder: (c) => AlertDialog(
-                      title: const Text('SQLCipher / OpenSSL'),
-                      content: SingleChildScrollView(child: Text(text)),
-                      actions: [
-                        TextButton(
-                          onPressed: () => Navigator.pop(c),
-                          child: const Text('关闭'),
+            ),
+          ),
+          if (appDir != null && !surveyOpen)
+            SurfaceGroup(
+              children: [
+                ListTile(
+                  leading: const Mark(Icons.lock_outline_rounded, size: 36),
+                  title: const Text('修改本机密码'),
+                  subtitle: const Text('至少 4 位，可用数字'),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => editPassword(context),
+                ),
+              ],
+            ),
+          SurfaceGroup(
+            children: [
+              Theme(
+                data: Theme.of(context)
+                    .copyWith(dividerColor: Colors.transparent),
+                child: ExpansionTile(
+                  title: const Text(
+                    '外观',
+                    style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
+                  ),
+                  subtitle: Text(
+                    '${colors[activeColor]!.$1} · ${{'system': '跟随系统', 'light': '浅色', 'dark': '深色'}[activeMode] ?? '跟随系统'}',
+                    style: TextStyle(fontSize: 12.5, color: cs.onSurfaceVariant),
+                  ),
+                  leading: const Mark(Icons.palette_outlined, size: 36),
+                  children: [
+                    Divider(height: 1, color: pal.border),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          '主题色',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: cs.onSurfaceVariant,
+                          ),
                         ),
-                      ],
+                      ),
                     ),
-                  );
-                },
+                    for (final c in colors.entries)
+                      choice('color', c.key, c.value.$1, activeColor == c.key),
+                    Divider(height: 1, color: pal.border),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          '深浅模式',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: cs.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                    ),
+                    for (final m in {
+                      'system': '跟随系统',
+                      'light': '浅色',
+                      'dark': '深色',
+                    }.entries)
+                      choice('mode', m.key, m.value, activeMode == m.key),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          SurfaceGroup(
+            children: [
+              Theme(
+                data: Theme.of(context)
+                    .copyWith(dividerColor: Colors.transparent),
+                child: ExpansionTile(
+                  title: const Text(
+                    '高级设置',
+                    style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
+                  ),
+                  subtitle: Text(
+                    '视图偏好、加密备份与开源许可',
+                    style: TextStyle(fontSize: 12.5, color: cs.onSurfaceVariant),
+                  ),
+                  leading: const Mark(Icons.tune_rounded, size: 36),
+                  children: [
+                    Divider(height: 1, color: pal.border),
+                    SwitchListTile(
+                      title: const Text('新评估默认逐题显示'),
+                      subtitle: const Text('关闭时整表显示，已有草稿保持原样'),
+                      value: p['view.single'] == '1',
+                      onChanged: (v) => setPref('view.single', v ? '1' : '0'),
+                    ),
+                    if (!GoRouter.of(context)
+                            .routerDelegate
+                            .currentConfiguration
+                            .uri
+                            .path
+                            .contains('record') &&
+                        !surveyOpen) ...[
+                      Divider(height: 1, color: pal.border),
+                      const Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 16),
+                        child: Section('完整备份 · 独立备份密码'),
+                      ),
+                      ListTile(
+                        leading: const Icon(Icons.backup_outlined),
+                        title: const Text('创建加密备份'),
+                        subtitle: const Text('导出 .nsb 加密文件，独立 12 位口令'),
+                        trailing: const Icon(Icons.chevron_right_rounded),
+                        onTap: () => backup(context, ref, false),
+                      ),
+                      ListTile(
+                        leading: const Icon(Icons.restore_outlined),
+                        title: const Text('恢复加密备份'),
+                        subtitle: const Text('校验通过后覆盖本机全部数据'),
+                        trailing: const Icon(Icons.chevron_right_rounded),
+                        onTap: () => backup(context, ref, true),
+                      ),
+                    ],
+                    Divider(height: 1, color: pal.border),
+                    ListTile(
+                      leading: const Icon(Icons.description_outlined),
+                      title: const Text('开源许可'),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () async {
+                        final text = await rootBundle.loadString(
+                          'assets/THIRD_PARTY.txt',
+                        );
+                        if (!context.mounted) return;
+                        await showDialog<void>(
+                          context: context,
+                          builder: (c) => AlertDialog(
+                            title: const Text('SQLCipher / OpenSSL'),
+                            content: SingleChildScrollView(child: Text(text)),
+                            actions: [
+                              TextButton(
+                                onPressed: () => Navigator.pop(c),
+                                child: const Text('关闭'),
+                              ),
+                            ],
+                          ),
+                        );
+                      },
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
@@ -649,121 +706,241 @@ class _HomeState extends State<Home> {
         .where((p) => person(p).toLowerCase().contains(query.toLowerCase()))
         .toList();
     final drafts = records.where((r) => r['submitted'] == null).length;
+    final pal = NeuroPalette.of(context);
+    final cs = Theme.of(context).colorScheme;
     final list = ListView(
       key: PageStorageKey('tab$tab'),
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
       children: [
         if (tab == 0) ...[
           Summary(
             '患者档案',
-            '${patients.length} 位患者    ·    ${records.where(validRecord).length} 次有效评估    ·    $drafts 份草稿',
+            '离线加密存储 · 仅限虚拟病例',
             icon: Icons.folder_shared_outlined,
+            stats: [
+              StatBox(
+                label: '患者',
+                value: '${patients.length}',
+                onHero: true,
+              ),
+              StatBox(
+                label: '有效评估',
+                value: '${records.where(validRecord).length}',
+                onHero: true,
+              ),
+              StatBox(
+                label: '草稿',
+                value: '$drafts',
+                onHero: true,
+              ),
+            ],
             child: FilledButton.icon(
               style: FilledButton.styleFrom(
-                backgroundColor: Theme.of(context).colorScheme.onPrimary,
-                foregroundColor: Theme.of(context).colorScheme.primary,
+                backgroundColor: pal.dark
+                    ? cs.onPrimary.withValues(alpha: .94)
+                    : Colors.white,
+                foregroundColor: pal.dark ? const Color(0xff0d1e33) : cs.primary,
               ),
               onPressed: () => add(),
-              icon: const Icon(Icons.person_add_alt_1_outlined),
+              icon: const Icon(Icons.person_add_alt_1_outlined, size: 19),
               label: const Text('新建虚拟患者'),
             ),
           ),
         ],
         if (tab == 1 && scale != null) library(),
         if (tab == 0) ...[
-          Wrap(
-            spacing: 8,
+          const SizedBox(height: 12),
+          Row(
             children: [
               FilterChip(
+                showCheckmark: false,
+                avatar: Icon(
+                  archivedOnly
+                      ? Icons.archive_rounded
+                      : Icons.archive_outlined,
+                  size: 16,
+                  color: archivedOnly ? cs.primary : cs.onSurfaceVariant,
+                ),
                 label: const Text('已归档'),
                 selected: archivedOnly,
                 onSelected: (v) => setState(() => archivedOnly = v),
               ),
-              DropdownButton<String>(
-                value: sort,
-                items: [
-                  for (final k in ['PID', '最近评估', '建档时间'])
-                    DropdownMenuItem(value: k, child: Text(k)),
-                ],
-                onChanged: (v) => setState(() => sort = v!),
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                decoration: BoxDecoration(
+                  color: pal.surface,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: pal.border),
+                ),
+                child: DropdownButtonHideUnderline(
+                  child: DropdownButton<String>(
+                    value: sort,
+                    isDense: true,
+                    borderRadius: BorderRadius.circular(14),
+                    items: [
+                      for (final k in ['PID', '最近评估', '建档时间'])
+                        DropdownMenuItem(value: k, child: Text('按 $k')),
+                    ],
+                    onChanged: (v) => setState(() => sort = v!),
+                  ),
+                ),
               ),
             ],
           ),
-          ExpansionTile(
-            title: const Text('筛选疾病、标签或项目'),
-            initiallyExpanded: filter.isNotEmpty,
+          const SizedBox(height: 8),
+          SurfaceGroup(
+            margin: const EdgeInsets.only(bottom: 10),
             children: [
-              DropdownButton<String>(
-                value: filterBy,
-                items: [
-                  for (final k in ['主要诊断', '其他诊断', '标签', '研究项目'])
-                    DropdownMenuItem(value: k, child: Text(k)),
-                ],
-                onChanged: (v) => setState(() => filterBy = v!),
-              ),
-              TextFormField(
-                initialValue: filter,
-                decoration: const InputDecoration(hintText: '输入关键词，清空取消筛选'),
-                onChanged: (v) => setState(() => filter = v.trim()),
+              Theme(
+                data: Theme.of(context)
+                    .copyWith(dividerColor: Colors.transparent),
+                child: ExpansionTile(
+                  dense: true,
+                  leading: Icon(
+                    Icons.filter_list_rounded,
+                    size: 20,
+                    color: filter.isNotEmpty ? cs.primary : cs.onSurfaceVariant,
+                  ),
+                  title: Text(
+                    filter.isEmpty
+                        ? '筛选疾病、标签或项目'
+                        : '筛选：$filterBy 包含 "$filter"',
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w600,
+                      color: filter.isNotEmpty ? cs.primary : cs.onSurface,
+                    ),
+                  ),
+                  initiallyExpanded: filter.isNotEmpty,
+                  childrenPadding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10),
+                          decoration: BoxDecoration(
+                            color: pal.surfaceMuted,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: pal.border),
+                          ),
+                          child: DropdownButtonHideUnderline(
+                            child: DropdownButton<String>(
+                              value: filterBy,
+                              isDense: true,
+                              items: [
+                                for (final k in [
+                                  '主要诊断',
+                                  '其他诊断',
+                                  '标签',
+                                  '研究项目',
+                                ])
+                                  DropdownMenuItem(value: k, child: Text(k)),
+                              ],
+                              onChanged: (v) => setState(() => filterBy = v!),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: TextFormField(
+                            initialValue: filter,
+                            decoration: const InputDecoration(
+                              isDense: true,
+                              hintText: '输入关键词',
+                            ),
+                            onChanged: (v) => setState(() => filter = v.trim()),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
         ],
-        if (tab == 2 &&
-            found.any(
-              (r) => r['status'] == 'replaced' || r['status'] == 'void',
-            ))
-          TextButton(
-            onPressed: () => guard(() async {
-              final yes = await showDialog<bool>(
-                context: context,
-                builder: (c) => AlertDialog(
-                  title: const Text('导出完整修订历史？'),
-                  content: const Text('明文 JSON 含 PID、姓名、备注、原因与原记录，仅限虚拟资料。'),
-                  actions: [
-                    TextButton(
-                      onPressed: () => Navigator.pop(c),
-                      child: const Text('取消'),
-                    ),
-                    TextButton(
-                      onPressed: () => Navigator.pop(c, true),
-                      child: const Text('确认导出'),
-                    ),
-                  ],
-                ),
-              );
-              if (yes == true) {
-                await writeFile('history.json', jsonEncode(found));
-              }
-            }),
-            child: const Text('导出完整修订历史'),
-          ),
-        if (tab == 2)
-          TextButton.icon(
-            onPressed: found.any(validRecord)
-                ? () => guard(() => exportData(context, found))
-                : null,
-            icon: const Icon(Icons.download),
-            label: const Text('导出筛选记录'),
-          ),
-        if (tab == 2)
+        if (tab == 2) ...[
           Summary(
             '评估概览',
-            '${records.where(validRecord).length} 份有效    ·    $drafts 份草稿',
+            '历史报告保持原始版本快照',
             icon: Icons.fact_check_outlined,
+            stats: [
+              StatBox(
+                label: '有效记录',
+                value: '${records.where(validRecord).length}',
+                onHero: true,
+              ),
+              StatBox(
+                label: '草稿',
+                value: '$drafts',
+                onHero: true,
+              ),
+              StatBox(
+                label: '全部',
+                value: '${records.length}',
+                onHero: true,
+              ),
+            ],
           ),
-        const SizedBox(height: 12),
-        if (tab != 1 && (tab == 2 ? records.isNotEmpty : patients.isNotEmpty))
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              OutlinedButton.icon(
+                onPressed: found.any(validRecord)
+                    ? () => guard(() => exportData(context, found))
+                    : null,
+                icon: const Icon(Icons.download_rounded, size: 18),
+                label: const Text('导出筛选记录'),
+              ),
+              if (found.any(
+                (r) => r['status'] == 'replaced' || r['status'] == 'void',
+              ))
+                OutlinedButton.icon(
+                  onPressed: () => guard(() async {
+                    final yes = await showDialog<bool>(
+                      context: context,
+                      builder: (c) => AlertDialog(
+                        title: const Text('导出完整修订历史？'),
+                        content: const Text(
+                          '明文 JSON 含 PID、姓名、备注、原因与原记录，仅限虚拟资料。',
+                        ),
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.pop(c),
+                            child: const Text('取消'),
+                          ),
+                          FilledButton(
+                            onPressed: () => Navigator.pop(c, true),
+                            child: const Text('确认导出'),
+                          ),
+                        ],
+                      ),
+                    );
+                    if (yes == true) {
+                      await writeFile('history.json', jsonEncode(found));
+                    }
+                  }),
+                  icon: const Icon(Icons.history_edu_outlined, size: 18),
+                  label: const Text('导出完整修订历史'),
+                ),
+            ],
+          ),
+        ],
+        if (tab != 1 && (tab == 2 ? records.isNotEmpty : patients.isNotEmpty)) ...[
+          const SizedBox(height: 10),
           TextFormField(
             key: ValueKey("$tab-$archivedOnly"),
             initialValue: query,
             decoration: const InputDecoration(
-              prefixIcon: Icon(Icons.search),
+              prefixIcon: Icon(Icons.search_rounded, size: 20),
               hintText: '搜索 PID 或姓名',
             ),
             onChanged: (s) => setState(() => query = s.trim()),
           ),
-        const SizedBox(height: 12),
+        ],
         if (tab == 0) ...[
           if (patients.isEmpty)
             const Empty(
@@ -772,35 +949,101 @@ class _HomeState extends State<Home> {
               Icons.folder_open_rounded,
             )
           else if (matches.isEmpty)
-            const Empty('没有匹配的患者', '请检查 PID 或姓名。', Icons.search_off)
+            const Empty('没有匹配的患者', '请检查 PID 或姓名。', Icons.search_off_rounded)
           else if (tab == 0)
             Section('全部患者', count: '${matches.length} 人'),
-          for (final p in matches)
-            Card(
-              child: ListTile(
-                contentPadding: const EdgeInsets.symmetric(
-                  vertical: 5,
-                  horizontal: 16,
-                ),
-                leading: const Mark(Icons.person_outline_rounded),
-                title: Text(person(p)),
-                subtitle: Text(
-                  records.any(
-                        (r) =>
-                            r['patient'] == p['id'] && r['submitted'] == null,
-                      )
-                      ? '有未完成的草稿'
-                      : '${records.where((r) => r['patient'] == p['id'] && validRecord(r)).length} 次评估',
-                ),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () {
-                  setState(() {
-                    currentVisit = null;
-                    selected = p;
-                  });
-                },
-              ),
+          for (final p in matches) ...[
+            Builder(
+              builder: (_) {
+                final hasDraft = records.any(
+                  (r) => r['patient'] == p['id'] && r['submitted'] == null,
+                );
+                final validCount = records
+                    .where((r) => r['patient'] == p['id'] && validRecord(r))
+                    .length;
+                final diag =
+                    (jsonDecode(p['info'])['主要诊断'] ?? '').toString().trim();
+                final pName = p['name'].toString().trim();
+                final initial = pName.isNotEmpty
+                    ? pName.characters.first
+                    : p['pid'].toString().characters.take(2).toString();
+                return Card(
+                  child: InkWell(
+                    onTap: () {
+                      setState(() {
+                        currentVisit = null;
+                        selected = p;
+                      });
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        vertical: 12,
+                        horizontal: 14,
+                      ),
+                      child: Row(
+                        children: [
+                          Mark.text(
+                            initial,
+                            size: 44,
+                            accent: p['archived'] == 1
+                                ? cs.onSurfaceVariant
+                                : cs.primary,
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  person(p),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 15.5,
+                                    fontWeight: FontWeight.w700,
+                                    fontFeatures: tabular,
+                                  ),
+                                ),
+                                const SizedBox(height: 5),
+                                Wrap(
+                                  spacing: 6,
+                                  runSpacing: 4,
+                                  children: [
+                                    if (hasDraft)
+                                      MetaPill(
+                                        '有未完成的草稿',
+                                        fg: pal.warning,
+                                        bg: pal.warningBg,
+                                        icon: Icons.edit_note_rounded,
+                                      )
+                                    else
+                                      MetaPill(
+                                        '$validCount 次评估',
+                                        fg: validCount > 0
+                                            ? pal.success
+                                            : cs.onSurfaceVariant,
+                                        bg: validCount > 0
+                                            ? pal.successBg
+                                            : pal.surfaceMuted,
+                                      ),
+                                    if (diag.isNotEmpty) MetaPill(diag),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                          Icon(
+                            Icons.chevron_right_rounded,
+                            color: cs.onSurfaceVariant,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              },
             ),
+          ],
         ] else if (tab == 2) ...[
           if (records.isEmpty)
             const Empty(
@@ -809,7 +1052,7 @@ class _HomeState extends State<Home> {
               Icons.assignment_outlined,
             )
           else if (found.isEmpty)
-            const Empty('没有匹配的记录', '请检查 PID 或姓名。', Icons.search_off)
+            const Empty('没有匹配的记录', '请检查 PID 或姓名。', Icons.search_off_rounded)
           else
             Section('最近评估', count: '${found.length} 条'),
           for (final r in found) record(r),
@@ -823,31 +1066,41 @@ class _HomeState extends State<Home> {
       },
       child: Scaffold(
         appBar: AppBar(
-          leading: Padding(
-            padding: const EdgeInsets.only(left: 12),
-            child: Icon(
-              Icons.monitor_heart_outlined,
-              color: Theme.of(context).colorScheme.primary,
-              size: 29,
-            ),
+          leadingWidth: 52,
+          leading: const Padding(
+            padding: EdgeInsets.only(left: 16),
+            child: Center(child: BrandMark(size: 32)),
           ),
-          titleSpacing: 6,
+          titleSpacing: 8,
           title: Text(['患者', '量表库', '评估记录'][tab]),
           actions: [
             if (tab == 1)
-              TextButton.icon(
-                label: const Text('量表中心'),
-                icon: Badge(
-                  isLabelVisible: registry.prefs['net.news'] == '1',
-                  child: const Icon(Icons.cloud_download_outlined),
+              Padding(
+                padding: const EdgeInsets.only(right: 4),
+                child: FilledButton.tonalIcon(
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(0, 38),
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    backgroundColor: pal.surface,
+                    foregroundColor: cs.primary,
+                    side: BorderSide(color: pal.border),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  label: const Text('量表中心', style: TextStyle(fontSize: 13)),
+                  icon: Badge(
+                    isLabelVisible: registry.prefs['net.news'] == '1',
+                    child: const Icon(Icons.cloud_download_outlined, size: 18),
+                  ),
+                  onPressed: () async {
+                    await Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => CenterPage(registry)),
+                    );
+                    await reload();
+                  },
                 ),
-                onPressed: () async {
-                  await Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => CenterPage(registry)),
-                  );
-                  await reload();
-                },
               ),
             IconButton(
               onPressed: () async {
@@ -858,32 +1111,62 @@ class _HomeState extends State<Home> {
               },
               icon: const Icon(Icons.settings_outlined),
             ),
+            const SizedBox(width: 4),
           ],
         ),
         body: SafeArea(
           child: Column(
             children: [
-              const DemoNotice(),
+              const Center(child: DemoNotice()),
               if (tab != 2 &&
                   current != null &&
                   patients.any(
                     (p) => p['id'] == current['patient'] && p['archived'] == 0,
                   ))
-                ListTile(
-                  title: Text(
-                    "${current['pid']} · ${current['kind']} ${current['encounter_date']}",
-                  ),
-                  subtitle: const Text('本次就诊加测'),
-                  leading: const Icon(Icons.add_circle_outline),
-                  onTap: () => guard(
-                    () => choose(
-                      patients.firstWhere((p) => p['id'] == current['patient']),
-                      same: currentVisit,
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 6, 16, 2),
+                  child: Material(
+                    color: pal.infoBg,
+                    clipBehavior: Clip.antiAlias,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      side: BorderSide(color: pal.info.withValues(alpha: .28)),
                     ),
-                  ),
-                  trailing: IconButton(
-                    icon: const Icon(Icons.close),
-                    onPressed: () => setState(() => currentVisit = null),
+                    child: ListTile(
+                      dense: true,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 0,
+                      ),
+                      title: Text(
+                        "${current['pid']} · ${current['kind']} ${current['encounter_date']}",
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w700,
+                          color: pal.info,
+                        ),
+                      ),
+                      subtitle: Text(
+                        '本次就诊加测',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: cs.onSurfaceVariant,
+                        ),
+                      ),
+                      leading: Icon(Icons.add_circle_outline, color: pal.info),
+                      onTap: () => guard(
+                        () => choose(
+                          patients.firstWhere(
+                            (p) => p['id'] == current['patient'],
+                          ),
+                          same: currentVisit,
+                        ),
+                      ),
+                      trailing: IconButton(
+                        icon: const Icon(Icons.close, size: 18),
+                        onPressed: () => setState(() => currentVisit = null),
+                      ),
+                    ),
                   ),
                 ),
               Expanded(
@@ -891,10 +1174,14 @@ class _HomeState extends State<Home> {
                     ? Row(
                         children: [
                           Expanded(child: list),
-                          const VerticalDivider(),
+                          VerticalDivider(width: 1, color: pal.border),
                           Expanded(
                             child: selected == null
-                                ? const Center(child: Text('选择患者查看就诊'))
+                                ? const Empty(
+                                    '选择患者查看就诊',
+                                    '点击左侧患者卡片以查看历史记录与趋势。',
+                                    Icons.person_search_outlined,
+                                  )
                                 : detail(selected!),
                           ),
                         ],
@@ -906,26 +1193,37 @@ class _HomeState extends State<Home> {
             ],
           ),
         ),
-        bottomNavigationBar: NavigationBar(
-          selectedIndex: tab,
-          onDestinationSelected: (i) => setState(() {
-            if (tab != i) {
-              currentVisit = null;
-            }
-            tab = i;
-            selected = null;
-          }),
-          destinations: const [
-            NavigationDestination(
-              icon: Icon(Icons.people_outline),
-              label: '患者',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.library_books_outlined),
-              label: '量表',
-            ),
-            NavigationDestination(icon: Icon(Icons.history), label: '评估记录'),
-          ],
+        bottomNavigationBar: Container(
+          decoration: BoxDecoration(
+            border: Border(top: BorderSide(color: pal.border)),
+          ),
+          child: NavigationBar(
+            selectedIndex: tab,
+            onDestinationSelected: (i) => setState(() {
+              if (tab != i) {
+                currentVisit = null;
+              }
+              tab = i;
+              selected = null;
+            }),
+            destinations: const [
+              NavigationDestination(
+                icon: Icon(Icons.people_outline_rounded),
+                selectedIcon: Icon(Icons.people_rounded),
+                label: '患者',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.library_books_outlined),
+                selectedIcon: Icon(Icons.library_books_rounded),
+                label: '量表',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.history_rounded),
+                selectedIcon: Icon(Icons.history_rounded),
+                label: '评估记录',
+              ),
+            ],
+          ),
         ),
       ),
     );

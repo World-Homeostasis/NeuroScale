@@ -6,6 +6,8 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import 'registry.dart';
 import 'definition.dart';
 import 'store.dart';
+import 'components.dart';
+import 'theme.dart';
 
 class CenterPage extends StatefulWidget {
   final Registry reg;
@@ -63,6 +65,14 @@ class _CenterState extends State<CenterPage> {
     return '已安装';
   }
 
+  (Color, Color) statusTone(NeuroPalette pal, String status) => switch (status) {
+    '已安装' => (pal.success, pal.successBg),
+    '有更新' => (pal.warning, pal.warningBg),
+    '已下架' || '下载失败' || '版本不兼容' => (pal.danger, pal.dangerBg),
+    '已自行修改' => (pal.info, pal.infoBg),
+    _ => (Theme.of(context).colorScheme.onSurfaceVariant, pal.surfaceMuted),
+  };
+
   Future<bool> confirm(String title, String text) async =>
       await showDialog<bool>(
         context: context,
@@ -82,6 +92,7 @@ class _CenterState extends State<CenterPage> {
         ),
       ) ??
       false;
+
   Future<void> batch(List<(Json, Json)> entries) async {
     if (entries.isEmpty) return;
     if (!await confirm(
@@ -121,7 +132,7 @@ class _CenterState extends State<CenterPage> {
             onPressed: () => Navigator.pop(ctx, 'scan'),
             child: const Text('扫码'),
           ),
-          TextButton(
+          FilledButton(
             onPressed: () => Navigator.pop(ctx, raw),
             child: const Text('添加'),
           ),
@@ -144,164 +155,318 @@ class _CenterState extends State<CenterPage> {
     await r.refresh(s);
   }
 
-  Widget source(Json s) => Card(
-    child: Column(
-      children: [
-        SwitchListTile(
-          title: Text(
-            r.cache(s)?['name'] ??
-                (s['url'] == official ? 'NeuroScale Library' : '自定义源'),
-          ),
-          subtitle: Text(
-            "${s['url']}\n维护者 · ${r.cache(s)?['maintainer'] ?? '—'}\n${s['status'] ?? '待刷新'}\n上次成功 · ${s['time'] ?? '—'}",
-          ),
-          value: s['enabled'],
-          onChanged: (v) => run(() async {
-            s['enabled'] = v;
-            await r.save();
-          }),
-        ),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.end,
+  Widget source(Json s) {
+    final pal = NeuroPalette.of(context);
+    final cs = Theme.of(context).colorScheme;
+    final statusText = (s['status'] ?? '待刷新').toString();
+    final ok = statusText == '连接正常';
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 6),
+        child: Column(
           children: [
-            TextButton(
-              onPressed: () => run(() => r.refresh(s)),
-              child: const Text('刷新'),
-            ),
-            TextButton(
-              onPressed: () => run(() async {
-                if (await confirm('删除订阅源', '保留本地量表和评估记录。')) {
-                  r.sources.remove(s);
-                  await r.save();
-                }
+            SwitchListTile(
+              title: Text(
+                r.cache(s)?['name'] ??
+                    (s['url'] == official ? 'NeuroScale Library' : '自定义源'),
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+              subtitle: Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      "${s['url']}",
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: cs.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: 5),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      children: [
+                        MetaPill(
+                          statusText,
+                          fg: ok ? pal.success : pal.warning,
+                          bg: ok ? pal.successBg : pal.warningBg,
+                        ),
+                        MetaPill("维护者 · ${r.cache(s)?['maintainer'] ?? '—'}"),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      "上次成功 · ${s['time'] ?? '—'}",
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        color: cs.onSurfaceVariant,
+                        fontFeatures: tabular,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              value: s['enabled'],
+              onChanged: (v) => run(() async {
+                s['enabled'] = v;
+                await r.save();
               }),
-              child: const Text('删除'),
+            ),
+            Divider(height: 1, color: pal.border),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  TextButton.icon(
+                    onPressed: () => run(() => r.refresh(s)),
+                    icon: const Icon(Icons.refresh_rounded, size: 17),
+                    label: const Text('刷新'),
+                  ),
+                  TextButton.icon(
+                    style: TextButton.styleFrom(foregroundColor: pal.danger),
+                    onPressed: () => run(() async {
+                      if (await confirm('删除订阅源', '保留本地量表和评估记录。')) {
+                        r.sources.remove(s);
+                        await r.save();
+                      }
+                    }),
+                    icon: const Icon(Icons.delete_outline_rounded, size: 17),
+                    label: const Text('删除'),
+                  ),
+                ],
+              ),
             ),
           ],
         ),
-      ],
-    ),
-  );
+      ),
+    );
+  }
+
   Widget row(Json s, List<Json> versions) {
+    final pal = NeuroPalette.of(context);
+    final cs = Theme.of(context).colorScheme;
     final d = versions.first, id = r.key(s, d), status = state(s, d);
+    final tone = statusTone(pal, status);
     return Card(
-      child: ExpansionTile(
-        leading: Checkbox(
-          value: chosen.contains(id),
-          onChanged: !compatible(d) || d['withdrawn']
-              ? null
-              : (v) => setState(() {
-                  if (v!) {
-                    chosen.add(id);
-                  } else {
-                    chosen.remove(id);
-                  }
-                }),
-        ),
-        title: Text(d['name']),
-        subtitle: Text("$status · v${d['version']} · ${r.cache(s)?['name']}"),
-        children: [
-          Padding(
-            padding: const EdgeInsets.all(14),
-            child: Text(
-              "${d['description'] ?? ''}\n${d['author'] ?? ''} · ${d['source'] ?? ''}\n${d['license'] ?? ''}\n${d['item_count'] ?? '—'} 题 · ${d['duration'] ?? '—'} · ${d['disease_category'] ?? ''}\n${(d['tags'] ?? []).join(' · ')}",
+      child: Theme(
+        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+        child: ExpansionTile(
+          leading: Checkbox(
+            value: chosen.contains(id),
+            onChanged: !compatible(d) || d['withdrawn']
+                ? null
+                : (v) => setState(() {
+                    if (v!) {
+                      chosen.add(id);
+                    } else {
+                      chosen.remove(id);
+                    }
+                  }),
+          ),
+          title: Text(
+            d['name'],
+            style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700),
+          ),
+          subtitle: Padding(
+            padding: const EdgeInsets.only(top: 5),
+            child: Wrap(
+              spacing: 6,
+              runSpacing: 4,
+              children: [
+                MetaPill(status, fg: tone.$1, bg: tone.$2),
+                MetaPill('v${d['version']}'),
+                if (r.cache(s)?['name'] != null)
+                  MetaPill('${r.cache(s)?['name']}'),
+              ],
             ),
           ),
-          for (final v in versions)
-            ListTile(
-              title: Text(
-                "v${v['version']} ${v['scoring_changed'] ? '· 计分可能变化' : ''}",
-              ),
-              subtitle: Text("${v['changelog'] ?? ''}\n最低版本 ${v['min_app']}"),
-              trailing: d['withdrawn'] || v['withdrawn'] || !compatible(v)
-                  ? null
-                  : Wrap(
-                      children: [
-                        IconButton(
-                          tooltip: '预览',
-                          icon: const Icon(Icons.visibility_outlined),
-                          onPressed: () => run(() async {
-                            final x = await r.preview(s, v);
-                            if (mounted) {
-                              await showDialog<void>(
-                                context: context,
-                                builder: (ctx) => AlertDialog(
-                                  title: Text(titleOf(x)),
-                                  content: SingleChildScrollView(
-                                    child: Text(
-                                      [
-                                        x['metadata']['warning'] ?? '',
-                                        rules[x['scoring_rules']],
-                                        for (final Json q in x['items'])
-                                          "${q['title']}\n${choices(x, q).map((o) => o['label']).join(' / ')}",
-                                      ].join('\n'),
-                                    ),
-                                  ),
-                                  actions: [
-                                    TextButton(
-                                      onPressed: () => Navigator.pop(ctx),
-                                      child: const Text('关闭'),
-                                    ),
-                                  ],
-                                ),
-                              );
-                            }
-                          }),
-                        ),
-                        IconButton(
-                          tooltip: '安装此版本',
-                          icon: const Icon(Icons.download),
-                          onPressed: () => run(() => batch([(s, v)])),
-                        ),
-                      ],
+          children: [
+            Divider(height: 1, color: pal.border),
+            Padding(
+              padding: const EdgeInsets.all(14),
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: pal.surfaceMuted,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if ((d['description'] ?? '').toString().isNotEmpty) ...[
+                      Text(
+                        '${d['description']}',
+                        style: const TextStyle(fontSize: 13.5, height: 1.45),
+                      ),
+                      const SizedBox(height: 8),
+                    ],
+                    Text(
+                      "${d['author'] ?? ''} · ${d['source'] ?? ''}\n${d['license'] ?? ''}\n${d['item_count'] ?? '—'} 题 · ${d['duration'] ?? '—'} · ${d['disease_category'] ?? ''}",
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        color: cs.onSurfaceVariant,
+                        height: 1.5,
+                      ),
                     ),
+                    if ((d['tags'] ?? []).isNotEmpty) ...[
+                      const SizedBox(height: 6),
+                      Wrap(
+                        spacing: 5,
+                        runSpacing: 4,
+                        children: [
+                          for (final t in List<String>.from(d['tags'] ?? []))
+                            MetaPill(t, bg: pal.surface),
+                        ],
+                      ),
+                    ],
+                  ],
+                ),
+              ),
             ),
-          if (status == '有更新')
-            TextButton(
-              onPressed: () =>
-                  run(() => r.put('net.ignore.$id', "${d['version']}")),
-              child: const Text('忽略此版本'),
-            ),
-        ],
+            for (final v in versions)
+              ListTile(
+                dense: true,
+                title: Text(
+                  "v${v['version']} ${v['scoring_changed'] ? '· 计分可能变化' : ''}",
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: v['scoring_changed'] ? pal.warning : cs.onSurface,
+                  ),
+                ),
+                subtitle: Text(
+                  "${v['changelog'] ?? ''}\n最低版本 ${v['min_app']}",
+                ),
+                trailing: d['withdrawn'] || v['withdrawn'] || !compatible(v)
+                    ? null
+                    : Wrap(
+                        children: [
+                          IconButton(
+                            tooltip: '预览',
+                            icon: const Icon(Icons.visibility_outlined),
+                            onPressed: () => run(() async {
+                              final x = await r.preview(s, v);
+                              if (mounted) {
+                                await showDialog<void>(
+                                  context: context,
+                                  builder: (ctx) => AlertDialog(
+                                    title: Text(titleOf(x)),
+                                    content: SingleChildScrollView(
+                                      child: Text(
+                                        [
+                                          x['metadata']['warning'] ?? '',
+                                          rules[x['scoring_rules']],
+                                          for (final Json q in x['items'])
+                                            "${q['title']}\n${choices(x, q).map((o) => o['label']).join(' / ')}",
+                                        ].join('\n'),
+                                      ),
+                                    ),
+                                    actions: [
+                                      TextButton(
+                                        onPressed: () => Navigator.pop(ctx),
+                                        child: const Text('关闭'),
+                                      ),
+                                    ],
+                                  ),
+                                );
+                              }
+                            }),
+                          ),
+                          IconButton(
+                            tooltip: '安装此版本',
+                            icon: Icon(Icons.download_rounded, color: cs.primary),
+                            onPressed: () => run(() => batch([(s, v)])),
+                          ),
+                        ],
+                      ),
+              ),
+            if (status == '有更新')
+              Padding(
+                padding: const EdgeInsets.only(right: 12, bottom: 8),
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(
+                    onPressed: () =>
+                        run(() => r.put('net.ignore.$id', "${d['version']}")),
+                    child: const Text('忽略此版本'),
+                  ),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
 
   Widget local(Json x) {
+    final pal = NeuroPalette.of(context);
+    final cs = Theme.of(context).colorScheme;
     final id = x['scale_id'], off = r.prefs['off.$id'] == '1';
-    return ListTile(
-      title: Text(titleOf(x)),
-      subtitle: Text("v${x['version']} · ${off ? '已停用' : '可离线使用'}"),
-      trailing: Wrap(
-        children: [
-          IconButton(
-            tooltip: '复制为个人量表',
-            icon: const Icon(Icons.copy),
-            onPressed: () => run(() async {
-              final Json y = jsonDecode(jsonEncode(x));
-              y['scale_id'] = 'copy_${uid()}';
-              y['version'] = 1;
-              y['metadata']['name'] = '${titleOf(x)}（副本）';
-              await r.db.publish(y);
-              message = '已创建独立副本';
-            }),
+    return Card(
+      child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+        leading: Mark(
+          off ? Icons.block_rounded : Icons.inventory_2_outlined,
+          size: 40,
+          accent: off ? cs.onSurfaceVariant : cs.primary,
+        ),
+        title: Text(
+          titleOf(x),
+          style: const TextStyle(fontWeight: FontWeight.w700),
+        ),
+        subtitle: Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Wrap(
+            spacing: 6,
+            children: [
+              MetaPill("v${x['version']}"),
+              MetaPill(
+                off ? '已停用' : '可离线使用',
+                fg: off ? cs.onSurfaceVariant : pal.success,
+                bg: off ? pal.surfaceMuted : pal.successBg,
+              ),
+            ],
           ),
-          IconButton(
-            tooltip: off ? '恢复' : '卸载并保留历史',
-            icon: Icon(off ? Icons.restore : Icons.remove_circle_outline),
-            onPressed: () => run(() async {
-              if (off || await confirm('从可用列表移除', '本地保留定义和历史记录，可随时恢复。')) {
-                await r.put('off.$id', off ? '0' : '1');
-              }
-            }),
-          ),
-        ],
+        ),
+        trailing: Wrap(
+          children: [
+            IconButton(
+              tooltip: '复制为个人量表',
+              icon: const Icon(Icons.copy_rounded, size: 20),
+              onPressed: () => run(() async {
+                final Json y = jsonDecode(jsonEncode(x));
+                y['scale_id'] = 'copy_${uid()}';
+                y['version'] = 1;
+                y['metadata']['name'] = '${titleOf(x)}（副本）';
+                await r.db.publish(y);
+                message = '已创建独立副本';
+              }),
+            ),
+            IconButton(
+              tooltip: off ? '恢复' : '卸载并保留历史',
+              icon: Icon(
+                off ? Icons.restore_rounded : Icons.remove_circle_outline,
+                size: 20,
+                color: off ? cs.primary : cs.onSurfaceVariant,
+              ),
+              onPressed: () => run(() async {
+                if (off || await confirm('从可用列表移除', '本地保留定义和历史记录，可随时恢复。')) {
+                  await r.put('off.$id', off ? '0' : '1');
+                }
+              }),
+            ),
+          ],
+        ),
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final pal = NeuroPalette.of(context);
     final groups = <(Json, List<Json>)>[];
     for (final s in r.sources.where((s) => s['enabled'] == true)) {
       final map = <String, List<Json>>{};
@@ -323,15 +488,25 @@ class _CenterState extends State<CenterPage> {
       Set<String> values,
       ValueChanged<String> change,
     ) => Expanded(
-      child: DropdownButton<String>(
-        isExpanded: true,
-        value: values.contains(v) ? v : '',
-        items: [
-          DropdownMenuItem(value: '', child: Text(title)),
-          for (final x in values)
-            if (x != '') DropdownMenuItem(value: x, child: Text(x)),
-        ],
-        onChanged: (x) => setState(() => change(x!)),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        decoration: BoxDecoration(
+          color: pal.surface,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: pal.border),
+        ),
+        child: DropdownButtonHideUnderline(
+          child: DropdownButton<String>(
+            isExpanded: true,
+            value: values.contains(v) ? v : '',
+            items: [
+              DropdownMenuItem(value: '', child: Text(title)),
+              for (final x in values)
+                if (x != '') DropdownMenuItem(value: x, child: Text(x)),
+            ],
+            onChanged: (x) => setState(() => change(x!)),
+          ),
+        ),
       ),
     );
     return DefaultTabController(
@@ -343,11 +518,12 @@ class _CenterState extends State<CenterPage> {
             IconButton(
               tooltip: '检查更新',
               onPressed: busy ? null : () => run(() => r.refreshAll()),
-              icon: const Icon(Icons.refresh),
+              icon: const Icon(Icons.refresh_rounded),
             ),
           ],
           bottom: const TabBar(
             isScrollable: true,
+            tabAlignment: TabAlignment.start,
             tabs: [
               Tab(text: '我的量表'),
               Tab(text: '在线量表'),
@@ -358,23 +534,56 @@ class _CenterState extends State<CenterPage> {
         ),
         body: Column(
           children: [
-            if (busy) const LinearProgressIndicator(),
-            if (message != '') Text(message),
+            if (busy) const LinearProgressIndicator(minHeight: 2.5),
+            if (message != '')
+              Container(
+                width: double.infinity,
+                margin: const EdgeInsets.fromLTRB(14, 10, 14, 2),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 9,
+                ),
+                decoration: BoxDecoration(
+                  color: pal.infoBg,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: pal.info.withValues(alpha: .28)),
+                ),
+                child: Text(
+                  message,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                    color: pal.info,
+                  ),
+                ),
+              ),
             Expanded(
               child: TabBarView(
                 children: [
-                  ListView(children: mine.map(local).toList()),
                   ListView(
-                    padding: const EdgeInsets.all(12),
+                    padding: const EdgeInsets.all(14),
+                    children: mine.isEmpty
+                        ? const [
+                            Empty(
+                              '还没有本地量表',
+                              '可前往「在线量表」安装或导入量表包。',
+                              Icons.inventory_2_outlined,
+                            ),
+                          ]
+                        : mine.map(local).toList(),
+                  ),
+                  ListView(
+                    padding: const EdgeInsets.all(14),
                     children: [
                       TextField(
                         decoration: const InputDecoration(
                           hintText: '搜索量表',
-                          prefixIcon: Icon(Icons.search),
+                          prefixIcon: Icon(Icons.search_rounded, size: 20),
                         ),
                         onChanged: (v) =>
                             setState(() => search = v.toLowerCase()),
                       ),
+                      const SizedBox(height: 10),
                       Row(
                         children: [
                           dropdown('全部分类', cat, {
@@ -382,13 +591,16 @@ class _CenterState extends State<CenterPage> {
                               if (g.$2.first['disease_category'] is String)
                                 g.$2.first['disease_category'],
                           }, (x) => cat = x),
+                          const SizedBox(width: 8),
                           dropdown('全部标签', tag, {
                             for (final g in groups)
                               ...List<String>.from(g.$2.first['tags'] ?? []),
                           }, (x) => tag = x),
                         ],
                       ),
-                      FilledButton(
+                      const SizedBox(height: 10),
+                      FilledButton.icon(
+                        icon: const Icon(Icons.download_rounded, size: 18),
                         onPressed: chosen.isEmpty
                             ? null
                             : () => run(
@@ -398,9 +610,15 @@ class _CenterState extends State<CenterPage> {
                                       (s, v.first),
                                 ]),
                               ),
-                        child: Text('安装所选（${chosen.length}）'),
+                        label: Text('安装所选（${chosen.length}）'),
                       ),
-                      if (groups.isEmpty) const Text('暂无目录，请刷新或检查订阅源连接。'),
+                      const SizedBox(height: 10),
+                      if (groups.isEmpty)
+                        const Empty(
+                          '暂无目录',
+                          '请点击右上角刷新或检查订阅源连接。',
+                          Icons.cloud_off_rounded,
+                        ),
                       for (final (s, vs) in groups)
                         if (jsonEncode(vs.first)
                                 .toLowerCase()
@@ -413,74 +631,87 @@ class _CenterState extends State<CenterPage> {
                     ],
                   ),
                   ListView(
+                    padding: const EdgeInsets.all(14),
                     children: [
-                      FilledButton(
+                      FilledButton.icon(
+                        icon: const Icon(Icons.system_update_alt_rounded, size: 18),
                         onPressed: updates.isEmpty
                             ? null
                             : () => run(() => batch(updates)),
-                        child: Text('全部更新（${updates.length}）'),
+                        label: Text('全部更新（${updates.length}）'),
                       ),
+                      const SizedBox(height: 10),
                       for (final (s, v) in groups)
                         if (state(s, v.first) != '未安装') row(s, v),
                     ],
                   ),
                   ListView(
+                    padding: const EdgeInsets.all(14),
                     children: [
-                      ListTile(
-                        title: const Text('自动同步目录'),
-                        trailing: DropdownButton<int>(
-                          value: r.syncDays,
-                          items: const [
-                            DropdownMenuItem(value: 1, child: Text('每 1 天')),
-                            DropdownMenuItem(value: 7, child: Text('每 1 周')),
-                            DropdownMenuItem(value: 0, child: Text('不同步')),
-                          ],
-                          onChanged: busy
-                              ? null
-                              : (v) =>
-                                    run(() => r.put('net.auto', v.toString())),
-                        ),
+                      SurfaceGroup(
+                        children: [
+                          ListTile(
+                            leading: const Mark(Icons.sync_rounded, size: 36),
+                            title: const Text('自动同步目录'),
+                            subtitle: const Text('到期后下次打开应用时检查，不自动安装量表。'),
+                            trailing: DropdownButton<int>(
+                              value: r.syncDays,
+                              items: const [
+                                DropdownMenuItem(value: 1, child: Text('每 1 天')),
+                                DropdownMenuItem(value: 7, child: Text('每 1 周')),
+                                DropdownMenuItem(value: 0, child: Text('不同步')),
+                              ],
+                              onChanged: busy
+                                  ? null
+                                  : (v) => run(
+                                      () => r.put('net.auto', v.toString()),
+                                    ),
+                            ),
+                          ),
+                        ],
                       ),
-                      const Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 16),
-                        child: Text('到期后下次打开应用时同步。只获取目录，不自动安装量表。'),
+                      FilledButton.icon(
+                        icon: const Icon(Icons.sync_rounded, size: 19),
+                        label: const Text('马上同步'),
+                        onPressed: busy
+                            ? null
+                            : () => run(() async {
+                                await r.refreshAll();
+                                final enabled = r.sources.where(
+                                  (s) => s['enabled'] == true,
+                                );
+                                final ok = enabled
+                                    .where((s) => s['status'] == '连接正常')
+                                    .length;
+                                message = enabled.isEmpty
+                                    ? '请先启用订阅源'
+                                    : '已同步 $ok / ${enabled.length} 个订阅源';
+                              }),
                       ),
-                      Padding(
-                        padding: const EdgeInsets.all(12),
-                        child: FilledButton.icon(
-                          icon: const Icon(Icons.sync),
-                          label: const Text('马上同步'),
-                          onPressed: busy
-                              ? null
-                              : () => run(() async {
-                                  await r.refreshAll();
-                                  final enabled = r.sources.where(
-                                    (s) => s['enabled'] == true,
-                                  );
-                                  final ok = enabled
-                                      .where((s) => s['status'] == '连接正常')
-                                      .length;
-                                  message = enabled.isEmpty
-                                      ? '请先启用订阅源'
-                                      : '已同步 $ok / ${enabled.length} 个订阅源';
-                                }),
-                        ),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          OutlinedButton.icon(
+                            onPressed: () => run(addSource),
+                            icon: const Icon(Icons.add_rounded, size: 18),
+                            label: const Text('添加订阅源'),
+                          ),
+                          if (!r.sources.any((s) => s['url'] == official))
+                            OutlinedButton(
+                              onPressed: () => run(() async {
+                                r.sources.insert(0, {
+                                  'url': official,
+                                  'enabled': true,
+                                });
+                                await r.save();
+                              }),
+                              child: const Text('恢复官方订阅源'),
+                            ),
+                        ],
                       ),
-                      if (!r.sources.any((s) => s['url'] == official))
-                        TextButton(
-                          onPressed: () => run(() async {
-                            r.sources.insert(0, {
-                              'url': official,
-                              'enabled': true,
-                            });
-                            await r.save();
-                          }),
-                          child: const Text('恢复官方订阅源'),
-                        ),
-                      TextButton(
-                        onPressed: () => run(addSource),
-                        child: const Text('＋ 添加订阅源'),
-                      ),
+                      Section('已订阅来源', count: '${r.sources.length}'),
                       ...r.sources.map(source),
                     ],
                   ),

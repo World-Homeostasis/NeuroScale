@@ -13,7 +13,7 @@ class _PasswordGateState extends State<PasswordGate>
   late final file = File('${widget.dir.path}/neuroscale.secure');
   late final setup = !file.existsSync();
   String pass = '', again = '', err = '';
-  bool working = false;
+  bool working = false, obscure = true;
   late bool locked = widget.content == null;
   DateTime? background;
   @override
@@ -88,74 +88,258 @@ class _PasswordGateState extends State<PasswordGate>
   }
 
   @override
-  Widget build(BuildContext context) => Stack(
-    children: [
-      if (widget.content != null)
-        Offstage(
-          offstage: locked,
-          child: ExcludeFocus(excluding: locked, child: widget.content!),
-        ),
-      if (locked)
-        Scaffold(
-          body: SafeArea(
-            child: Center(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(24),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 460),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      const Icon(Icons.lock_outline, size: 48),
-                      Text(
-                        'NeuroScale',
-                        textAlign: TextAlign.center,
-                        style: Theme.of(context).textTheme.headlineMedium,
+  Widget build(BuildContext context) {
+    final c = Theme.of(context).colorScheme;
+    final pal = NeuroPalette.of(context);
+    return Stack(
+      children: [
+        if (widget.content != null)
+          Offstage(
+            offstage: locked,
+            child: ExcludeFocus(excluding: locked, child: widget.content!),
+          ),
+        if (locked)
+          Scaffold(
+            body: Container(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: pal.dark
+                      ? [const Color(0xff101925), pal.bg]
+                      : [const Color(0xffeaf1f9), pal.bg],
+                ),
+              ),
+              child: SafeArea(
+                child: Center(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 22,
+                      vertical: 28,
+                    ),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 420),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const BrandMark(size: 64),
+                          const SizedBox(height: 16),
+                          Text(
+                            'NeuroScale',
+                            style: TextStyle(
+                              fontSize: 28,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.6,
+                              color: c.onSurface,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            '离线加密量表工作台',
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w500,
+                              color: c.onSurfaceVariant,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          const DemoNotice(),
+                          const SizedBox(height: 20),
+                          Container(
+                            padding: const EdgeInsets.all(22),
+                            decoration: BoxDecoration(
+                              color: pal.surface,
+                              borderRadius: BorderRadius.circular(24),
+                              border: Border.all(color: pal.border),
+                              boxShadow: pal.dark
+                                  ? null
+                                  : [
+                                      BoxShadow(
+                                        color: const Color(0xff142030)
+                                            .withValues(alpha: .06),
+                                        blurRadius: 24,
+                                        offset: const Offset(0, 10),
+                                      ),
+                                    ],
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Row(
+                                  children: [
+                                    Icon(
+                                      setup
+                                          ? Icons.shield_outlined
+                                          : Icons.lock_outline_rounded,
+                                      size: 20,
+                                      color: c.primary,
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Text(
+                                      setup ? '设置本机密码' : '验证身份以解锁',
+                                      style: TextStyle(
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.w700,
+                                        color: c.onSurface,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 6),
+                                Text(
+                                  setup
+                                      ? '首次使用，设置本机密码。可用 4 位数字，较长密码更安全。请记牢，遗失无法找回。'
+                                      : '请输入本机密码以访问加密数据库',
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    color: c.onSurfaceVariant,
+                                    height: 1.45,
+                                  ),
+                                ),
+                                const SizedBox(height: 18),
+                                TextField(
+                                  obscureText: obscure,
+                                  enableSuggestions: false,
+                                  autocorrect: false,
+                                  enabled: !working,
+                                  textInputAction: setup
+                                      ? TextInputAction.next
+                                      : TextInputAction.done,
+                                  onSubmitted: setup ? null : (_) => enter(),
+                                  decoration: InputDecoration(
+                                    labelText: '本机密码（至少 4 位）',
+                                    prefixIcon: const Icon(
+                                      Icons.key_rounded,
+                                      size: 20,
+                                    ),
+                                    suffixIcon: IconButton(
+                                      tooltip: obscure ? '显示密码' : '隐藏密码',
+                                      icon: Icon(
+                                        obscure
+                                            ? Icons.visibility_outlined
+                                            : Icons.visibility_off_outlined,
+                                        size: 20,
+                                      ),
+                                      onPressed: () =>
+                                          setState(() => obscure = !obscure),
+                                    ),
+                                  ),
+                                  onChanged: (v) => pass = v,
+                                ),
+                                if (setup) ...[
+                                  const SizedBox(height: 12),
+                                  TextField(
+                                    obscureText: obscure,
+                                    enableSuggestions: false,
+                                    autocorrect: false,
+                                    enabled: !working,
+                                    textInputAction: TextInputAction.done,
+                                    onSubmitted: (_) => enter(),
+                                    decoration: const InputDecoration(
+                                      labelText: '再次输入',
+                                      prefixIcon: Icon(
+                                        Icons.verified_user_outlined,
+                                        size: 20,
+                                      ),
+                                    ),
+                                    onChanged: (v) => again = v,
+                                  ),
+                                ],
+                                if (err.isNotEmpty) ...[
+                                  const SizedBox(height: 12),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 9,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: pal.dangerBg,
+                                      borderRadius: BorderRadius.circular(12),
+                                      border: Border.all(
+                                        color:
+                                            pal.danger.withValues(alpha: .28),
+                                      ),
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        Icon(
+                                          Icons.error_outline_rounded,
+                                          size: 17,
+                                          color: pal.danger,
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Expanded(
+                                          child: Text(
+                                            err,
+                                            style: TextStyle(
+                                              color: pal.danger,
+                                              fontSize: 12.5,
+                                              fontWeight: FontWeight.w500,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                                const SizedBox(height: 18),
+                                FilledButton(
+                                  onPressed: working ? null : enter,
+                                  child: Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      if (working) ...[
+                                        SizedBox(
+                                          width: 17,
+                                          height: 17,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2,
+                                            color: c.onPrimary,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 10),
+                                      ],
+                                      Text(
+                                        working
+                                            ? '请稍候…'
+                                            : setup
+                                            ? '设置并进入'
+                                            : '解锁',
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 18),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                Icons.enhanced_encryption_outlined,
+                                size: 14,
+                                color: c.onSurfaceVariant,
+                              ),
+                              const SizedBox(width: 5),
+                              Text(
+                                'SQLCipher 本地加密 · 离线运行',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: c.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
                       ),
-                      const DemoNotice(),
-                      Text(
-                        setup
-                            ? '首次使用，设置本机密码。可用 4 位数字，较长密码更安全。请记牢，遗失无法找回。'
-                            : '请输入本机密码',
-                      ),
-                      TextField(
-                        obscureText: true,
-                        enableSuggestions: false,
-                        autocorrect: false,
-                        enabled: !working,
-                        decoration: const InputDecoration(
-                          labelText: '本机密码（至少 4 位）',
-                        ),
-                        onChanged: (v) => pass = v,
-                      ),
-                      if (setup)
-                        TextField(
-                          obscureText: true,
-                          enableSuggestions: false,
-                          autocorrect: false,
-                          enabled: !working,
-                          decoration: const InputDecoration(labelText: '再次输入'),
-                          onChanged: (v) => again = v,
-                        ),
-                      Text(err),
-                      FilledButton(
-                        onPressed: working ? null : enter,
-                        child: Text(
-                          working
-                              ? '请稍候…'
-                              : setup
-                              ? '设置并进入'
-                              : '解锁',
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
                 ),
               ),
             ),
           ),
-        ),
-    ],
-  );
+      ],
+    );
+  }
 }

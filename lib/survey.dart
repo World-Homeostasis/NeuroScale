@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'store.dart';
 import 'session.dart';
 import 'components.dart';
+import 'theme.dart';
 
 class Survey extends StatefulWidget {
   final Store db;
@@ -106,69 +107,240 @@ class _SurveyState extends State<Survey> {
     }
   }
 
-  Widget report(Json result) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      Summary(
-        "评估报告 · ${result["total"] == null ? (result["complete"] == false ? "未完整 · 无总分" : "仅维度分") : "总分 ${result['total']}"}",
-        widget.temporary != null
-            ? "临时结果 · 尚未保存"
-            : "提交时间 ${row!['submitted'].toString().replaceFirst('T', ' ').substring(0, 19)}",
-        icon: Icons.task_alt_rounded,
-      ),
-      Text(
-        "实际评估 ${row!['assessed_at'].toString().substring(0, 16).replaceFirst('T', ' ')}",
-      ),
-      if (s.data['manual'] == true) Text("历史补录 · ${s.data['source']}"),
-      if (row!['state'] != null)
-        Text(row!['state'] == 'void' ? '已作废 · 不计入统计' : '已被修订替代 · 不计入统计'),
-      if (widget.temporary != null) ...[
-        for (final label in ['关联已有患者', '新建患者并保存', '不保存并退出'])
-          FilledButton.tonal(
-            onPressed: () => Navigator.pop(context, {
-              'action': label,
-              'session': s,
-              'time': row!['assessed_at'],
-            }),
-            child: Text(label),
-          ),
-      ] else
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('返回列表'),
+  Widget report(Json result) {
+    final pal = NeuroPalette.of(context);
+    final cs = Theme.of(context).colorScheme;
+    final dims = (result['dimensions'] as Map).entries.toList();
+    final items = (result['items'] as List);
+    final hasTotal = result['total'] != null;
+    final headline =
+        "评估报告 · ${hasTotal ? "总分 ${result['total']}" : (result["complete"] == false ? "未完整 · 无总分" : "仅维度分")}";
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Summary(
+          headline,
+          widget.temporary != null
+              ? "临时结果 · 尚未保存"
+              : "提交时间 ${row!['submitted'].toString().replaceFirst('T', ' ').substring(0, 19)}",
+          badge: titleOf(s.scale),
+          icon: Icons.task_alt_rounded,
+          stats: [
+            StatBox(
+              label: '实际评估',
+              value: row!['assessed_at'].toString().substring(5, 10),
+              onHero: true,
+            ),
+            StatBox(
+              label: '计分项',
+              value: '${items.length}',
+              onHero: true,
+            ),
+            StatBox(
+              label: '状态',
+              value: row!['state'] == 'void'
+                  ? '已作废'
+                  : row!['state'] != null
+                  ? '已替代'
+                  : widget.temporary != null
+                  ? '待关联'
+                  : '已归档',
+              onHero: true,
+            ),
+          ],
         ),
-      const Section('维度得分'),
-      Card(
-        child: Column(
-          children: [
-            for (final d in (result['dimensions'] as Map).entries)
-              ListTile(
-                title: Text(d.key),
-                trailing: Text(
-                  d.value == null ? '—' : '${d.value} 分',
-                  style: TextStyle(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 18,
-                    color: Theme.of(context).colorScheme.primary,
+        const SizedBox(height: 12),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          decoration: BoxDecoration(
+            color: pal.surface,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: pal.border),
+          ),
+          child: Wrap(
+            spacing: 10,
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.schedule_rounded, size: 15, color: cs.onSurfaceVariant),
+                  const SizedBox(width: 5),
+                  Text(
+                    "实际评估 ${row!['assessed_at'].toString().substring(0, 16).replaceFirst('T', ' ')}",
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: cs.onSurfaceVariant,
+                      fontFeatures: tabular,
+                    ),
                   ),
+                ],
+              ),
+              if (s.data['manual'] == true)
+                MetaPill(
+                  "历史补录 · ${s.data['source']}",
+                  fg: pal.info,
+                  bg: pal.infoBg,
+                ),
+              if (row!['state'] != null)
+                MetaPill(
+                  row!['state'] == 'void' ? '已作废 · 不计入统计' : '已被修订替代 · 不计入统计',
+                  fg: pal.danger,
+                  bg: pal.dangerBg,
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        if (widget.temporary != null)
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              FilledButton.icon(
+                icon: const Icon(Icons.person_search_outlined, size: 19),
+                onPressed: () => Navigator.pop(context, {
+                  'action': '关联已有患者',
+                  'session': s,
+                  'time': row!['assessed_at'],
+                }),
+                label: const Text('关联已有患者'),
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      icon: const Icon(Icons.person_add_alt_outlined, size: 18),
+                      onPressed: () => Navigator.pop(context, {
+                        'action': '新建患者并保存',
+                        'session': s,
+                        'time': row!['assessed_at'],
+                      }),
+                      label: const Text('新建患者并保存'),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  OutlinedButton(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: cs.onSurfaceVariant,
+                    ),
+                    onPressed: () => Navigator.pop(context, {
+                      'action': '不保存并退出',
+                      'session': s,
+                      'time': row!['assessed_at'],
+                    }),
+                    child: const Text('不保存并退出'),
+                  ),
+                ],
+              ),
+            ],
+          )
+        else
+          OutlinedButton.icon(
+            icon: const Icon(Icons.arrow_back_rounded, size: 18),
+            onPressed: () => Navigator.pop(context),
+            label: const Text('返回列表'),
+          ),
+        const Section('维度得分'),
+        SurfaceGroup(
+          children: [
+            for (final d in dims)
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 13,
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        d.key,
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: cs.primary.withValues(alpha: .10),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text(
+                        d.value == null ? '—' : '${d.value} 分',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 16,
+                          color: cs.primary,
+                          fontFeatures: tabular,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
           ],
         ),
-      ),
-      const Section('逐题明细'),
-      for (final item in result['items'])
-        Card(
-          child: ListTile(
-            title: Text(item['title']),
-            subtitle: Text(
-              "${item['reason'] ?? item['label']}  ${item['note'] ?? ''}",
-            ),
-            trailing: Text(item['score'] == null ? '—' : "${item['score']} 分"),
-          ),
+        Section('逐题明细', count: '${items.length} 项'),
+        SurfaceGroup(
+          children: [
+            for (final item in items)
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 15,
+                  vertical: 11,
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            item['title'],
+                            style: const TextStyle(
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            "${item['reason'] ?? item['label']}  ${item['note'] ?? ''}".trim(),
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              color: cs.onSurfaceVariant,
+                              height: 1.35,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    MetaPill(
+                      item['score'] == null ? '—' : "${item['score']} 分",
+                      fg: item['score'] == null
+                          ? cs.onSurfaceVariant
+                          : cs.primary,
+                      bg: item['score'] == null
+                          ? pal.surfaceMuted
+                          : cs.primary.withValues(alpha: .10),
+                    ),
+                  ],
+                ),
+              ),
+          ],
         ),
-    ],
-  );
+      ],
+    );
+  }
+
   int reset = 0;
   void clear(Json q) => change(() {
     s.answers.remove(q['id']);
@@ -194,9 +366,60 @@ class _SurveyState extends State<Survey> {
     }
   }
 
+  Widget scoreChip({
+    required String label,
+    required bool selected,
+    required VoidCallback onTap,
+    required bool multi,
+  }) {
+    final cs = Theme.of(context).colorScheme;
+    final pal = NeuroPalette.of(context);
+    return Material(
+      color: selected ? cs.primary : pal.surfaceMuted,
+      borderRadius: BorderRadius.circular(11),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(11),
+        child: Container(
+          constraints: const BoxConstraints(minWidth: 58, minHeight: 40),
+          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(11),
+            border: Border.all(
+              color: selected ? cs.primary : pal.border,
+              width: selected ? 1.4 : 1,
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              if (multi && selected) ...[
+                Icon(Icons.check_rounded, size: 15, color: cs.onPrimary),
+                const SizedBox(width: 4),
+              ],
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                  color: selected ? cs.onPrimary : cs.onSurface,
+                  fontFeatures: tabular,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget entry(Json q, bool compact) {
+    final pal = NeuroPalette.of(context);
+    final cs = Theme.of(context).colorScheme;
     final id = q['id'], k = kindOf(q), value = s.answers[id];
     final answered = accepts(q, value);
+    final omitted = s.omissions[id] != null;
     void set(dynamic x) {
       final before = s.visible;
       change(() {
@@ -216,130 +439,350 @@ class _SurveyState extends State<Survey> {
     }
 
     final detail = explain(s.scale, q);
-    return Card(
+    final accentColor = answered
+        ? pal.success
+        : omitted
+        ? pal.info
+        : pal.warning;
+
+    return Padding(
       key: ValueKey('entry$id'),
-      color: compact && !answered
-          ? Theme.of(context).colorScheme.secondaryContainer
-          : null,
-      child: Padding(
-        padding: const EdgeInsets.all(10),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (compact)
-              ExpansionTile(
-                tilePadding: EdgeInsets.zero,
-                dense: true,
-                visualDensity: VisualDensity.compact,
-                title: Text(
-                  prompt(q),
-                  style: Theme.of(context).textTheme.titleSmall,
-                ),
-                subtitle: s.omissions[id] != null
-                    ? Text(s.omissions[id])
-                    : q['reverse'] == true
-                    ? const Text('反向题 · 选项显示原始分')
-                    : k == 'multi'
-                    ? const Text('可多选')
-                    : null,
-                children: [
-                  Text(detail),
-                  note(q),
-                  if (s.scale['missing_value_policy'] == 'allow_incomplete' &&
-                      !answered)
-                    DropdownButton<String>(
-                      hint: const Text('缺失原因'),
-                      isExpanded: true,
-                      value: s.omissions[id],
-                      items: [
-                        for (final reason in reasons)
-                          DropdownMenuItem(value: reason, child: Text(reason)),
-                      ],
-                      onChanged: (v) => change(() => s.omissions[id] = v),
-                    ),
-                  TextButton(
-                    onPressed: () => clear(q),
-                    child: const Text('清除答案'),
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Material(
+        color: pal.surface,
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(
+            color: compact && !answered && !omitted
+                ? pal.warning.withValues(alpha: .35)
+                : pal.border,
+          ),
+        ),
+        child: IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (compact)
+                Container(
+                  width: 3.5,
+                  margin: const EdgeInsets.only(left: 9, top: 12, bottom: 12),
+                  decoration: BoxDecoration(
+                    color: accentColor,
+                    borderRadius: BorderRadius.circular(4),
                   ),
-                ],
-              )
-            else ...[
-              Text(prompt(q), style: Theme.of(context).textTheme.titleLarge),
-              if (measured(q) ||
-                  q['help'] != null ||
-                  k != 'single' ||
-                  q['reverse'] == true)
-                Text(detail),
+                ),
+              Expanded(
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    compact ? 12 : 16,
+                    compact ? 8 : 16,
+                    compact ? 12 : 16,
+                    compact ? 12 : 14,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (compact)
+                        Theme(
+                          data: Theme.of(context)
+                              .copyWith(dividerColor: Colors.transparent),
+                          child: ExpansionTile(
+                            tilePadding: EdgeInsets.zero,
+                            childrenPadding: const EdgeInsets.only(bottom: 10),
+                            dense: true,
+                            visualDensity: VisualDensity.compact,
+                            title: Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    prompt(q),
+                                    style: const TextStyle(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w700,
+                                      height: 1.3,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                if (answered)
+                                  MetaPill(
+                                    '已填',
+                                    fg: pal.success,
+                                    bg: pal.successBg,
+                                    icon: Icons.check_rounded,
+                                  )
+                                else if (omitted)
+                                  MetaPill(
+                                    s.omissions[id],
+                                    fg: pal.info,
+                                    bg: pal.infoBg,
+                                  )
+                                else
+                                  MetaPill(
+                                    '未答',
+                                    fg: pal.warning,
+                                    bg: pal.warningBg,
+                                  ),
+                              ],
+                            ),
+                            subtitle: q['reverse'] == true
+                                ? Text(
+                                    '反向题 · 选项显示原始分',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: pal.warning,
+                                    ),
+                                  )
+                                : k == 'multi'
+                                ? Text(
+                                    '可多选',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: cs.onSurfaceVariant,
+                                    ),
+                                  )
+                                : null,
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(10),
+                                margin: const EdgeInsets.only(bottom: 8),
+                                decoration: BoxDecoration(
+                                  color: pal.surfaceMuted,
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: Text(
+                                  detail,
+                                  style: TextStyle(
+                                    fontSize: 12.5,
+                                    color: cs.onSurfaceVariant,
+                                    height: 1.45,
+                                  ),
+                                ),
+                              ),
+                              note(q),
+                              if (s.scale['missing_value_policy'] ==
+                                      'allow_incomplete' &&
+                                  !answered) ...[
+                                const SizedBox(height: 8),
+                                DropdownButton<String>(
+                                  hint: const Text('缺失原因'),
+                                  isExpanded: true,
+                                  value: s.omissions[id],
+                                  items: [
+                                    for (final reason in reasons)
+                                      DropdownMenuItem(
+                                        value: reason,
+                                        child: Text(reason),
+                                      ),
+                                  ],
+                                  onChanged: (v) =>
+                                      change(() => s.omissions[id] = v),
+                                ),
+                              ],
+                              Align(
+                                alignment: Alignment.centerRight,
+                                child: TextButton.icon(
+                                  onPressed: () => clear(q),
+                                  icon: const Icon(
+                                    Icons.restart_alt_rounded,
+                                    size: 16,
+                                  ),
+                                  label: const Text('清除答案'),
+                                ),
+                              ),
+                            ],
+                          ),
+                        )
+                      else ...[
+                        Text(
+                          prompt(q),
+                          style: const TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.w800,
+                            height: 1.32,
+                            letterSpacing: -0.2,
+                          ),
+                        ),
+                        if (measured(q) ||
+                            q['help'] != null ||
+                            k != 'single' ||
+                            q['reverse'] == true) ...[
+                          const SizedBox(height: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 9,
+                            ),
+                            decoration: BoxDecoration(
+                              color: pal.surfaceMuted,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Text(
+                              detail,
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: cs.onSurfaceVariant,
+                                height: 1.45,
+                              ),
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: 14),
+                      ],
+                      if (compact && measured(q)) ...[
+                        Text(
+                          "单位 · ${q['unit']}",
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            color: cs.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                      ],
+                      if (k == 'multi' || k == 'single')
+                        compact || k == 'multi'
+                            ? Padding(
+                                padding: const EdgeInsets.only(top: 4),
+                                child: Wrap(
+                                  spacing: 8,
+                                  runSpacing: 8,
+                                  children: [
+                                    for (final o in choices(s.scale, q))
+                                      scoreChip(
+                                        label: o['label'] ==
+                                                o['score'].toString()
+                                            ? "${o['score']} 分"
+                                            : "${o['label']} · ${o['score']}",
+                                        selected: k == 'multi'
+                                            ? value?.contains(o['id']) == true
+                                            : value == o['id'],
+                                        multi: k == 'multi',
+                                        onTap: () {
+                                          if (k == 'single') {
+                                            set(o['id']);
+                                            return;
+                                          }
+                                          final list = List.of(value ?? []);
+                                          if (list.contains(o['id'])) {
+                                            list.remove(o['id']);
+                                          } else {
+                                            list.add(o['id']);
+                                          }
+                                          set(list.isEmpty ? null : list);
+                                        },
+                                      ),
+                                  ],
+                                ),
+                              )
+                            : Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  for (final o in choices(s.scale, q))
+                                    Padding(
+                                      padding: const EdgeInsets.only(bottom: 8),
+                                      child: Material(
+                                        color: value == o['id']
+                                            ? cs.primary.withValues(alpha: .10)
+                                            : pal.surfaceMuted,
+                                        borderRadius: BorderRadius.circular(14),
+                                        child: InkWell(
+                                          borderRadius:
+                                              BorderRadius.circular(14),
+                                          onTap: () => set(o['id']),
+                                          child: Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 14,
+                                              vertical: 13,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              borderRadius:
+                                                  BorderRadius.circular(14),
+                                              border: Border.all(
+                                                color: value == o['id']
+                                                    ? cs.primary
+                                                    : pal.border,
+                                                width: value == o['id'] ? 1.5 : 1,
+                                              ),
+                                            ),
+                                            child: Row(
+                                              children: [
+                                                Icon(
+                                                  value == o['id']
+                                                      ? Icons
+                                                          .radio_button_checked
+                                                      : Icons.radio_button_off,
+                                                  color: value == o['id']
+                                                      ? cs.primary
+                                                      : cs.onSurfaceVariant,
+                                                  size: 21,
+                                                ),
+                                                const SizedBox(width: 12),
+                                                Expanded(
+                                                  child: Text(
+                                                    o['label'],
+                                                    style: TextStyle(
+                                                      fontSize: 15,
+                                                      fontWeight:
+                                                          value == o['id']
+                                                          ? FontWeight.w700
+                                                          : FontWeight.w500,
+                                                    ),
+                                                  ),
+                                                ),
+                                                const SizedBox(width: 8),
+                                                MetaPill(
+                                                  "${o['score']} ${q['reverse'] == true ? '原始分' : '分'}",
+                                                  fg: value == o['id']
+                                                      ? cs.primary
+                                                      : cs.onSurfaceVariant,
+                                                  bg: value == o['id']
+                                                      ? cs.primary.withValues(
+                                                          alpha: .12,
+                                                        )
+                                                      : pal.surface,
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              )
+                      else
+                        Reading(
+                          key: ValueKey('$id-$reset'),
+                          q: q,
+                          initial: value,
+                          onInput: set,
+                        ),
+                      if (!compact &&
+                          s.scale['missing_value_policy'] ==
+                              'allow_incomplete' &&
+                          !answered) ...[
+                        const SizedBox(height: 10),
+                        DropdownButton<String>(
+                          hint: const Text('如无法回答，请选缺失原因'),
+                          isExpanded: true,
+                          value: s.omissions[id],
+                          items: [
+                            for (final reason in reasons)
+                              DropdownMenuItem(
+                                value: reason,
+                                child: Text(reason),
+                              ),
+                          ],
+                          onChanged: (v) => change(() => s.omissions[id] = v),
+                        ),
+                      ],
+                      if (!compact) ...[const SizedBox(height: 10), note(q)],
+                    ],
+                  ),
+                ),
+              ),
             ],
-            if (compact && measured(q)) Text("单位 · ${q['unit']}"),
-            if (k == 'multi' || k == 'single')
-              Wrap(
-                spacing: 6,
-                children: [
-                  for (final o in choices(s.scale, q))
-                    if (compact || k == 'multi')
-                      FilterChip(
-                        label: Text(
-                          o['label'] == o['score'].toString()
-                              ? "${o['score']} 分"
-                              : "${o['label']} · ${o['score']}",
-                        ),
-                        selected: k == 'multi'
-                            ? value?.contains(o['id']) == true
-                            : value == o['id'],
-                        onSelected: (on) {
-                          if (k == 'single') {
-                            set(o['id']);
-                            return;
-                          }
-                          final list = List.of(value ?? []);
-                          if (on) {
-                            list.add(o['id']);
-                          } else {
-                            list.remove(o['id']);
-                          }
-                          set(list.isEmpty ? null : list);
-                        },
-                      )
-                    else
-                      ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        selected: value == o['id'],
-                        leading: Icon(
-                          value == o['id']
-                              ? Icons.radio_button_checked
-                              : Icons.radio_button_off,
-                        ),
-                        title: Text(o['label']),
-                        trailing: Text(
-                          "${o['score']} ${q['reverse'] == true ? '原始分' : '分'}",
-                        ),
-                        onTap: () => set(o['id']),
-                      ),
-                ],
-              )
-            else
-              Reading(
-                key: ValueKey('$id-$reset'),
-                q: q,
-                initial: value,
-                onInput: set,
-              ),
-            if (!compact &&
-                s.scale['missing_value_policy'] == 'allow_incomplete' &&
-                !answered)
-              DropdownButton<String>(
-                hint: const Text('如无法回答，请选缺失原因'),
-                isExpanded: true,
-                value: s.omissions[id],
-                items: [
-                  for (final reason in reasons)
-                    DropdownMenuItem(value: reason, child: Text(reason)),
-                ],
-                onChanged: (v) => change(() => s.omissions[id] = v),
-              ),
-            if (!compact) note(q),
-          ],
+          ),
         ),
       ),
     );
@@ -348,9 +791,10 @@ class _SurveyState extends State<Survey> {
   Widget note(Json q) => TextFormField(
     key: ValueKey(q['id']),
     initialValue: s.notes[q['id']],
-    decoration: const InputDecoration(labelText: '本题备注'),
+    decoration: const InputDecoration(labelText: '本题备注', isDense: true),
     onChanged: (v) => change(() => s.notes[q['id']] = v),
   );
+
   Widget editor() {
     final items = s.visible;
     final int i = s.data['index'];
@@ -362,12 +806,6 @@ class _SurveyState extends State<Survey> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          LinearProgressIndicator(
-            minHeight: 6,
-            borderRadius: BorderRadius.circular(8),
-            value: (items.length - s.missing.length) / items.length,
-          ),
-          const SizedBox(height: 12),
           if (compact) ...[
             for (final item in items)
               KeyedSubtree(
@@ -375,34 +813,45 @@ class _SurveyState extends State<Survey> {
                 child: entry(item, true),
               ),
           ] else ...[
-            Wrap(
-              spacing: 8,
-              children: [
-                for (final (n, item) in items.indexed)
-                  ChoiceChip(
-                    label: Text(
-                      "${n + 1}${s.answers[item['id']] == null ? '' : ' 已答'}",
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Row(
+                children: [
+                  for (final (n, item) in items.indexed) ...[
+                    if (n > 0) const SizedBox(width: 6),
+                    ChoiceChip(
+                      showCheckmark: false,
+                      label: Text(
+                        "${n + 1}${s.answers[item['id']] == null ? '' : ' 已答'}",
+                        style: const TextStyle(fontFeatures: tabular),
+                      ),
+                      selected: i == n,
+                      onSelected: (_) => go(n),
                     ),
-                    selected: i == n,
-                    onSelected: (_) => go(n),
-                  ),
-              ],
+                  ],
+                ],
+              ),
             ),
             entry(q, false),
-            Wrap(
-              alignment: WrapAlignment.spaceBetween,
+            const SizedBox(height: 4),
+            Row(
               children: [
-                TextButton(
+                OutlinedButton.icon(
                   onPressed: i == 0 ? null : () => go(i - 1),
-                  child: const Text('上一题'),
+                  icon: const Icon(Icons.chevron_left_rounded, size: 18),
+                  label: const Text('上一题'),
                 ),
+                const Spacer(),
                 TextButton(
                   onPressed: () => clear(q),
                   child: const Text('清除答案'),
                 ),
-                TextButton(
+                const Spacer(),
+                FilledButton.tonalIcon(
                   onPressed: i == items.length - 1 ? null : () => go(i + 1),
-                  child: const Text('下一题'),
+                  icon: const Icon(Icons.chevron_right_rounded, size: 18),
+                  label: const Text('下一题'),
                 ),
               ],
             ),
@@ -418,9 +867,13 @@ class _SurveyState extends State<Survey> {
     if (r == null) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
+    final pal = NeuroPalette.of(context);
+    final cs = Theme.of(context).colorScheme;
     final result = s.data['result'];
     final full = s.data['compact'] == true;
     final missing = result == null ? s.missing.length : 0;
+    final totalCount = s.visible.length;
+    final doneCount = totalCount - s.missing.length;
     final current = result == null ? s.calculate() : null;
     final total = current?['total'];
     final subtotal = current == null
@@ -429,58 +882,110 @@ class _SurveyState extends State<Survey> {
             0,
             (a, b) => a + ((b['score'] ?? 0) as int),
           );
+    final saveOk = status == '已保存';
+    final saveFail = status.contains('失败');
+
     return Scaffold(
       bottomNavigationBar: result != null
           ? null
-          : SafeArea(
-              top: false,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 4,
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Wrap(
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          if (full && missing > 0)
-                            TextButton.icon(
-                              onPressed: busy ? null : locateMissing,
-                              icon: const Icon(Icons.my_location, size: 17),
-                              label: Text('定位未答 ($missing)'),
-                            )
-                          else if (missing == 0)
-                            Text(total == null ? '仅报告维度分' : '总分 $total')
-                          else
-                            Text(
-                              '已答 ${s.visible.length - missing}/${s.visible.length}',
-                            ),
-                          if (widget.temporary == null)
-                            if (status.contains('失败'))
-                              TextButton(
-                                onPressed: busy ? null : () => change(() {}),
-                                child: Text(status),
+          : Container(
+              decoration: BoxDecoration(
+                color: pal.surface,
+                border: Border(top: BorderSide(color: pal.border)),
+              ),
+              child: SafeArea(
+                top: false,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 10,
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Wrap(
+                          spacing: 6,
+                          runSpacing: 4,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            if (full && missing > 0)
+                              FilledButton.tonalIcon(
+                                style: FilledButton.styleFrom(
+                                  minimumSize: const Size(0, 38),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 11,
+                                  ),
+                                  backgroundColor: pal.warningBg,
+                                  foregroundColor: pal.warning,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                ),
+                                onPressed: busy ? null : locateMissing,
+                                icon: const Icon(Icons.my_location, size: 16),
+                                label: Text(
+                                  '定位未答 ($missing)',
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w700,
+                                    fontFeatures: tabular,
+                                  ),
+                                ),
+                              )
+                            else if (missing == 0)
+                              MetaPill(
+                                total == null ? '仅报告维度分' : '总分 $total',
+                                fg: pal.success,
+                                bg: pal.successBg,
+                                icon: Icons.check_circle_outline_rounded,
                               )
                             else
-                              Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 6,
+                              MetaPill('已答 $doneCount/$totalCount'),
+                            if (widget.temporary == null)
+                              if (saveFail)
+                                TextButton(
+                                  onPressed: busy ? null : () => change(() {}),
+                                  child: Text(
+                                    status,
+                                    style: TextStyle(
+                                      color: pal.danger,
+                                      fontSize: 12.5,
+                                    ),
+                                  ),
+                                )
+                              else
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Container(
+                                      width: 6,
+                                      height: 6,
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        color:
+                                            saveOk ? pal.success : pal.warning,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Text(
+                                      status,
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: cs.onSurfaceVariant,
+                                      ),
+                                    ),
+                                  ],
                                 ),
-                                child: Text(
-                                  status,
-                                  style: Theme.of(context).textTheme.bodySmall,
-                                ),
-                              ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
-                    FilledButton(
-                      onPressed: !busy && s.canSubmit ? finish : null,
-                      child: Text(widget.temporary == null ? '提交评估' : '查看结果'),
-                    ),
-                  ],
+                      const SizedBox(width: 10),
+                      FilledButton(
+                        onPressed: !busy && s.canSubmit ? finish : null,
+                        child: Text(widget.temporary == null ? '提交评估' : '查看结果'),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -488,10 +993,14 @@ class _SurveyState extends State<Survey> {
         title: Text(widget.temporary != null ? "临时评分" : "PID ${r['pid']}"),
         actions: [
           if (result == null)
-            TextButton(
+            TextButton.icon(
               onPressed: () =>
                   change(() => s.data['compact'] = s.data['compact'] != true),
-              child: Text(s.data['compact'] == true ? '切换到逐题' : '切换到整表'),
+              icon: Icon(
+                full ? Icons.view_carousel_outlined : Icons.view_agenda_outlined,
+                size: 18,
+              ),
+              label: Text(full ? '切换到逐题' : '切换到整表'),
             ),
           if (widget.temporary == null && !widget.batch)
             IconButton(
@@ -503,42 +1012,105 @@ class _SurveyState extends State<Survey> {
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 660),
+            constraints: const BoxConstraints(maxWidth: 680),
             child: Column(
               children: [
                 const DemoNotice(),
-                if (isStarter(s.scale))
-                  Text(
-                    scoreSheet(s.scale)
-                        ? '请按院内原表录入各项分数，不可评项请留缺失'
-                        : '2019 中国共识表 1 · 仅计算分数',
-                    textAlign: TextAlign.center,
-                  ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    vertical: 6,
-                    horizontal: 18,
-                  ),
-                  child: Text(
-                    "${widget.phase ?? r['assessed_at'].toString().substring(0, 10)} · ${titleOf(s.scale)} v${r['version']} · ${s.visible.length - s.missing.length}/${s.visible.length}",
-                  ),
-                ),
-                if (full &&
-                    missing > 0 &&
-                    current != null &&
-                    s.scale['scoring_rules'] == 'sum' &&
-                    s.visible.length > missing)
-                  Text(
-                    '已填小计 $subtotal 分',
-                    style: Theme.of(context).textTheme.bodySmall,
+                if (result == null)
+                  Container(
+                    margin: const EdgeInsets.fromLTRB(14, 6, 14, 6),
+                    padding: const EdgeInsets.fromLTRB(14, 10, 14, 11),
+                    decoration: BoxDecoration(
+                      color: pal.surface,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: pal.border),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                "${widget.phase ?? r['assessed_at'].toString().substring(0, 10)} · ${titleOf(s.scale)} v${r['version']}",
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w700,
+                                  fontFeatures: tabular,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            MetaPill(
+                              '$doneCount/$totalCount',
+                              fg: missing == 0 ? pal.success : cs.primary,
+                              bg: missing == 0
+                                  ? pal.successBg
+                                  : cs.primary.withValues(alpha: .10),
+                            ),
+                          ],
+                        ),
+                        if (isStarter(s.scale)) ...[
+                          const SizedBox(height: 3),
+                          Text(
+                            scoreSheet(s.scale)
+                                ? '请按院内原表录入各项分数，不可评项请留缺失'
+                                : '2019 中国共识表 1 · 仅计算分数',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              color: cs.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: 8),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(999),
+                          child: LinearProgressIndicator(
+                            minHeight: 6,
+                            backgroundColor: pal.surfaceMuted,
+                            value: totalCount == 0
+                                ? 0
+                                : doneCount / totalCount,
+                          ),
+                        ),
+                        if (full &&
+                            missing > 0 &&
+                            current != null &&
+                            s.scale['scoring_rules'] == 'sum' &&
+                            doneCount > 0) ...[
+                          const SizedBox(height: 7),
+                          Row(
+                            children: [
+                              Text(
+                                '已填小计 $subtotal 分',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: cs.primary,
+                                  fontFeatures: tabular,
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                '· 未答 $missing 项',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: pal.warning,
+                                  fontFeatures: tabular,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ],
+                    ),
                   ),
                 Expanded(
                   child: ListView(
                     key: ValueKey((result == null, full)),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 6,
-                    ),
+                    padding: const EdgeInsets.fromLTRB(14, 6, 14, 24),
                     children: [result == null ? editor() : report(result)],
                   ),
                 ),
@@ -582,6 +1154,7 @@ class _ReadingState extends State<Reading> {
   @override
   Widget build(BuildContext context) {
     final q = widget.q, k = kindOf(q);
+    final pal = NeuroPalette.of(context);
     void update(String x) {
       final v = measured(q) ? num.tryParse(x) : x;
       widget.onInput(accepts(q, v) ? v : null);
@@ -589,10 +1162,16 @@ class _ReadingState extends State<Reading> {
     }
 
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         TextField(
           controller: ctrl,
           readOnly: watch.isRunning,
+          style: TextStyle(
+            fontSize: k == 'timer' ? 18 : 15,
+            fontWeight: k == 'timer' ? FontWeight.w700 : FontWeight.w500,
+            fontFeatures: tabular,
+          ),
           keyboardType: measured(q)
               ? const TextInputType.numberWithOptions(
                   decimal: true,
@@ -617,9 +1196,19 @@ class _ReadingState extends State<Reading> {
           ),
           onChanged: update,
         ),
-        if (k == 'timer')
-          TextButton.icon(
-            icon: const Icon(Icons.timer),
+        if (k == 'timer') ...[
+          const SizedBox(height: 8),
+          FilledButton.tonalIcon(
+            style: watch.isRunning
+                ? FilledButton.styleFrom(
+                    backgroundColor: pal.dangerBg,
+                    foregroundColor: pal.danger,
+                  )
+                : null,
+            icon: Icon(
+              watch.isRunning ? Icons.stop_rounded : Icons.timer_outlined,
+              size: 19,
+            ),
             label: Text(watch.isRunning ? '停止并记录' : '开始计时'),
             onPressed: () {
               if (watch.isRunning) {
@@ -642,6 +1231,7 @@ class _ReadingState extends State<Reading> {
               }
             },
           ),
+        ],
       ],
     );
   }
