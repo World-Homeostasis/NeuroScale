@@ -426,12 +426,57 @@ class _CenterState extends State<CenterPage> {
                   ),
                   ListView(
                     children: [
-                      SwitchListTile(
-                        title: const Text('每 24 小时自动检查目录'),
-                        value: r.prefs['net.auto'] != '0',
-                        onChanged: (v) =>
-                            run(() => r.put('net.auto', v ? '1' : '0')),
+                      ListTile(
+                        title: const Text('自动同步目录'),
+                        trailing: DropdownButton<int>(
+                          value: r.syncDays,
+                          items: const [
+                            DropdownMenuItem(value: 1, child: Text('每 1 天')),
+                            DropdownMenuItem(value: 7, child: Text('每 1 周')),
+                            DropdownMenuItem(value: 0, child: Text('不同步')),
+                          ],
+                          onChanged: busy
+                              ? null
+                              : (v) =>
+                                    run(() => r.put('net.auto', v.toString())),
+                        ),
                       ),
+                      const Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 16),
+                        child: Text('到期后下次打开应用时同步。只获取目录，不自动安装量表。'),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: FilledButton.icon(
+                          icon: const Icon(Icons.sync),
+                          label: const Text('马上同步'),
+                          onPressed: busy
+                              ? null
+                              : () => run(() async {
+                                  await r.refreshAll();
+                                  final enabled = r.sources.where(
+                                    (s) => s['enabled'] == true,
+                                  );
+                                  final ok = enabled
+                                      .where((s) => s['status'] == '连接正常')
+                                      .length;
+                                  message = enabled.isEmpty
+                                      ? '请先启用订阅源'
+                                      : '已同步 $ok / ${enabled.length} 个订阅源';
+                                }),
+                        ),
+                      ),
+                      if (!r.sources.any((s) => s['url'] == official))
+                        TextButton(
+                          onPressed: () => run(() async {
+                            r.sources.insert(0, {
+                              'url': official,
+                              'enabled': true,
+                            });
+                            await r.save();
+                          }),
+                          child: const Text('恢复官方订阅源'),
+                        ),
                       TextButton(
                         onPressed: () => run(addSource),
                         child: const Text('＋ 添加订阅源'),

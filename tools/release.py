@@ -26,14 +26,15 @@ def package(version):
     if f"versionCode='{code}' versionName='{name}'" not in info or "name='org.neuroscale.neuroscale'" not in info:raise ValueError('APK 版本或包名错误')
     out=root.parent/f'NeuroScale-{name}-arm64-test.apk'
     shutil.copyfile(apk,out);digest=hashlib.sha256(out.read_bytes()).hexdigest()
-    side=out.with_suffix('.apk.sha256');side.write_text(digest+'  '+out.name+'\n',encoding='ascii')
-    return out,side
+    return out,digest
 def publish(version,notes,files):
+    apk,digest=files
+    if hashlib.sha256(apk.read_bytes()).hexdigest()!=digest:raise ValueError('APK 已改变')
     guard()
     tag='v'+version
     run('git','tag',tag)
     run('git','push','--atomic','origin','main','refs/tags/'+tag)
-    run('gh','release','create',tag,*files,'--repo',repo,'--verify-tag','--prerelease','--title','NeuroScale '+version+' · ARM64 内测','--notes',notes+'\nAndroid 10+ ARM64 · 调试签名 · 仅限虚构数据验证，不用于临床。')
+    run('gh','release','create',tag,apk,'--repo',repo,'--verify-tag','--prerelease','--title','NeuroScale '+version+' · ARM64 内测','--notes',notes+'\nAndroid 10+ ARM64 · 调试签名 · 仅限虚构数据验证，不用于临床。\n\n**APK SHA-256**\n\n    '+digest)
 def main():
     w=Tk();w.withdraw();guard()
     pub=Path('pubspec.yaml');reg=Path('lib/registry.dart');log=Path('CHANGELOG.md')

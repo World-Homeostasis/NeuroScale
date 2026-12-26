@@ -37,6 +37,36 @@ void main() {
     b = list[1];
   });
   tearDown(() async => db.close());
+  test('daily weekly disabled and immediate sync', () async {
+    expect(s['url'], official);
+    expect(r.syncDays, 1);
+    Future<void> elapsed(int hours) async {
+      await r.put(
+        'net.last',
+        DateTime.now().subtract(Duration(hours: hours)).toIso8601String(),
+      );
+      await r.refreshAll(automatic: true);
+    }
+
+    await elapsed(23);
+    expect(calls, 1);
+    await elapsed(24);
+    expect(calls, 2);
+    await r.put('net.auto', '7');
+    await r.load();
+    expect(r.syncDays, 7);
+    await elapsed(167);
+    expect(calls, 2);
+    await elapsed(168);
+    expect(calls, 3);
+    await r.put('net.auto', '0');
+    await r.load();
+    await elapsed(720);
+    expect(calls, 3);
+    await r.refreshAll();
+    expect(calls, 4);
+    expect(r.syncDays, 0);
+  });
   test('discover and throttle, preserve cache offline', () async {
     expect(r.prefs['net.news'], '1');
     await r.refreshAll(automatic: true);

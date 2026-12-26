@@ -9,7 +9,7 @@ import 'store.dart';
 
 const official =
     'https://world-homeostasis.github.io/NeuroScale-Library/index.json';
-const appVersion = '0.6.0';
+const appVersion = '0.6.1';
 const maxIndex = 4194304;
 Uri safeUrl(String raw) {
   final u = Uri.parse(raw);
@@ -180,11 +180,18 @@ class Registry {
     await save();
   }
 
+  int get syncDays => switch (prefs['net.auto']) {
+    '0' => 0,
+    '7' => 7,
+    _ => 1,
+  };
   Future<void> refreshAll({bool automatic = false}) async {
     final last = DateTime.tryParse(prefs['net.last'] ?? '');
     if (automatic &&
-        (prefs['net.auto'] == '0' ||
-            last != null && DateTime.now().difference(last).inHours < 24)) {
+        (syncDays == 0 ||
+            last != null &&
+                !last.isAfter(DateTime.now()) &&
+                DateTime.now().difference(last) < Duration(days: syncDays))) {
       return;
     }
     await put('net.last', now());
