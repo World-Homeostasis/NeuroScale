@@ -49,7 +49,13 @@ extension _Rounds on _HomeState {
       final previous = resume;
       final result = await navigator.push<Json>(
         MaterialPageRoute(
-          builder: (_) => Survey(db, '', temporary: d, resume: previous),
+          builder: (_) => Survey(
+            db,
+            '',
+            temporary: d,
+            resume: previous,
+            whole: prefs['view.single'] != '1',
+          ),
         ),
       );
       if (result == null || !mounted || result['action'] == '不保存并退出') return;

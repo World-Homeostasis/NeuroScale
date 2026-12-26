@@ -180,10 +180,10 @@ void main() {
     }
 
     await tap('3 件 · 3');
-    await tap('逐题模式');
+    await tap('切换到逐题');
     await tap('下一题');
     await tap('1 件');
-    await tap('紧凑模式');
+    await tap('切换到整表');
     await tap('已完成 · 2');
     await tap('查看结果');
     expect(find.text('评估报告 · 总分 2.67'), findsOneWidget);

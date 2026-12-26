@@ -1,0 +1,105 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:drift/native.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:neuroscale/main.dart' as app;
+import 'package:neuroscale/store.dart';
+
+void main() {
+  testWidgets('小屏直接临时评分、整表跳题、筛选和高级设置', (t) async {
+    final db = app.db = Store(NativeDatabase.memory());
+    final key = GlobalKey();
+    const preview = bool.fromEnvironment('PREVIEW');
+    await t.runAsync(() async {
+      await db.publish(
+        jsonDecode(File('assets/demo.scale.json').readAsStringSync()),
+      );
+      await db.patient('001', '虚拟甲');
+      await db.patient('002', '虚拟甲');
+      if (preview) {
+        final sdk =
+            Platform.environment['FLUTTER_ROOT'] ??
+            'C:/Other/flutter_windows_3.50.3-stable/flutter';
+        final icons = ByteData.sublistView(
+          File(
+            '$sdk/bin/cache/artifacts/material_fonts/materialicons-regular.otf',
+          ).readAsBytesSync(),
+        );
+        await (FontLoader(
+          'MaterialIcons',
+        )..addFont(Future.value(icons))).load();
+        final bytes = ByteData.sublistView(
+          File('C:/Windows/Fonts/msyh.ttc').readAsBytesSync(),
+        );
+        for (final family in [
+          'Roboto',
+          'Microsoft YaHei',
+          'sans-serif',
+          'Ahem',
+        ]) {
+          await (FontLoader(family)..addFont(Future.value(bytes))).load();
+        }
+      }
+    });
+    t.view.devicePixelRatio = 1;
+    t.view.physicalSize = const Size(360, 740);
+    addTearDown(t.view.reset);
+    Future<void> snap(String name) async {
+      if (!preview) return;
+      await t.runAsync(() async {
+        final image =
+            await (key.currentContext!.findRenderObject()
+                    as RenderRepaintBoundary)
+                .toImage();
+        final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+        File('../../work/$name.png')
+            .writeAsBytesSync(bytes!.buffer.asUint8List());
+        image.dispose();
+      });
+    }
+
+    await t.pumpWidget(
+      ProviderScope(
+        child: RepaintBoundary(key: key, child: const app.App()),
+      ),
+    );
+    await t.pumpAndSettle();
+    Future<void> hit(Finder f) async {
+      await t.ensureVisible(f.first);
+      await t.pumpAndSettle();
+      await t.tap(f.first);
+      await t.pumpAndSettle();
+    }
+
+    Future<void> tap(String s) => hit(find.text(s));
+    expect(find.text('量表中心'), findsOneWidget);
+    await snap('home062');
+    await tap('临时评分');
+    await snap('quick062');
+    await tap('完成两块 · 2');
+    expect(find.text('定位未答 (2)'), findsOneWidget);
+    await snap('whole062');
+    await tap('定位未答 (2)');
+    await t.binding.handlePopRoute();
+    await t.pumpAndSettle();
+    await hit(find.byTooltip('更多筛选'));
+    await tap('已停用');
+    expect(find.text('暂无符合条件的量表'), findsOneWidget);
+    await tap('全部');
+    await hit(find.byIcon(Icons.settings_outlined));
+    expect(find.text('新评估默认逐题显示'), findsNothing);
+    await tap('高级设置');
+    await tap('新评估默认逐题显示');
+    await t.binding.handlePopRoute();
+    await t.pumpAndSettle();
+    await tap('临时评分');
+    expect(find.text('下一题'), findsOneWidget);
+    await t.runAsync(db.close);
+  });
+}

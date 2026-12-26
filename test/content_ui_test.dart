@@ -41,6 +41,7 @@ void main() {
     }
 
     await tap('量表');
+    await tap('量表工具');
     await tap('导入量表');
     await tap('确认发布');
     Future<void> menu() async {
@@ -59,11 +60,14 @@ void main() {
     await t.pumpAndSettle();
     await tap('001  Demo');
     await tap('新建初诊');
-    await tap('3 件');
-    await tap('下一题');
-    await tap('1 件');
-    await tap('下一题');
-    await tap('已完成');
+    expect(find.text('下一题'), findsNothing);
+    expect(find.text('已完成 · 2'), findsOneWidget);
+    await tap('3 件 · 3');
+    await tap('定位未答 (2)');
+    await t.ensureVisible(find.text('1 件 · 1').last);
+    await t.tap(find.text('1 件 · 1').last);
+    await t.pumpAndSettle();
+    await tap('已完成 · 2');
     await tap('提交评估');
     expect(find.text('评估报告 · 总分 2.67'), findsOneWidget);
     await tap('返回列表');
@@ -77,6 +81,7 @@ void main() {
     await tap('预览发布');
     await tap('确认发布');
     expect((await db.catalog()).length, 3);
+    await tap('量表工具');
     await tap('创建量表');
     await t.enterText(find.byType(TextFormField).first, '新练习');
     await t.dragUntilVisible(

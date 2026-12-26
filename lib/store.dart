@@ -238,7 +238,12 @@ class Store extends GeneratedDatabase {
         stamp,
         manual == null ? null : stamp,
         manual == null
-            ? (Session.start(scale)..data['node'] = node).encode()
+            ? (Session.start(
+                scale,
+                whole: (await rows(
+                  "SELECT 1 FROM prefs WHERE k='view.single' AND v='1'",
+                )).isEmpty,
+              )..data['node'] = node).encode()
             : manualBody(scale, {...manual, 'node': node}),
         assessed ?? stamp,
         stamp,

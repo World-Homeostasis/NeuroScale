@@ -82,12 +82,15 @@ void main() {
     await tap('001  虚拟甲');
     await tap('评估 · 图块整理练习');
     await tap('新建初诊');
+    expect(find.text('下一题'), findsNothing);
+    await tap('切换到逐题');
     await tap('未完成任何一块');
     await t.enterText(find.byType(TextFormField), '核对');
     await t.pumpAndSettle();
     await tap('下一题');
     await snap('survey');
     await hit(find.byIcon(Icons.settings_outlined));
+    await tap('外观');
     for (final c in ['绿色', '紫色', '黄色', '蓝色', '深色', '浅色']) {
       await tap(c);
     }
@@ -108,6 +111,7 @@ void main() {
     await tap('开始评估');
     await tap('001  虚拟甲');
     await tap('新建随访');
+    await tap('切换到逐题');
     await tap('完成两块');
     await tap('下一题');
     await tap('完成两块');

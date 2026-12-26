@@ -12,7 +12,7 @@ class Survey extends StatefulWidget {
   final Store db;
   final String id;
   final Json? temporary, resume;
-  final bool batch;
+  final bool batch, whole;
   final String? phase;
   const Survey(
     this.db,
@@ -22,6 +22,7 @@ class Survey extends StatefulWidget {
     this.resume,
     this.phase,
     this.batch = false,
+    this.whole = true,
   });
   @override
   State<Survey> createState() => _SurveyState();
@@ -42,8 +43,9 @@ class _SurveyState extends State<Survey> {
         'assessed_at': widget.resume?['time'] ?? now(),
         'version': widget.temporary!['version'],
       };
-      s = widget.resume?['session'] ?? Session.start(widget.temporary!);
-      s.data['compact'] = true;
+      s =
+          widget.resume?['session'] ??
+          Session.start(widget.temporary!, whole: widget.whole);
     } else {
       load();
     }
@@ -173,6 +175,25 @@ class _SurveyState extends State<Survey> {
     s.omissions.remove(q['id']);
     reset++;
   });
+  final anchors = <String, GlobalKey>{};
+  void locateMissing() {
+    final next =
+        s.missing
+            .where((q) => !reasons.contains(s.omissions[q['id']]))
+            .firstOrNull ??
+        s.missing.firstOrNull;
+    final target = anchors[next?['id']]?.currentContext;
+    if (target != null) {
+      FocusScope.of(context).unfocus();
+      Scrollable.ensureVisible(
+        target,
+        alignment: 0.04,
+        duration: const Duration(milliseconds: 260),
+        curve: Curves.easeOut,
+      );
+    }
+  }
+
   Widget entry(Json q, bool compact) {
     final id = q['id'], k = kindOf(q), value = s.answers[id];
     final answered = accepts(q, value);
@@ -208,14 +229,20 @@ class _SurveyState extends State<Survey> {
             if (compact)
               ExpansionTile(
                 tilePadding: EdgeInsets.zero,
+                dense: true,
+                visualDensity: VisualDensity.compact,
                 title: Text(
                   prompt(q),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.titleSmall,
                 ),
-                subtitle: answered ? null : Text(s.omissions[id] ?? '未答'),
+                subtitle: s.omissions[id] != null
+                    ? Text(s.omissions[id])
+                    : q['reverse'] == true
+                    ? const Text('反向题 · 选项显示原始分')
+                    : k == 'multi'
+                    ? const Text('可多选')
+                    : null,
                 children: [
-                  Text(prompt(q)),
                   Text(detail),
                   note(q),
                   if (s.scale['missing_value_policy'] == 'allow_incomplete' &&
@@ -244,6 +271,7 @@ class _SurveyState extends State<Survey> {
                   q['reverse'] == true)
                 Text(detail),
             ],
+            if (compact && measured(q)) Text("单位 · ${q['unit']}"),
             if (k == 'multi' || k == 'single')
               Wrap(
                 spacing: 6,
@@ -326,7 +354,7 @@ class _SurveyState extends State<Survey> {
   Widget editor() {
     final items = s.visible;
     final int i = s.data['index'];
-    final q = items[i], result = s.calculate();
+    final q = items[i];
     final compact = s.data['compact'] == true;
     void go(int n) => change(() => s.data['index'] = n);
     return AbsorbPointer(
@@ -341,7 +369,11 @@ class _SurveyState extends State<Survey> {
           ),
           const SizedBox(height: 12),
           if (compact) ...[
-            for (final item in items) entry(item, true),
+            for (final item in items)
+              KeyedSubtree(
+                key: anchors.putIfAbsent(item['id'], () => GlobalKey()),
+                child: entry(item, true),
+              ),
           ] else ...[
             Wrap(
               spacing: 8,
@@ -375,26 +407,6 @@ class _SurveyState extends State<Survey> {
               ],
             ),
           ],
-          const SizedBox(height: 8),
-          Text(
-            s.missing.isEmpty
-                ? result['total'] == null
-                      ? '本量表仅报告维度分'
-                      : "当前总分 ${result['total']}"
-                : "总分暂不可用 · 未答 ${s.missing.map((m) => '${prompt(m)}（${s.data["omissions"]?[m["id"]] ?? "未答"}）').join('、')}",
-            style: TextStyle(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
-          ),
-          if (widget.temporary == null)
-            TextButton(
-              onPressed: () => change(() {}),
-              child: Text('草稿 · $status'),
-            ),
-          FilledButton(
-            onPressed: s.canSubmit ? finish : null,
-            child: Text(widget.temporary == null ? '提交评估' : '查看结果'),
-          ),
         ],
       ),
     );
@@ -407,7 +419,71 @@ class _SurveyState extends State<Survey> {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
     final result = s.data['result'];
+    final full = s.data['compact'] == true;
+    final missing = result == null ? s.missing.length : 0;
+    final current = result == null ? s.calculate() : null;
+    final total = current?['total'];
+    final subtotal = current == null
+        ? 0
+        : (current['items'] as List).fold<int>(
+            0,
+            (a, b) => a + ((b['score'] ?? 0) as int),
+          );
     return Scaffold(
+      bottomNavigationBar: result != null
+          ? null
+          : SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 4,
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Wrap(
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          if (full && missing > 0)
+                            TextButton.icon(
+                              onPressed: busy ? null : locateMissing,
+                              icon: const Icon(Icons.my_location, size: 17),
+                              label: Text('定位未答 ($missing)'),
+                            )
+                          else if (missing == 0)
+                            Text(total == null ? '仅报告维度分' : '总分 $total')
+                          else
+                            Text(
+                              '已答 ${s.visible.length - missing}/${s.visible.length}',
+                            ),
+                          if (widget.temporary == null)
+                            if (status.contains('失败'))
+                              TextButton(
+                                onPressed: busy ? null : () => change(() {}),
+                                child: Text(status),
+                              )
+                            else
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                ),
+                                child: Text(
+                                  status,
+                                  style: Theme.of(context).textTheme.bodySmall,
+                                ),
+                              ),
+                        ],
+                      ),
+                    ),
+                    FilledButton(
+                      onPressed: !busy && s.canSubmit ? finish : null,
+                      child: Text(widget.temporary == null ? '提交评估' : '查看结果'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
       appBar: AppBar(
         title: Text(widget.temporary != null ? "临时评分" : "PID ${r['pid']}"),
         actions: [
@@ -415,7 +491,7 @@ class _SurveyState extends State<Survey> {
             TextButton(
               onPressed: () =>
                   change(() => s.data['compact'] = s.data['compact'] != true),
-              child: Text(s.data['compact'] == true ? '逐题模式' : '紧凑模式'),
+              child: Text(s.data['compact'] == true ? '切换到逐题' : '切换到整表'),
             ),
           if (widget.temporary == null && !widget.batch)
             IconButton(
@@ -447,14 +523,22 @@ class _SurveyState extends State<Survey> {
                     "${widget.phase ?? r['assessed_at'].toString().substring(0, 10)} · ${titleOf(s.scale)} v${r['version']} · ${s.visible.length - s.missing.length}/${s.visible.length}",
                   ),
                 ),
-                if (result == null && s.data['compact'] == true)
+                if (full &&
+                    missing > 0 &&
+                    current != null &&
+                    s.scale['scoring_rules'] == 'sum' &&
+                    s.visible.length > missing)
                   Text(
-                    "计分项小计 ${(s.calculate()['items'] as List).fold<int>(0, (a, b) => a + ((b['score'] ?? 0) as int))} · 未答 ${s.missing.length} · 总分 ${s.calculate()['total'] ?? '—'}",
+                    '已填小计 $subtotal 分',
+                    style: Theme.of(context).textTheme.bodySmall,
                   ),
                 Expanded(
                   child: ListView(
-                    key: ValueKey(result == null),
-                    padding: const EdgeInsets.all(16),
+                    key: ValueKey((result == null, full)),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 6,
+                    ),
                     children: [result == null ? editor() : report(result)],
                   ),
                 ),

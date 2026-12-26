@@ -228,50 +228,88 @@ extension _Workflow on _HomeState {
           ),
           onChanged: (v) => refresh(() => query = v.trim()),
         ),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            children: [
-              for (final g in ['全部', '收藏', '最近使用', '自定义', '已停用'])
-                ChoiceChip(
-                  label: Text(g),
-                  selected: group == g,
-                  onSelected: (_) => refresh(() => group = g),
-                ),
-              PopupMenuButton<String>(
-                onSelected: (v) =>
-                    refresh(() => disease = v.isEmpty ? null : v),
-                itemBuilder: (_) => [
-                  for (final v in {
-                    '',
-                    ...scales.map((d) => d['disease_category'] as String),
-                  })
-                    PopupMenuItem(
-                      value: v,
-                      child: Text(v.isEmpty ? '全部分类' : v),
-                    ),
-                ],
-                child: Chip(label: Text(disease ?? '疾病分类 ▾')),
-              ),
-            ],
-          ),
-        ),
         Wrap(
+          spacing: 6,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            TextButton.icon(
-              onPressed: () => guard(() => manage()),
-              icon: const Icon(Icons.add),
-              label: const Text('创建量表'),
+            for (final g in ['全部', '收藏', '最近使用'])
+              ChoiceChip(
+                showCheckmark: false,
+                label: Text(g),
+                selected: group == g,
+                onSelected: (_) => refresh(() {
+                  group = g;
+                  if (g == '全部') disease = null;
+                }),
+              ),
+            PopupMenuButton<String>(
+              tooltip: '更多筛选',
+              onSelected: (v) => refresh(() {
+                if (v.startsWith('group:')) {
+                  group = v.substring(6);
+                  disease = null;
+                } else {
+                  disease = v.isEmpty ? null : v.substring(9);
+                }
+              }),
+              itemBuilder: (_) => [
+                for (final g in ['自定义', '已停用'])
+                  PopupMenuItem(value: 'group:$g', child: Text(g)),
+                const PopupMenuDivider(),
+                const PopupMenuItem(value: '', child: Text('全部分类')),
+                for (final v
+                    in scales
+                        .map((d) => d['disease_category'] as String)
+                        .toSet())
+                  PopupMenuItem(value: 'category:$v', child: Text(v)),
+              ],
+              child: const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [Icon(Icons.tune, size: 16), Text(' 筛选')],
+                ),
+              ),
             ),
-            TextButton.icon(
-              onPressed: () => guard(() => manage(load: true)),
-              icon: const Icon(Icons.file_open),
-              label: const Text('导入量表'),
+          ],
+        ),
+        if (disease != null || group == '自定义' || group == '已停用')
+          Align(
+            alignment: Alignment.centerLeft,
+            child: InputChip(
+              label: Text([if (group != '全部') group, ?disease].join(' · ')),
+              onDeleted: () => refresh(() {
+                group = '全部';
+                disease = null;
+              }),
             ),
-            TextButton.icon(
-              onPressed: () => guard(rounds),
-              icon: const Icon(Icons.playlist_play),
-              label: const Text('量表组合'),
+          ),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                '${found.length} 个量表',
+                style: Theme.of(context).textTheme.labelLarge,
+              ),
+            ),
+            PopupMenuButton<String>(
+              itemBuilder: (_) => [
+                for (final x in ['导入量表', '创建量表', '量表组合'])
+                  PopupMenuItem(value: x, child: Text(x)),
+              ],
+              onSelected: (x) => guard(
+                () => x == '量表组合' ? rounds() : manage(load: x == '导入量表'),
+              ),
+              child: const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+                child: Row(
+                  children: [
+                    Icon(Icons.add, size: 18),
+                    Text('量表工具'),
+                    Icon(Icons.arrow_drop_down),
+                  ],
+                ),
+              ),
             ),
           ],
         ),
@@ -383,14 +421,21 @@ extension _Workflow on _HomeState {
                 ),
               ],
             ),
-            Row(
+            Text(
+              "${d['items'].length} 项 · ${range(d)} · ${isStarter(d) ? (scoreSheet(d) ? '按原表录分' : '分项计分 · 共识版') : d['disease_category']}",
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+            const SizedBox(height: 6),
+            Wrap(
+              alignment: WrapAlignment.end,
+              spacing: 8,
               children: [
-                Expanded(
-                  child: Text(
-                    "${d['items'].length} 项 · ${range(d)}\n${isStarter(d) ? (scoreSheet(d) ? '按原表录分' : '分项计分 · 共识版') : d['disease_category']}",
+                if (!off)
+                  TextButton.icon(
+                    onPressed: () => guard(() => quick(d)),
+                    icon: const Icon(Icons.bolt, size: 18),
+                    label: const Text('临时评分'),
                   ),
-                ),
-                const SizedBox(width: 8),
                 FilledButton(
                   onPressed: () => guard(
                     () => off ? toggle('off.$id', false) : pickPatient(d),
@@ -624,79 +669,95 @@ extension _Workflow on _HomeState {
                       title: Text("沿用${v['kind']} · ${v['encounter_date']}"),
                       onTap: () => Navigator.pop(c, v),
                     ),
-                  ListTile(
-                    leading: const Icon(Icons.schedule),
-                    title: Text('实际评估 · ${dateText(at)}'),
-                    onTap: () async {
-                      final day = await showDatePicker(
-                        context: c,
-                        initialDate: at,
-                        firstDate: DateTime(1900),
-                        lastDate: DateTime.now(),
-                      );
-                      if (day == null || !c.mounted) return;
-                      final t = await showTimePicker(
-                        context: c,
-                        initialTime: TimeOfDay.fromDateTime(at),
-                      );
-                      if (t != null && c.mounted) {
-                        u(() {
-                          at = day.add(
-                            Duration(hours: t.hour, minutes: t.minute),
-                          );
-                          if (!custom) date = day;
-                        });
-                      }
-                    },
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: TextField(
-                      decoration: const InputDecoration(
-                        labelText: '随访节点（选填，如基线、4周）',
-                      ),
-                      onChanged: (v) => node = v.trim(),
-                    ),
-                  ),
-                  if (pack == null && quickResult == null)
-                    SwitchListTile(
-                      title: const Text('历史补录'),
-                      value: manual,
-                      onChanged: (v) => u(() => manual = v),
-                    ),
-                  ListTile(
-                    title: Text('新就诊日期 · ${date.toString().substring(0, 10)}'),
-                    onTap: () async {
-                      final day = await showDatePicker(
-                        context: c,
-                        initialDate: date,
-                        firstDate: DateTime(1900),
-                        lastDate: DateTime.now(),
-                      );
-                      if (day != null && c.mounted) {
-                        u(() {
-                          date = day;
-                          custom = true;
-                        });
-                      }
-                    },
-                  ),
                   ExpansionTile(
-                    title: const Text('其他就诊类型'),
+                    maintainState: true,
+                    leading: const Icon(Icons.tune),
+                    title: const Text('高级'),
+                    subtitle: Text(
+                      manual
+                          ? '历史补录已开启'
+                          : custom || node.isNotEmpty || at != date
+                          ? '已调整评估信息'
+                          : '补录、日期、随访节点及其他就诊类型',
+                    ),
                     children: [
-                      for (final k in [
-                        '门诊复诊',
-                        '入院',
-                        '出院',
-                        '住院期间',
-                        '电话随访',
-                        '线上随访',
-                        '其他',
-                      ])
-                        ListTile(
-                          title: Text(k),
-                          onTap: () => Navigator.pop(c, {'kind': k}),
+                      ListTile(
+                        leading: const Icon(Icons.schedule),
+                        title: Text('实际评估 · ${dateText(at)}'),
+                        onTap: () async {
+                          final day = await showDatePicker(
+                            context: c,
+                            initialDate: at,
+                            firstDate: DateTime(1900),
+                            lastDate: DateTime.now(),
+                          );
+                          if (day == null || !c.mounted) return;
+                          final t = await showTimePicker(
+                            context: c,
+                            initialTime: TimeOfDay.fromDateTime(at),
+                          );
+                          if (t != null && c.mounted) {
+                            u(() {
+                              at = day.add(
+                                Duration(hours: t.hour, minutes: t.minute),
+                              );
+                              if (!custom) date = day;
+                            });
+                          }
+                        },
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: TextField(
+                          decoration: const InputDecoration(
+                            labelText: '随访节点（选填，如基线、4周）',
+                          ),
+                          onChanged: (v) => u(() => node = v.trim()),
                         ),
+                      ),
+                      if (pack == null && quickResult == null)
+                        SwitchListTile(
+                          title: const Text('历史补录'),
+                          value: manual,
+                          onChanged: (v) => u(() => manual = v),
+                        ),
+                      ListTile(
+                        title: Text(
+                          '新就诊日期 · ${date.toString().substring(0, 10)}',
+                        ),
+                        onTap: () async {
+                          final day = await showDatePicker(
+                            context: c,
+                            initialDate: date,
+                            firstDate: DateTime(1900),
+                            lastDate: DateTime.now(),
+                          );
+                          if (day != null && c.mounted) {
+                            u(() {
+                              date = day;
+                              custom = true;
+                            });
+                          }
+                        },
+                      ),
+                      ExpansionTile(
+                        title: const Text('其他就诊类型'),
+                        children: [
+                          for (final k in [
+                            '门诊复诊',
+                            '入院',
+                            '出院',
+                            '住院期间',
+                            '电话随访',
+                            '线上随访',
+                            '其他',
+                          ])
+                            ListTile(
+                              title: Text(k),
+                              onTap: () => Navigator.pop(c, {'kind': k}),
+                            ),
+                        ],
+                      ),
                     ],
                   ),
                 ],

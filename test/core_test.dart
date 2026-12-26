@@ -8,6 +8,26 @@ import 'package:neuroscale/store.dart';
 
 Json scale() => jsonDecode(File('assets/demo.scale.json').readAsStringSync());
 void main() {
+  test('整表为默认，切换高级偏好仅影响之后新开的评估', () async {
+    final db = Store(NativeDatabase.memory());
+    addTearDown(db.close);
+    await db.publish(scale());
+    await db.patient('mock', '测试');
+    final pid = (await db.rows('select id from patients')).single['id'];
+    final first = await db.start(pid, '初诊');
+    await db.pref('view.single', '1');
+    final second = await db.start(pid, '随访');
+    Future<bool> whole(String key) async => jsonDecode(
+      (await db.rows('SELECT body FROM assessments WHERE id=?', [
+        key,
+      ])).single['body'],
+    )['compact'];
+    expect(await whole(first), true);
+    expect(await whole(second), false);
+    await db.pref('view.single', '0');
+    expect(await whole(second), false);
+    expect(await whole(await db.start(pid, '随访')), true);
+  });
   test('拒绝会话版本错配，允许旧草稿按原版本继续', () async {
     final db = Store(NativeDatabase.memory());
     addTearDown(db.close);

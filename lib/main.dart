@@ -197,55 +197,88 @@ class Settings extends ConsumerWidget {
               subtitle: const Text('至少 4 位，可用数字'),
               onTap: () => editPassword(context),
             ),
-          const ListTile(title: Text('主题色')),
-          for (final c in colors.entries)
-            choice(
-              'color',
-              c.key,
-              c.value.$1,
-              (colors.containsKey(p['color']) ? p['color'] : 'blue') == c.key,
-            ),
-          const Divider(),
-          for (final m in {
-            'system': '跟随系统',
-            'light': '浅色',
-            'dark': '深色',
-          }.entries)
-            choice('mode', m.key, m.value, (p['mode'] ?? 'system') == m.key),
-          if (!GoRouter.of(context).routerDelegate.currentConfiguration.uri.path
-                  .contains('record') &&
-              !surveyOpen) ...[
-            const Section('完整备份 · 独立备份密码'),
-            ListTile(
-              title: const Text('创建加密备份'),
-              onTap: () => backup(context, ref, false),
-            ),
-            ListTile(
-              title: const Text('恢复加密备份'),
-              onTap: () => backup(context, ref, true),
-            ),
-          ],
-          ListTile(
-            title: const Text('开源许可'),
-            onTap: () async {
-              final text = await rootBundle.loadString(
-                'assets/THIRD_PARTY.txt',
-              );
-              if (!context.mounted) return;
-              await showDialog<void>(
-                context: context,
-                builder: (c) => AlertDialog(
-                  title: const Text('SQLCipher / OpenSSL'),
-                  content: SingleChildScrollView(child: Text(text)),
-                  actions: [
-                    TextButton(
-                      onPressed: () => Navigator.pop(c),
-                      child: const Text('关闭'),
-                    ),
-                  ],
+          ExpansionTile(
+            title: const Text('外观'),
+            leading: const Icon(Icons.palette_outlined),
+            children: [
+              const ListTile(title: Text('主题色')),
+              for (final c in colors.entries)
+                choice(
+                  'color',
+                  c.key,
+                  c.value.$1,
+                  (colors.containsKey(p['color']) ? p['color'] : 'blue') ==
+                      c.key,
                 ),
-              );
-            },
+              const Divider(),
+              for (final m in {
+                'system': '跟随系统',
+                'light': '浅色',
+                'dark': '深色',
+              }.entries)
+                choice(
+                  'mode',
+                  m.key,
+                  m.value,
+                  (p['mode'] ?? 'system') == m.key,
+                ),
+            ],
+          ),
+          ExpansionTile(
+            title: const Text('高级设置'),
+            leading: const Icon(Icons.tune),
+            children: [
+              SwitchListTile(
+                title: const Text('新评估默认逐题显示'),
+                subtitle: const Text('关闭时整表显示，已有草稿保持原样'),
+                value: p['view.single'] == '1',
+                onChanged: (v) async {
+                  final value = v ? '1' : '0';
+                  await db.pref('view.single', value);
+                  prefs['view.single'] = value;
+                  ref.invalidate(appearance);
+                },
+              ),
+              if (!GoRouter.of(context)
+                      .routerDelegate
+                      .currentConfiguration
+                      .uri
+                      .path
+                      .contains('record') &&
+                  !surveyOpen) ...[
+                const Section('完整备份 · 独立备份密码'),
+                ListTile(
+                  title: const Text('创建加密备份'),
+                  onTap: () => backup(context, ref, false),
+                ),
+                ListTile(
+                  title: const Text('恢复加密备份'),
+                  onTap: () => backup(context, ref, true),
+                ),
+              ],
+              ListTile(
+                title: const Text('开源许可'),
+                onTap: () async {
+                  final text = await rootBundle.loadString(
+                    'assets/THIRD_PARTY.txt',
+                  );
+                  if (!context.mounted) return;
+                  await showDialog<void>(
+                    context: context,
+                    builder: (c) => AlertDialog(
+                      title: const Text('SQLCipher / OpenSSL'),
+                      content: SingleChildScrollView(child: Text(text)),
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.pop(c),
+                          child: const Text('关闭'),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ],
           ),
         ],
       ),
@@ -802,8 +835,8 @@ class _HomeState extends State<Home> {
           title: Text(['患者', '量表库', '评估记录'][tab]),
           actions: [
             if (tab == 1)
-              IconButton(
-                tooltip: '量表中心',
+              TextButton.icon(
+                label: const Text('量表中心'),
                 icon: Badge(
                   isLabelVisible: registry.prefs['net.news'] == '1',
                   child: const Icon(Icons.cloud_download_outlined),

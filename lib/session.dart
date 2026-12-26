@@ -6,13 +6,13 @@ export 'definition.dart';
 class Session {
   final Json data;
   Session(this.data);
-  factory Session.start(Json d) => Session({
+  factory Session.start(Json d, {bool whole = true}) => Session({
     'scale': d,
     'engine': 3,
     'answers': <String, dynamic>{},
     'notes': <String, dynamic>{},
     'index': 0,
-    if (isStarter(d)) 'compact': true,
+    'compact': whole,
   });
   Json get scale => data['scale'];
   Json get answers => data['answers'];
