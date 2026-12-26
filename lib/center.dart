@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 import 'registry.dart';
+import 'parkinson.dart';
+import 'exchange.dart' show readPackage;
 import 'definition.dart';
 import 'store.dart';
 import 'components.dart';
@@ -63,13 +65,14 @@ class _CenterState extends State<CenterPage> {
     return '已安装';
   }
 
-  (Color, Color) statusTone(NeuroPalette pal, String status) => switch (status) {
-    '已安装' => (pal.success, pal.successBg),
-    '有更新' => (pal.warning, pal.warningBg),
-    '已下架' || '下载失败' || '版本不兼容' => (pal.danger, pal.dangerBg),
-    '已自行修改' => (pal.info, pal.infoBg),
-    _ => (Theme.of(context).colorScheme.onSurfaceVariant, pal.surfaceMuted),
-  };
+  (Color, Color) statusTone(NeuroPalette pal, String status) =>
+      switch (status) {
+        '已安装' => (pal.success, pal.successBg),
+        '有更新' => (pal.warning, pal.warningBg),
+        '已下架' || '下载失败' || '版本不兼容' => (pal.danger, pal.dangerBg),
+        '已自行修改' => (pal.info, pal.infoBg),
+        _ => (Theme.of(context).colorScheme.onSurfaceVariant, pal.surfaceMuted),
+      };
 
   Future<bool> confirm(String title, String text) async =>
       await showDialog<bool>(
@@ -335,9 +338,7 @@ class _CenterState extends State<CenterPage> {
                     color: v['scoring_changed'] ? pal.warning : cs.onSurface,
                   ),
                 ),
-                subtitle: Text(
-                  "${v['changelog'] ?? ''}\n最低版本 ${v['min_app']}",
-                ),
+                subtitle: Text("${v['changelog'] ?? ''}\n最低版本 ${v['min_app']}"),
                 trailing: d['withdrawn'] || v['withdrawn'] || !compatible(v)
                     ? null
                     : Wrap(
@@ -375,7 +376,10 @@ class _CenterState extends State<CenterPage> {
                           ),
                           IconButton(
                             tooltip: '安装此版本',
-                            icon: Icon(Icons.download_rounded, color: cs.primary),
+                            icon: Icon(
+                              Icons.download_rounded,
+                              color: cs.primary,
+                            ),
                             onPressed: () => run(() => batch([(s, v)])),
                           ),
                         ],
@@ -398,6 +402,55 @@ class _CenterState extends State<CenterPage> {
       ),
     );
   }
+
+  Future<void> importPart(ParkinsonPart part) async {
+    if (!await confirm(
+      '导入 ${part.name}',
+      '请选择获授权的中文量表 JSON 文件。分部编号 ${part.id}，共 ${part.count} 个评分项。请逐项核对评分说明，文件格式检查不能代替专业审核。',
+    )) {
+      return;
+    }
+    final d = await readPackage();
+    if (d == null || !mounted) return;
+    part.verify(d);
+    if (!await confirm(
+      '核对分部与来源',
+      '${titleOf(d)} · v${d["version"]}\n${d["metadata"]["source"]}\n\n${d["license"]}\n\n仅保存到本机。确认内容与所选分部一致？',
+    )) {
+      return;
+    }
+    await r.db.publish(d);
+    await r.put('off.${part.id}', '0');
+    message = '已导入 ${part.name}，可在量表页单独开始评估。';
+  }
+
+  Widget parkinsonGroup() => SurfaceGroup(
+    children: [
+      ExpansionTile(
+        title: const Text('帕金森病分部量表'),
+        subtitle: const Text('MDS-UPDRS / UPDRS · 可单独导入第Ⅲ部分'),
+        children: [
+          for (final series in ['MDS-UPDRS', 'UPDRS']) ...[
+            ListTile(
+              title: Text(
+                series,
+                style: const TextStyle(fontWeight: FontWeight.bold),
+              ),
+            ),
+            for (final p in parkinsonParts.where((p) => p.series == series))
+              ListTile(
+                title: Text(p.label),
+                subtitle: Text(
+                  '${p.count} 个评分项 · ${mine.any((d) => d["scale_id"] == p.id) ? "已导入" : "待导入授权文件"}',
+                ),
+                trailing: const Icon(Icons.file_open_outlined),
+                onTap: busy ? null : () => run(() => importPart(p)),
+              ),
+          ],
+        ],
+      ),
+    ],
+  );
 
   Widget local(Json x) {
     final pal = NeuroPalette.of(context);
@@ -560,15 +613,17 @@ class _CenterState extends State<CenterPage> {
                 children: [
                   ListView(
                     padding: const EdgeInsets.all(14),
-                    children: mine.isEmpty
-                        ? const [
-                            Empty(
-                              '还没有本地量表',
-                              '可前往「在线量表」安装或导入量表包。',
-                              Icons.inventory_2_outlined,
-                            ),
-                          ]
-                        : mine.map(local).toList(),
+                    children: [
+                      parkinsonGroup(),
+                      const SizedBox(height: 10),
+                      if (mine.isEmpty)
+                        const Empty(
+                          '还没有本地量表',
+                          '可前往「在线量表」安装或导入量表包。',
+                          Icons.inventory_2_outlined,
+                        ),
+                      ...mine.map(local),
+                    ],
                   ),
                   ListView(
                     padding: const EdgeInsets.all(14),
@@ -632,7 +687,10 @@ class _CenterState extends State<CenterPage> {
                     padding: const EdgeInsets.all(14),
                     children: [
                       FilledButton.icon(
-                        icon: const Icon(Icons.system_update_alt_rounded, size: 18),
+                        icon: const Icon(
+                          Icons.system_update_alt_rounded,
+                          size: 18,
+                        ),
                         onPressed: updates.isEmpty
                             ? null
                             : () => run(() => batch(updates)),

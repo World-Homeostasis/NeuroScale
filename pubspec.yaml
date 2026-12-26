@@ -1,7 +1,7 @@
 name: neuroscale
 description: "A new Flutter project."
 publish_to: 'none'
-version: 0.7.5+11
+version: 0.7.7+13
 
 environment:
   sdk: ^3.14.3

@@ -12,7 +12,30 @@ class _PasswordGateState extends State<PasswordGate>
     with WidgetsBindingObserver {
   late final file = File('${widget.dir.path}/neuroscale.secure');
   late final setup = !file.existsSync();
-  String pass = '', again = '', err = '';
+  final password = TextEditingController();
+  final confirmation = TextEditingController();
+  final passwordFocus = FocusNode();
+  final confirmationFocus = FocusNode();
+  String err = '';
+
+  void clearField(TextEditingController controller, FocusNode focus) {
+    controller.clear();
+    setState(() => err = '');
+    focus.requestFocus();
+  }
+
+  void retry(String message) {
+    password.clear();
+    confirmation.clear();
+    setState(() {
+      obscure = true;
+      err = message;
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && locked && !working) passwordFocus.requestFocus();
+    });
+  }
+
   bool working = false, obscure = true;
   late bool locked = widget.content == null;
   DateTime? background;
@@ -25,6 +48,10 @@ class _PasswordGateState extends State<PasswordGate>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    password.dispose();
+    confirmation.dispose();
+    passwordFocus.dispose();
+    confirmationFocus.dispose();
     super.dispose();
   }
 
@@ -45,10 +72,11 @@ class _PasswordGateState extends State<PasswordGate>
 
   Future<void> enter() async {
     if (working) return;
+    final pass = password.text, again = confirmation.text;
     if (pass.runes.length < 4 ||
         pass.trim().isEmpty ||
         (setup && pass != again)) {
-      setState(() => err = '请填写至少 4 位密码，首次设置需两次一致');
+      retry(setup ? '请填写至少 4 位密码，两次输入须一致' : '密码至少 4 位，请重新输入');
       return;
     }
     setState(() {
@@ -76,12 +104,14 @@ class _PasswordGateState extends State<PasswordGate>
         if (mounted) {
           setState(() {
             locked = false;
-            pass = again = '';
+            password.clear();
+            confirmation.clear();
+            obscure = true;
           });
         }
       }
     } catch (_) {
-      if (mounted) setState(() => err = '解锁或迁移失败，请检查密码、文件与剩余空间');
+      if (mounted) retry('解锁或迁移失败，请检查密码、文件与剩余空间');
     } finally {
       if (mounted) setState(() => working = false);
     }
@@ -198,6 +228,8 @@ class _PasswordGateState extends State<PasswordGate>
                                 ),
                                 const SizedBox(height: 18),
                                 TextField(
+                                  controller: password,
+                                  focusNode: passwordFocus,
                                   obscureText: obscure,
                                   enableSuggestions: false,
                                   autocorrect: false,
@@ -212,37 +244,79 @@ class _PasswordGateState extends State<PasswordGate>
                                       Icons.key_rounded,
                                       size: 20,
                                     ),
-                                    suffixIcon: IconButton(
-                                      tooltip: obscure ? '显示密码' : '隐藏密码',
-                                      icon: Icon(
-                                        obscure
-                                            ? Icons.visibility_outlined
-                                            : Icons.visibility_off_outlined,
-                                        size: 20,
-                                      ),
-                                      onPressed: () =>
-                                          setState(() => obscure = !obscure),
+                                    suffixIcon: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        IconButton(
+                                          tooltip: '清空密码',
+                                          icon: const Icon(
+                                            Icons.clear_rounded,
+                                            size: 20,
+                                          ),
+                                          onPressed: working
+                                              ? null
+                                              : () => clearField(
+                                                  password,
+                                                  passwordFocus,
+                                                ),
+                                        ),
+                                        IconButton(
+                                          tooltip: obscure ? '显示密码' : '隐藏密码',
+                                          icon: Icon(
+                                            obscure
+                                                ? Icons.visibility_outlined
+                                                : Icons.visibility_off_outlined,
+                                            size: 20,
+                                          ),
+                                          onPressed: () => setState(
+                                            () => obscure = !obscure,
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   ),
-                                  onChanged: (v) => pass = v,
+                                  onChanged: (_) {
+                                    if (err.isNotEmpty) {
+                                      setState(() => err = '');
+                                    }
+                                  },
                                 ),
                                 if (setup) ...[
                                   const SizedBox(height: 12),
                                   TextField(
+                                    controller: confirmation,
+                                    focusNode: confirmationFocus,
                                     obscureText: obscure,
                                     enableSuggestions: false,
                                     autocorrect: false,
                                     enabled: !working,
                                     textInputAction: TextInputAction.done,
                                     onSubmitted: (_) => enter(),
-                                    decoration: const InputDecoration(
+                                    decoration: InputDecoration(
                                       labelText: '再次输入',
-                                      prefixIcon: Icon(
+                                      suffixIcon: IconButton(
+                                        tooltip: '清空确认密码',
+                                        icon: const Icon(
+                                          Icons.clear_rounded,
+                                          size: 20,
+                                        ),
+                                        onPressed: working
+                                            ? null
+                                            : () => clearField(
+                                                confirmation,
+                                                confirmationFocus,
+                                              ),
+                                      ),
+                                      prefixIcon: const Icon(
                                         Icons.verified_user_outlined,
                                         size: 20,
                                       ),
                                     ),
-                                    onChanged: (v) => again = v,
+                                    onChanged: (_) {
+                                      if (err.isNotEmpty) {
+                                        setState(() => err = '');
+                                      }
+                                    },
                                   ),
                                 ],
                                 if (err.isNotEmpty) ...[
@@ -256,8 +330,9 @@ class _PasswordGateState extends State<PasswordGate>
                                       color: pal.dangerBg,
                                       borderRadius: BorderRadius.circular(12),
                                       border: Border.all(
-                                        color:
-                                            pal.danger.withValues(alpha: .28),
+                                        color: pal.danger.withValues(
+                                          alpha: .28,
+                                        ),
                                       ),
                                     ),
                                     child: Row(

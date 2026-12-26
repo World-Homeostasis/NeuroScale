@@ -1,3 +1,4 @@
+import 'parkinson.dart';
 import 'dart:async';
 import 'dart:convert';
 
@@ -630,6 +631,8 @@ class _SurveyState extends State<Survey> {
                         ],
                         const SizedBox(height: 14),
                       ],
+                      if (compact && isParkinsonPart(s.scale) && q['help'] != null)
+                        Padding(padding:const EdgeInsets.only(bottom:8),child:Text(q['help'])),
                       if (compact && measured(q)) ...[
                         Text(
                           "单位 · ${q['unit']}",
@@ -641,7 +644,7 @@ class _SurveyState extends State<Survey> {
                         const SizedBox(height: 6),
                       ],
                       if (k == 'multi' || k == 'single')
-                        compact || k == 'multi'
+                        (compact && !isParkinsonPart(s.scale)) || k == 'multi'
                             ? Padding(
                                 padding: const EdgeInsets.only(top: 4),
                                 child: Wrap(
