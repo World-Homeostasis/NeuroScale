@@ -1,3 +1,7 @@
+# NeuroScale 0.5.0+6
+
+当前操作、架构增量与验收见 [docs/操作与验收-050.txt](操作与验收-050.txt)。本机密码最低 4 位，备份仍为 12 位起。仅虚拟测试。下文保留历史版本说明。
+
 # 0.4.0 架构
 
 仍为 Flutter、Drift 与原七张表，schemaVersion 3。通过 sqlite3 3.9.3 的 SQLCipher hook 编译，启动强制检查 PRAGMA cipher_version。使用独立文件 neuroscale.secure，SQLCipher 原生口令派生及页加密。旧库逻辑快照写入临时密文库，比较七表数据、完整性检查、重开确认后迁移。已有标准名称的 v1 迁移副本按块写入单独加密档案并逐字节比较。不能承诺擦除用户之前导出的明文文件或设备存储残留。无找回功能。冷启动解锁，后台超过 60 秒返回需再次输入口令，后台锁不关闭 SQLCipher 连接。完整 .nsb 备份仍由 Android JCA 独立口令处理。引擎依赖与许可见 assets/THIRD_PARTY.txt，参考 https://www.zetetic.net/sqlcipher/sqlcipher-api/index.html 。

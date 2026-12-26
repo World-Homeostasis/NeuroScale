@@ -1,3 +1,7 @@
+# NeuroScale 0.5.0+6
+
+当前操作、架构增量与验收见 [docs/操作与验收-050.txt](docs/操作与验收-050.txt)。本机密码最低 4 位，备份仍为 12 位起。仅虚拟测试。下文保留历史版本说明。
+
 # NeuroScale 0.4.0+5
 
 仅虚拟数据，禁止临床使用。Android 10+，ARM64，内部签名。Flutter 3.50.3，Dart 3.14.3。flutter pub get，flutter analyze，flutter test，flutter build apk --release --target-platform android-arm64。必须保留 pubspec.yaml 的 SQLCipher hooks。第一次构建需要下载并核验 sqlite3 包对应的 SQLCipher 二进制文件。离线运行不需要网络。详见 HANDOFF.md 和 docs/architecture.md。

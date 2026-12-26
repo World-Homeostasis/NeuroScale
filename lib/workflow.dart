@@ -156,6 +156,7 @@ Future<void> backup(BuildContext context, WidgetRef ref, bool restore) async {
       );
       if (yes != true) return;
       await db.restore(data);
+      await seedScales(db);
       prefs.clear();
       for (final r in await db.rows('SELECT * FROM prefs')) {
         prefs[r['k']] = r['v'];
@@ -186,12 +187,28 @@ extension _Workflow on _HomeState {
       return (group == '已停用') == (prefs['off.$id'] == '1') &&
           (group != '收藏' || prefs['star.$id'] == '1') &&
           (group != '最近使用' || recent.contains(id)) &&
-          (group != '自定义' || id != 'tiles') &&
+          (group != '自定义' || !isStarter(d) && id != 'tiles') &&
           (disease == null || d['disease_category'] == disease) &&
           "${titleOf(d)} ${m['abbreviation'] ?? ''} ${d['disease_category']}"
               .toLowerCase()
               .contains(query.toLowerCase());
     }).toList();
+    if (group != '最近使用') {
+      final pos = {for (final (n, d) in scales.indexed) d['scale_id']: n};
+      found.sort((a, b) {
+        int priority(Json d) => prefs['star.${d['scale_id']}'] == '1'
+            ? 0
+            : isStarter(d)
+            ? 1
+            : d['scale_id'] == 'tiles'
+            ? 3
+            : 2;
+        final rank = priority(a).compareTo(priority(b));
+        return rank != 0
+            ? rank
+            : pos[a['scale_id']]!.compareTo(pos[b['scale_id']]!);
+      });
+    }
     if (group == '最近使用') {
       found.sort(
         (a, b) => recent
@@ -207,31 +224,37 @@ extension _Workflow on _HomeState {
           initialValue: query,
           decoration: const InputDecoration(
             prefixIcon: Icon(Icons.search),
-            hintText: '搜索名称、缩写或疾病',
+            hintText: '找量表，如 MG、脑出血、NIHSS',
           ),
           onChanged: (v) => refresh(() => query = v.trim()),
         ),
-        Wrap(
-          spacing: 6,
-          children: [
-            for (final g in ['全部', '收藏', '最近使用', '自定义', '已停用'])
-              ChoiceChip(
-                label: Text(g),
-                selected: group == g,
-                onSelected: (_) => refresh(() => group = g),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              for (final g in ['全部', '收藏', '最近使用', '自定义', '已停用'])
+                ChoiceChip(
+                  label: Text(g),
+                  selected: group == g,
+                  onSelected: (_) => refresh(() => group = g),
+                ),
+              PopupMenuButton<String>(
+                onSelected: (v) =>
+                    refresh(() => disease = v.isEmpty ? null : v),
+                itemBuilder: (_) => [
+                  for (final v in {
+                    '',
+                    ...scales.map((d) => d['disease_category'] as String),
+                  })
+                    PopupMenuItem(
+                      value: v,
+                      child: Text(v.isEmpty ? '全部分类' : v),
+                    ),
+                ],
+                child: Chip(label: Text(disease ?? '疾病分类 ▾')),
               ),
-            PopupMenuButton<String>(
-              onSelected: (v) => refresh(() => disease = v.isEmpty ? null : v),
-              itemBuilder: (_) => [
-                for (final v in {
-                  '',
-                  ...scales.map((d) => d['disease_category'] as String),
-                })
-                  PopupMenuItem(value: v, child: Text(v.isEmpty ? '全部分类' : v)),
-              ],
-              child: Chip(label: Text(disease ?? '疾病分类 ▾')),
-            ),
-          ],
+            ],
+          ),
         ),
         Wrap(
           children: [
@@ -276,7 +299,7 @@ extension _Workflow on _HomeState {
               children: [
                 Expanded(
                   child: Text(
-                    "${titleOf(d)} ${m['abbreviation'] ?? ''}",
+                    "${m['abbreviation'] ?? ''} ${titleOf(d)}".trim(),
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                 ),
@@ -360,21 +383,22 @@ extension _Workflow on _HomeState {
                 ),
               ],
             ),
-            Text(
-              "${d['disease_category']} · v${d['version']} · ${d['items'].length} 题\n${range(d)} · ${m['duration'] ?? '预计约 ${(d["items"].length / 3).ceil()} 分钟'}",
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    "${d['items'].length} 项 · ${range(d)}\n${isStarter(d) ? (scoreSheet(d) ? '按原表录分' : '分项计分 · 共识版') : d['disease_category']}",
+                  ),
+                ),
+                const SizedBox(width: 8),
+                FilledButton(
+                  onPressed: () => guard(
+                    () => off ? toggle('off.$id', false) : pickPatient(d),
+                  ),
+                  child: Text(off ? '恢复' : '开始评估'),
+                ),
+              ],
             ),
-            const SizedBox(height: 10),
-            FilledButton.icon(
-              onPressed: () =>
-                  guard(() => off ? toggle('off.$id', false) : pickPatient(d)),
-              icon: Icon(off ? Icons.restore : Icons.play_arrow_rounded),
-              label: Text(off ? '恢复' : '开始评估'),
-            ),
-            if (!off)
-              TextButton(
-                onPressed: () => guard(() => quick(d)),
-                child: const Text('不建档快速评分'),
-              ),
           ],
         ),
       ),
@@ -395,14 +419,35 @@ extension _Workflow on _HomeState {
             children: [
               ListTile(
                 title: Text(pack?['name'] ?? titleOf(d)),
-                subtitle: const Text('选择虚拟患者'),
+                subtitle: Text(
+                  quickResult != null
+                      ? '将这次结果保存给谁？'
+                      : pack == null
+                      ? '这次怎么评？'
+                      : '组合需要关联患者以便中断后继续',
+                ),
               ),
-              TextField(
-                decoration: const InputDecoration(hintText: '搜索 PID 或姓名'),
-                onChanged: (v) => u(() => q = v),
+              if (pack == null && quickResult == null)
+                ListTile(
+                  leading: const Icon(Icons.bolt),
+                  title: const Text('直接评分，暂不建档'),
+                  subtitle: const Text('评完再选患者、新建档案或不保存'),
+                  onTap: () => Navigator.pop(c, {'action': 'quick'}),
+                ),
+              ListTile(
+                leading: const Icon(Icons.person_add_alt),
+                title: const Text('新建患者'),
+                subtitle: const Text('编号已自动生成，其他资料可稍后填'),
+                onTap: () => Navigator.pop(c, {'action': 'add'}),
               ),
-              if (patients.every((a) => a['archived'] == 1))
-                const ListTile(title: Text('请先在患者页新建虚拟患者')),
+              if (patients.any((a) => a['archived'] == 0))
+                const Section('选择已有患者'),
+              if (patients.any((a) => a['archived'] == 0))
+                TextField(
+                  decoration: const InputDecoration(hintText: '搜索 PID 或姓名'),
+                  onChanged: (v) => u(() => q = v),
+                ),
+
               for (final a in patients.where(
                 (a) =>
                     a['archived'] == 0 &&
@@ -418,7 +463,11 @@ extension _Workflow on _HomeState {
       ),
     );
     if (p != null && mounted) {
-      await start(p, d, pack: pack, quickResult: quickResult);
+      if (p['action'] == 'quick') return quick(d);
+      final who = p['action'] == 'add' ? await add() : p;
+      if (who != null && mounted) {
+        await start(who, d, pack: pack, quickResult: quickResult);
+      }
     }
   }
 
@@ -564,6 +613,17 @@ extension _Workflow on _HomeState {
                           : "${pack['name']} · ${members(pack).map(titleOf).join(' → ')}",
                     ),
                   ),
+                  for (final kind in ['初诊', '随访'])
+                    ListTile(
+                      leading: const Icon(Icons.add),
+                      title: Text('新建$kind'),
+                      onTap: () => Navigator.pop(c, {'kind': kind}),
+                    ),
+                  for (final v in visits)
+                    ListTile(
+                      title: Text("沿用${v['kind']} · ${v['encounter_date']}"),
+                      onTap: () => Navigator.pop(c, v),
+                    ),
                   ListTile(
                     leading: const Icon(Icons.schedule),
                     title: Text('实际评估 · ${dateText(at)}'),
@@ -621,17 +681,6 @@ extension _Workflow on _HomeState {
                       }
                     },
                   ),
-                  for (final kind in ['初诊', '随访'])
-                    ListTile(
-                      leading: const Icon(Icons.add),
-                      title: Text('新建$kind'),
-                      onTap: () => Navigator.pop(c, {'kind': kind}),
-                    ),
-                  for (final v in visits)
-                    ListTile(
-                      title: Text("沿用${v['kind']} · ${v['encounter_date']}"),
-                      onTap: () => Navigator.pop(c, v),
-                    ),
                   ExpansionTile(
                     title: const Text('其他就诊类型'),
                     children: [
@@ -694,6 +743,9 @@ extension _Workflow on _HomeState {
       }
       return result;
     });
+    if (quickResult != null) {
+      quickResult['saved'] = true;
+    }
     currentVisit = (await db.rows('SELECT visit FROM assessments WHERE id=?', [
       id,
     ])).single['visit'];

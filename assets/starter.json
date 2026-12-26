@@ -1,0 +1,2449 @@
+[
+  {
+    "schema_version": 1,
+    "scale_id": "ns_mgadl",
+    "version": 1,
+    "metadata": {
+      "name": "重症肌无力日常活动",
+      "abbreviation": "MG-ADL",
+      "source": "MGFA · MG-ADL 分项记录",
+      "direction": "低分更好",
+      "warning": "仅供虚拟录分测试。请对照院内原表，不包含正式施测说明。"
+    },
+    "language": "zh-CN",
+    "license": "自制分项记录模板。未核验院内授权，不含授权版问卷原文。",
+    "author": "NeuroScale",
+    "references": [
+      "https://myasthenia.org/mg-research/for-medical-professionals/medical-training-cme/"
+    ],
+    "disease_category": "重症肌无力",
+    "dimensions": [
+      "合计"
+    ],
+    "response_options": [
+      {
+        "id": "p0",
+        "label": "0",
+        "score": 0
+      },
+      {
+        "id": "p1",
+        "label": "1",
+        "score": 1
+      }
+    ],
+    "items": [
+      {
+        "id": "speech",
+        "variable": "speech",
+        "title": "1. 言语",
+        "required": true,
+        "dimension": "合计",
+        "options": [
+          {
+            "id": "o0",
+            "label": "0",
+            "score": 0
+          },
+          {
+            "id": "o1",
+            "label": "1",
+            "score": 1
+          },
+          {
+            "id": "o2",
+            "label": "2",
+            "score": 2
+          },
+          {
+            "id": "o3",
+            "label": "3",
+            "score": 3
+          }
+        ],
+        "help": "对照院内原表，录入本项已评定的分数。无法评估时请标记缺失。"
+      },
+      {
+        "id": "chew",
+        "variable": "chew",
+        "title": "2. 咀嚼",
+        "required": true,
+        "dimension": "合计",
+        "options": [
+          {
+            "id": "o0",
+            "label": "0",
+            "score": 0
+          },
+          {
+            "id": "o1",
+            "label": "1",
+            "score": 1
+          },
+          {
+            "id": "o2",
+            "label": "2",
+            "score": 2
+          },
+          {
+            "id": "o3",
+            "label": "3",
+            "score": 3
+          }
+        ],
+        "help": "对照院内原表，录入本项已评定的分数。无法评估时请标记缺失。"
+      },
+      {
+        "id": "swallow",
+        "variable": "swallow",
+        "title": "3. 吞咽",
+        "required": true,
+        "dimension": "合计",
+        "options": [
+          {
+            "id": "o0",
+            "label": "0",
+            "score": 0
+          },
+          {
+            "id": "o1",
+            "label": "1",
+            "score": 1
+          },
+          {
+            "id": "o2",
+            "label": "2",
+            "score": 2
+          },
+          {
+            "id": "o3",
+            "label": "3",
+            "score": 3
+          }
+        ],
+        "help": "对照院内原表，录入本项已评定的分数。无法评估时请标记缺失。"
+      },
+      {
+        "id": "breath",
+        "variable": "breath",
+        "title": "4. 呼吸",
+        "required": true,
+        "dimension": "合计",
+        "options": [
+          {
+            "id": "o0",
+            "label": "0",
+            "score": 0
+          },
+          {
+            "id": "o1",
+            "label": "1",
+            "score": 1
+          },
+          {
+            "id": "o2",
+            "label": "2",
+            "score": 2
+          },
+          {
+            "id": "o3",
+            "label": "3",
+            "score": 3
+          }
+        ],
+        "help": "对照院内原表，录入本项已评定的分数。无法评估时请标记缺失。"
+      },
+      {
+        "id": "grooming",
+        "variable": "grooming",
+        "title": "5. 个人梳洗",
+        "required": true,
+        "dimension": "合计",
+        "options": [
+          {
+            "id": "o0",
+            "label": "0",
+            "score": 0
+          },
+          {
+            "id": "o1",
+            "label": "1",
+            "score": 1
+          },
+          {
+            "id": "o2",
+            "label": "2",
+            "score": 2
+          },
+          {
+            "id": "o3",
+            "label": "3",
+            "score": 3
+          }
+        ],
+        "help": "对照院内原表，录入本项已评定的分数。无法评估时请标记缺失。"
+      },
+      {
+        "id": "rise",
+        "variable": "rise",
+        "title": "6. 从坐位起身",
+        "required": true,
+        "dimension": "合计",
+        "options": [
+          {
+            "id": "o0",
+            "label": "0",
+            "score": 0
+          },
+          {
+            "id": "o1",
+            "label": "1",
+            "score": 1
+          },
+          {
+            "id": "o2",
+            "label": "2",
+            "score": 2
+          },
+          {
+            "id": "o3",
+            "label": "3",
+            "score": 3
+          }
+        ],
+        "help": "对照院内原表，录入本项已评定的分数。无法评估时请标记缺失。"
+      },
+      {
+        "id": "diplopia",
+        "variable": "diplopia",
+        "title": "7. 复视",
+        "required": true,
+        "dimension": "合计",
+        "options": [
+          {
+            "id": "o0",
+            "label": "0",
+            "score": 0
+          },
+          {
+            "id": "o1",
+            "label": "1",
+            "score": 1
+          },
+          {
+            "id": "o2",
+            "label": "2",
+            "score": 2
+          },
+          {
+            "id": "o3",
+            "label": "3",
+            "score": 3
+          }
+        ],
+        "help": "对照院内原表，录入本项已评定的分数。无法评估时请标记缺失。"
+      },
+      {
+        "id": "ptosis",
+        "variable": "ptosis",
+        "title": "8. 眼睑下垂",
+        "required": true,
+        "dimension": "合计",
+        "options": [
+          {
+            "id": "o0",
+            "label": "0",
+            "score": 0
+          },
+          {
+            "id": "o1",
+            "label": "1",
+            "score": 1
+          },
+          {
+            "id": "o2",
+            "label": "2",
+            "score": 2
+          },
+          {
+            "id": "o3",
+            "label": "3",
+            "score": 3
+          }
+        ],
+        "help": "对照院内原表，录入本项已评定的分数。无法评估时请标记缺失。"
+      }
+    ],
+    "scoring_rules": "sum",
+    "missing_value_policy": "allow_incomplete"
+  },
+  {
+    "schema_version": 1,
+    "scale_id": "ns_qmg",
+    "version": 1,
+    "metadata": {
+      "name": "重症肌无力定量评分",
+      "abbreviation": "QMG",
+      "source": "MGFA · QMG 原版顺序，仅录入已评题分",
+      "direction": "低分更好",
+      "warning": "仅供虚拟录分测试。请对照院内原表，不包含正式施测说明。"
+    },
+    "language": "zh-CN",
+    "license": "自制分项记录模板。未核验院内授权，不含授权版问卷原文。",
+    "author": "NeuroScale",
+    "references": [
+      "https://myasthenia.org/mg-research/for-medical-professionals/medical-training-cme/"
+    ],
+    "disease_category": "重症肌无力",
+    "dimensions": [
+      "合计"
+    ],
+    "response_options": [
+      {
+        "id": "p0",
+        "label": "0",
+        "score": 0
+      },
+      {
+        "id": "p1",
+        "label": "1",
+        "score": 1
+      }
+    ],
+    "items": [
+      {
+        "id": "diplopia",
+        "variable": "diplopia",
+        "title": "1. 复视",
+        "required": true,
+        "dimension": "合计",
+        "options": [
+          {
+            "id": "o0",
+            "label": "0",
+            "score": 0
+          },
+          {
+            "id": "o1",
+            "label": "1",
+            "score": 1
+          },
+          {
+            "id": "o2",
+            "label": "2",
+            "score": 2
+          },
+          {
+            "id": "o3",
+            "label": "3",
+            "score": 3
+          }
+        ],
+        "help": "对照院内原表，录入本项已评定的分数。无法评估时请标记缺失。"
+      },
+      {
+        "id": "ptosis",
+        "variable": "ptosis",
+        "title": "2. 眼睑下垂",
+        "required": true,
+        "dimension": "合计",
+        "options": [
+          {
+            "id": "o0",
+            "label": "0",
+            "score": 0
+          },
+          {
+            "id": "o1",
+            "label": "1",
+            "score": 1
+          },
+          {
+            "id": "o2",
+            "label": "2",
+            "score": 2
+          },
+          {
+            "id": "o3",
+            "label": "3",
+            "score": 3
+          }
+        ],
+        "help": "对照院内原表，录入本项已评定的分数。无法评估时请标记缺失。"
+      },
+      {
+        "id": "facial",
+        "variable": "facial",
+        "title": "3. 面肌",
+        "required": true,
+        "dimension": "合计",
+        "options": [
+          {
+            "id": "o0",
+            "label": "0",
+            "score": 0
+          },
+          {
+            "id": "o1",
+            "label": "1",
+            "score": 1
+          },
+          {
+            "id": "o2",
+            "label": "2",
+            "score": 2
+          },
+          {
+            "id": "o3",
+            "label": "3",
+            "score": 3
+          }
+        ],
+        "help": "对照院内原表，录入本项已评定的分数。无法评估时请标记缺失。"
+      },
+      {
+        "id": "swallow",
+        "variable": "swallow",
+        "title": "4. 吞咽",
+        "required": true,
+        "dimension": "合计",
+        "options": [
+          {
+            "id": "o0",
+            "label": "0",
+            "score": 0
+          },
+          {
+            "id": "o1",
+            "label": "1",
+            "score": 1
+          },
+          {
+            "id": "o2",
+            "label": "2",
+            "score": 2
+          },
+          {
+            "id": "o3",
+            "label": "3",
+            "score": 3
+          }
+        ],
+        "help": "对照院内原表，录入本项已评定的分数。无法评估时请标记缺失。"
+      },
+      {
+        "id": "speech",
+        "variable": "speech",
+        "title": "5. 言语",
+        "required": true,
+        "dimension": "合计",
+        "options": [
+          {
+            "id": "o0",
+            "label": "0",
+            "score": 0
+          },
+          {
+            "id": "o1",
+            "label": "1",
+            "score": 1
+          },
+          {
+            "id": "o2",
+            "label": "2",
+            "score": 2
+          },
+          {
+            "id": "o3",
+            "label": "3",
+            "score": 3
+          }
+        ],
+        "help": "对照院内原表，录入本项已评定的分数。无法评估时请标记缺失。"
+      },
+      {
+        "id": "arm_r",
+        "variable": "arm_r",
+        "title": "6. 右上肢",
+        "required": true,
+        "dimension": "合计",
+        "options": [
+          {
+            "id": "o0",
+            "label": "0",
+            "score": 0
+          },
+          {
+            "id": "o1",
+            "label": "1",
+            "score": 1
+          },
+          {
+            "id": "o2",
+            "label": "2",
+            "score": 2
+          },
+          {
+            "id": "o3",
+            "label": "3",
+            "score": 3
+          }
+        ],
+        "help": "对照院内原表，录入本项已评定的分数。无法评估时请标记缺失。"
+      },
+      {
+        "id": "arm_l",
+        "variable": "arm_l",
+        "title": "7. 左上肢",
+        "required": true,
+        "dimension": "合计",
+        "options": [
+          {
+            "id": "o0",
+            "label": "0",
+            "score": 0
+          },
+          {
+            "id": "o1",
+            "label": "1",
+            "score": 1
+          },
+          {
+            "id": "o2",
+            "label": "2",
+            "score": 2
+          },
+          {
+            "id": "o3",
+            "label": "3",
+            "score": 3
+          }
+        ],
+        "help": "对照院内原表，录入本项已评定的分数。无法评估时请标记缺失。"
+      },
+      {
+        "id": "fvc",
+        "variable": "fvc",
+        "title": "8. 用力肺活量",
+        "required": true,
+        "dimension": "合计",
+        "options": [
+          {
+            "id": "o0",
+            "label": "0",
+            "score": 0
+          },
+          {
+            "id": "o1",
+            "label": "1",
+            "score": 1
+          },
+          {
+            "id": "o2",
+            "label": "2",
+            "score": 2
+          },
+          {
+            "id": "o3",
+            "label": "3",
+            "score": 3
+          }
+        ],
+        "help": "对照院内原表，录入本项已评定的分数。无法评估时请标记缺失。"
+      },
+      {
+        "id": "grip_r",
+        "variable": "grip_r",
+        "title": "9. 右手握力",
+        "required": true,
+        "dimension": "合计",
+        "options": [
+          {
+            "id": "o0",
+            "label": "0",
+            "score": 0
+          },
+          {
+            "id": "o1",
+            "label": "1",
+            "score": 1
+          },
+          {
+            "id": "o2",
+            "label": "2",
+            "score": 2
+          },
+          {
+            "id": "o3",
+            "label": "3",
+            "score": 3
+          }
+        ],
+        "help": "对照院内原表，录入本项已评定的分数。无法评估时请标记缺失。"
+      },
+      {
+        "id": "grip_l",
+        "variable": "grip_l",
+        "title": "10. 左手握力",
+        "required": true,
+        "dimension": "合计",
+        "options": [
+          {
+            "id": "o0",
+            "label": "0",
+            "score": 0
+          },
+          {
+            "id": "o1",
+            "label": "1",
+            "score": 1
+          },
+          {
+            "id": "o2",
+            "label": "2",
+            "score": 2
+          },
+          {
+            "id": "o3",
+            "label": "3",
+            "score": 3
+          }
+        ],
+        "help": "对照院内原表，录入本项已评定的分数。无法评估时请标记缺失。"
+      },
+      {
+        "id": "head",
+        "variable": "head",
+        "title": "11. 抬头",
+        "required": true,
+        "dimension": "合计",
+        "options": [
+          {
+            "id": "o0",
+            "label": "0",
+            "score": 0
+          },
+          {
+            "id": "o1",
+            "label": "1",
+            "score": 1
+          },
+          {
+            "id": "o2",
+            "label": "2",
+            "score": 2
+          },
+          {
+            "id": "o3",
+            "label": "3",
+            "score": 3
+          }
+        ],
+        "help": "对照院内原表，录入本项已评定的分数。无法评估时请标记缺失。"
+      },
+      {
+        "id": "leg_r",
+        "variable": "leg_r",
+        "title": "12. 右下肢",
+        "required": true,
+        "dimension": "合计",
+        "options": [
+          {
+            "id": "o0",
+            "label": "0",
+            "score": 0
+          },
+          {
+            "id": "o1",
+            "label": "1",
+            "score": 1
+          },
+          {
+            "id": "o2",
+            "label": "2",
+            "score": 2
+          },
+          {
+            "id": "o3",
+            "label": "3",
+            "score": 3
+          }
+        ],
+        "help": "对照院内原表，录入本项已评定的分数。无法评估时请标记缺失。"
+      },
+      {
+        "id": "leg_l",
+        "variable": "leg_l",
+        "title": "13. 左下肢",
+        "required": true,
+        "dimension": "合计",
+        "options": [
+          {
+            "id": "o0",
+            "label": "0",
+            "score": 0
+          },
+          {
+            "id": "o1",
+            "label": "1",
+            "score": 1
+          },
+          {
+            "id": "o2",
+            "label": "2",
+            "score": 2
+          },
+          {
+            "id": "o3",
+            "label": "3",
+            "score": 3
+          }
+        ],
+        "help": "对照院内原表，录入本项已评定的分数。无法评估时请标记缺失。"
+      }
+    ],
+    "scoring_rules": "sum",
+    "missing_value_policy": "allow_incomplete"
+  },
+  {
+    "schema_version": 1,
+    "scale_id": "ns_als",
+    "version": 1,
+    "metadata": {
+      "name": "肌萎缩侧索硬化功能",
+      "abbreviation": "ALSFRS-R",
+      "source": "ALSFRS-R · 12 项录分",
+      "direction": "高分更好",
+      "warning": "仅供虚拟录分测试。请对照院内原表，不包含正式施测说明。"
+    },
+    "language": "zh-CN",
+    "license": "自制分项记录模板。未核验院内授权，不含授权版问卷原文。",
+    "author": "NeuroScale",
+    "references": [
+      "https://loinc.org/82954-9/panel"
+    ],
+    "disease_category": "运动神经元病",
+    "dimensions": [
+      "合计"
+    ],
+    "response_options": [
+      {
+        "id": "p0",
+        "label": "0",
+        "score": 0
+      },
+      {
+        "id": "p1",
+        "label": "1",
+        "score": 1
+      }
+    ],
+    "items": [
+      {
+        "id": "speech",
+        "variable": "speech",
+        "title": "1. 言语",
+        "required": true,
+        "dimension": "合计",
+        "options": [
+          {
+            "id": "o0",
+            "label": "0",
+            "score": 0
+          },
+          {
+            "id": "o1",
+            "label": "1",
+            "score": 1
+          },
+          {
+            "id": "o2",
+            "label": "2",
+            "score": 2
+          },
+          {
+            "id": "o3",
+            "label": "3",
+            "score": 3
+          },
+          {
+            "id": "o4",
+            "label": "4",
+            "score": 4
+          }
+        ],
+        "help": "对照院内原表，录入本项已评定的分数。无法评估时请标记缺失。"
+      },
+      {
+        "id": "saliva",
+        "variable": "saliva",
+        "title": "2. 唾液",
+        "required": true,
+        "dimension": "合计",
+        "options": [
+          {
+            "id": "o0",
+            "label": "0",
+            "score": 0
+          },
+          {
+            "id": "o1",
+            "label": "1",
+            "score": 1
+          },
+          {
+            "id": "o2",
+            "label": "2",
+            "score": 2
+          },
+          {
+            "id": "o3",
+            "label": "3",
+            "score": 3
+          },
+          {
+            "id": "o4",
+            "label": "4",
+            "score": 4
+          }
+        ],
+        "help": "对照院内原表，录入本项已评定的分数。无法评估时请标记缺失。"
+      },
+      {
+        "id": "swallow",
+        "variable": "swallow",
+        "title": "3. 吞咽",
+        "required": true,
+        "dimension": "合计",
+        "options": [
+          {
+            "id": "o0",
+            "label": "0",
+            "score": 0
+          },
+          {
+            "id": "o1",
+            "label": "1",
+            "score": 1
+          },
+          {
+            "id": "o2",
+            "label": "2",
+            "score": 2
+          },
+          {
+            "id": "o3",
+            "label": "3",
+            "score": 3
+          },
+          {
+            "id": "o4",
+            "label": "4",
+            "score": 4
+          }
+        ],
+        "help": "对照院内原表，录入本项已评定的分数。无法评估时请标记缺失。"
+      },
+      {
+        "id": "write",
+        "variable": "write",
+        "title": "4. 书写",
+        "required": true,
+        "dimension": "合计",
+        "options": [
+          {
+            "id": "o0",
+            "label": "0",
+            "score": 0
+          },
+          {
+            "id": "o1",
+            "label": "1",
+            "score": 1
+          },
+          {
+            "id": "o2",
+            "label": "2",
+            "score": 2
+          },
+          {
+            "id": "o3",
+            "label": "3",
+            "score": 3
+          },
+          {
+            "id": "o4",
+            "label": "4",
+            "score": 4
+          }
+        ],
+        "help": "对照院内原表，录入本项已评定的分数。无法评估时请标记缺失。"
+      },
+      {
+        "id": "meals",
+        "variable": "meals",
+        "title": "5. 进食操作（按管饲情况仅录一项）",
+        "required": true,
+        "dimension": "合计",
+        "options": [
+          {
+            "id": "o0",
+            "label": "0",
+            "score": 0
+          },
+          {
+            "id": "o1",
+            "label": "1",
+            "score": 1
+          },
+          {
+            "id": "o2",
+            "label": "2",
+            "score": 2
+          },
+          {
+            "id": "o3",
+            "label": "3",
+            "score": 3
+          },
+          {
+            "id": "o4",
+            "label": "4",
+            "score": 4
+          }
+        ],
+        "help": "对照院内原表，录入本项已评定的分数。无法评估时请标记缺失。"
+      },
+      {
+        "id": "dress",
+        "variable": "dress",
+        "title": "6. 穿衣与清洁",
+        "required": true,
+        "dimension": "合计",
+        "options": [
+          {
+            "id": "o0",
+            "label": "0",
+            "score": 0
+          },
+          {
+            "id": "o1",
+            "label": "1",
+            "score": 1
+          },
+          {
+            "id": "o2",
+            "label": "2",
+            "score": 2
+          },
+          {
+            "id": "o3",
+            "label": "3",
+            "score": 3
+          },
+          {
+            "id": "o4",
+            "label": "4",
+            "score": 4
+          }
+        ],
+        "help": "对照院内原表，录入本项已评定的分数。无法评估时请标记缺失。"
+      },
+      {
+        "id": "bed",
+        "variable": "bed",
+        "title": "7. 床上活动",
+        "required": true,
+        "dimension": "合计",
+        "options": [
+          {
+            "id": "o0",
+            "label": "0",
+            "score": 0
+          },
+          {
+            "id": "o1",
+            "label": "1",
+            "score": 1
+          },
+          {
+            "id": "o2",
+            "label": "2",
+            "score": 2
+          },
+          {
+            "id": "o3",
+            "label": "3",
+            "score": 3
+          },
+          {
+            "id": "o4",
+            "label": "4",
+            "score": 4
+          }
+        ],
+        "help": "对照院内原表，录入本项已评定的分数。无法评估时请标记缺失。"
+      },
+      {
+        "id": "walk",
+        "variable": "walk",
+        "title": "8. 行走",
+        "required": true,
+        "dimension": "合计",
+        "options": [
+          {
+            "id": "o0",
+            "label": "0",
+            "score": 0
+          },
+          {
+            "id": "o1",
+            "label": "1",
+            "score": 1
+          },
+          {
+            "id": "o2",
+            "label": "2",
+            "score": 2
+          },
+          {
+            "id": "o3",
+            "label": "3",
+            "score": 3
+          },
+          {
+            "id": "o4",
+            "label": "4",
+            "score": 4
+          }
+        ],
+        "help": "对照院内原表，录入本项已评定的分数。无法评估时请标记缺失。"
+      },
+      {
+        "id": "stairs",
+        "variable": "stairs",
+        "title": "9. 楼梯",
+        "required": true,
+        "dimension": "合计",
+        "options": [
+          {
+            "id": "o0",
+            "label": "0",
+            "score": 0
+          },
+          {
+            "id": "o1",
+            "label": "1",
+            "score": 1
+          },
+          {
+            "id": "o2",
+            "label": "2",
+            "score": 2
+          },
+          {
+            "id": "o3",
+            "label": "3",
+            "score": 3
+          },
+          {
+            "id": "o4",
+            "label": "4",
+            "score": 4
+          }
+        ],
+        "help": "对照院内原表，录入本项已评定的分数。无法评估时请标记缺失。"
+      },
+      {
+        "id": "dyspnea",
+        "variable": "dyspnea",
+        "title": "10. 气促",
+        "required": true,
+        "dimension": "合计",
+        "options": [
+          {
+            "id": "o0",
+            "label": "0",
+            "score": 0
+          },
+          {
+            "id": "o1",
+            "label": "1",
+            "score": 1
+          },
+          {
+            "id": "o2",
+            "label": "2",
+            "score": 2
+          },
+          {
+            "id": "o3",
+            "label": "3",
+            "score": 3
+          },
+          {
+            "id": "o4",
+            "label": "4",
+            "score": 4
+          }
+        ],
+        "help": "对照院内原表，录入本项已评定的分数。无法评估时请标记缺失。"
+      },
+      {
+        "id": "orthopnea",
+        "variable": "orthopnea",
+        "title": "11. 平卧呼吸",
+        "required": true,
+        "dimension": "合计",
+        "options": [
+          {
+            "id": "o0",
+            "label": "0",
+            "score": 0
+          },
+          {
+            "id": "o1",
+            "label": "1",
+            "score": 1
+          },
+          {
+            "id": "o2",
+            "label": "2",
+            "score": 2
+          },
+          {
+            "id": "o3",
+            "label": "3",
+            "score": 3
+          },
+          {
+            "id": "o4",
+            "label": "4",
+            "score": 4
+          }
+        ],
+        "help": "对照院内原表，录入本项已评定的分数。无法评估时请标记缺失。"
+      },
+      {
+        "id": "ventilation",
+        "variable": "ventilation",
+        "title": "12. 通气支持",
+        "required": true,
+        "dimension": "合计",
+        "options": [
+          {
+            "id": "o0",
+            "label": "0",
+            "score": 0
+          },
+          {
+            "id": "o1",
+            "label": "1",
+            "score": 1
+          },
+          {
+            "id": "o2",
+            "label": "2",
+            "score": 2
+          },
+          {
+            "id": "o3",
+            "label": "3",
+            "score": 3
+          },
+          {
+            "id": "o4",
+            "label": "4",
+            "score": 4
+          }
+        ],
+        "help": "对照院内原表，录入本项已评定的分数。无法评估时请标记缺失。"
+      }
+    ],
+    "scoring_rules": "sum",
+    "missing_value_policy": "allow_incomplete"
+  },
+  {
+    "schema_version": 1,
+    "scale_id": "ns_nihss",
+    "version": 1,
+    "metadata": {
+      "name": "卒中神经功能评分",
+      "abbreviation": "NIHSS",
+      "source": "NINDS · NIHSS 分项记录",
+      "direction": "低分更好",
+      "warning": "仅供虚拟录分测试。请对照院内原表，不包含正式施测说明。"
+    },
+    "language": "zh-CN",
+    "license": "自制分项记录模板。未核验院内授权，不含授权版问卷原文。",
+    "author": "NeuroScale",
+    "references": [
+      "https://www.ninds.nih.gov/health-information/stroke/assess-and-treat/nih-stroke-scale"
+    ],
+    "disease_category": "脑卒中",
+    "dimensions": [
+      "合计"
+    ],
+    "response_options": [
+      {
+        "id": "p0",
+        "label": "0",
+        "score": 0
+      },
+      {
+        "id": "p1",
+        "label": "1",
+        "score": 1
+      }
+    ],
+    "items": [
+      {
+        "id": "loc",
+        "variable": "loc",
+        "title": "1a·意识水平",
+        "required": true,
+        "dimension": "合计",
+        "options": [
+          {
+            "id": "o0",
+            "label": "0",
+            "score": 0
+          },
+          {
+            "id": "o1",
+            "label": "1",
+            "score": 1
+          },
+          {
+            "id": "o2",
+            "label": "2",
+            "score": 2
+          },
+          {
+            "id": "o3",
+            "label": "3",
+            "score": 3
+          }
+        ],
+        "help": "对照院内原表，录入本项已评定的分数。无法评估时请标记缺失。"
+      },
+      {
+        "id": "questions",
+        "variable": "questions",
+        "title": "1b·意识提问",
+        "required": true,
+        "dimension": "合计",
+        "options": [
+          {
+            "id": "o0",
+            "label": "0",
+            "score": 0
+          },
+          {
+            "id": "o1",
+            "label": "1",
+            "score": 1
+          },
+          {
+            "id": "o2",
+            "label": "2",
+            "score": 2
+          }
+        ],
+        "help": "对照院内原表，录入本项已评定的分数。无法评估时请标记缺失。"
+      },
+      {
+        "id": "commands",
+        "variable": "commands",
+        "title": "1c·执行指令",
+        "required": true,
+        "dimension": "合计",
+        "options": [
+          {
+            "id": "o0",
+            "label": "0",
+            "score": 0
+          },
+          {
+            "id": "o1",
+            "label": "1",
+            "score": 1
+          },
+          {
+            "id": "o2",
+            "label": "2",
+            "score": 2
+          }
+        ],
+        "help": "对照院内原表，录入本项已评定的分数。无法评估时请标记缺失。"
+      },
+      {
+        "id": "gaze",
+        "variable": "gaze",
+        "title": "2·凝视",
+        "required": true,
+        "dimension": "合计",
+        "options": [
+          {
+            "id": "o0",
+            "label": "0",
+            "score": 0
+          },
+          {
+            "id": "o1",
+            "label": "1",
+            "score": 1
+          },
+          {
+            "id": "o2",
+            "label": "2",
+            "score": 2
+          }
+        ],
+        "help": "对照院内原表，录入本项已评定的分数。无法评估时请标记缺失。"
+      },
+      {
+        "id": "visual",
+        "variable": "visual",
+        "title": "3·视野",
+        "required": true,
+        "dimension": "合计",
+        "options": [
+          {
+            "id": "o0",
+            "label": "0",
+            "score": 0
+          },
+          {
+            "id": "o1",
+            "label": "1",
+            "score": 1
+          },
+          {
+            "id": "o2",
+            "label": "2",
+            "score": 2
+          },
+          {
+            "id": "o3",
+            "label": "3",
+            "score": 3
+          }
+        ],
+        "help": "对照院内原表，录入本项已评定的分数。无法评估时请标记缺失。"
+      },
+      {
+        "id": "facial",
+        "variable": "facial",
+        "title": "4·面瘫",
+        "required": true,
+        "dimension": "合计",
+        "options": [
+          {
+            "id": "o0",
+            "label": "0",
+            "score": 0
+          },
+          {
+            "id": "o1",
+            "label": "1",
+            "score": 1
+          },
+          {
+            "id": "o2",
+            "label": "2",
+            "score": 2
+          },
+          {
+            "id": "o3",
+            "label": "3",
+            "score": 3
+          }
+        ],
+        "help": "对照院内原表，录入本项已评定的分数。无法评估时请标记缺失。"
+      },
+      {
+        "id": "arm_l",
+        "variable": "arm_l",
+        "title": "5a·左上肢",
+        "required": true,
+        "dimension": "合计",
+        "options": [
+          {
+            "id": "o0",
+            "label": "0",
+            "score": 0
+          },
+          {
+            "id": "o1",
+            "label": "1",
+            "score": 1
+          },
+          {
+            "id": "o2",
+            "label": "2",
+            "score": 2
+          },
+          {
+            "id": "o3",
+            "label": "3",
+            "score": 3
+          },
+          {
+            "id": "o4",
+            "label": "4",
+            "score": 4
+          }
+        ],
+        "help": "对照院内原表，录入本项已评定的分数。无法评估时请标记缺失。"
+      },
+      {
+        "id": "arm_r",
+        "variable": "arm_r",
+        "title": "5b·右上肢",
+        "required": true,
+        "dimension": "合计",
+        "options": [
+          {
+            "id": "o0",
+            "label": "0",
+            "score": 0
+          },
+          {
+            "id": "o1",
+            "label": "1",
+            "score": 1
+          },
+          {
+            "id": "o2",
+            "label": "2",
+            "score": 2
+          },
+          {
+            "id": "o3",
+            "label": "3",
+            "score": 3
+          },
+          {
+            "id": "o4",
+            "label": "4",
+            "score": 4
+          }
+        ],
+        "help": "对照院内原表，录入本项已评定的分数。无法评估时请标记缺失。"
+      },
+      {
+        "id": "leg_l",
+        "variable": "leg_l",
+        "title": "6a·左下肢",
+        "required": true,
+        "dimension": "合计",
+        "options": [
+          {
+            "id": "o0",
+            "label": "0",
+            "score": 0
+          },
+          {
+            "id": "o1",
+            "label": "1",
+            "score": 1
+          },
+          {
+            "id": "o2",
+            "label": "2",
+            "score": 2
+          },
+          {
+            "id": "o3",
+            "label": "3",
+            "score": 3
+          },
+          {
+            "id": "o4",
+            "label": "4",
+            "score": 4
+          }
+        ],
+        "help": "对照院内原表，录入本项已评定的分数。无法评估时请标记缺失。"
+      },
+      {
+        "id": "leg_r",
+        "variable": "leg_r",
+        "title": "6b·右下肢",
+        "required": true,
+        "dimension": "合计",
+        "options": [
+          {
+            "id": "o0",
+            "label": "0",
+            "score": 0
+          },
+          {
+            "id": "o1",
+            "label": "1",
+            "score": 1
+          },
+          {
+            "id": "o2",
+            "label": "2",
+            "score": 2
+          },
+          {
+            "id": "o3",
+            "label": "3",
+            "score": 3
+          },
+          {
+            "id": "o4",
+            "label": "4",
+            "score": 4
+          }
+        ],
+        "help": "对照院内原表，录入本项已评定的分数。无法评估时请标记缺失。"
+      },
+      {
+        "id": "ataxia",
+        "variable": "ataxia",
+        "title": "7·肢体共济",
+        "required": true,
+        "dimension": "合计",
+        "options": [
+          {
+            "id": "o0",
+            "label": "0",
+            "score": 0
+          },
+          {
+            "id": "o1",
+            "label": "1",
+            "score": 1
+          },
+          {
+            "id": "o2",
+            "label": "2",
+            "score": 2
+          }
+        ],
+        "help": "对照院内原表，录入本项已评定的分数。无法评估时请标记缺失。"
+      },
+      {
+        "id": "sensory",
+        "variable": "sensory",
+        "title": "8·感觉",
+        "required": true,
+        "dimension": "合计",
+        "options": [
+          {
+            "id": "o0",
+            "label": "0",
+            "score": 0
+          },
+          {
+            "id": "o1",
+            "label": "1",
+            "score": 1
+          },
+          {
+            "id": "o2",
+            "label": "2",
+            "score": 2
+          }
+        ],
+        "help": "对照院内原表，录入本项已评定的分数。无法评估时请标记缺失。"
+      },
+      {
+        "id": "language",
+        "variable": "language",
+        "title": "9·语言",
+        "required": true,
+        "dimension": "合计",
+        "options": [
+          {
+            "id": "o0",
+            "label": "0",
+            "score": 0
+          },
+          {
+            "id": "o1",
+            "label": "1",
+            "score": 1
+          },
+          {
+            "id": "o2",
+            "label": "2",
+            "score": 2
+          },
+          {
+            "id": "o3",
+            "label": "3",
+            "score": 3
+          }
+        ],
+        "help": "对照院内原表，录入本项已评定的分数。无法评估时请标记缺失。"
+      },
+      {
+        "id": "dysarthria",
+        "variable": "dysarthria",
+        "title": "10·构音",
+        "required": true,
+        "dimension": "合计",
+        "options": [
+          {
+            "id": "o0",
+            "label": "0",
+            "score": 0
+          },
+          {
+            "id": "o1",
+            "label": "1",
+            "score": 1
+          },
+          {
+            "id": "o2",
+            "label": "2",
+            "score": 2
+          }
+        ],
+        "help": "对照院内原表，录入本项已评定的分数。无法评估时请标记缺失。"
+      },
+      {
+        "id": "neglect",
+        "variable": "neglect",
+        "title": "11·忽视",
+        "required": true,
+        "dimension": "合计",
+        "options": [
+          {
+            "id": "o0",
+            "label": "0",
+            "score": 0
+          },
+          {
+            "id": "o1",
+            "label": "1",
+            "score": 1
+          },
+          {
+            "id": "o2",
+            "label": "2",
+            "score": 2
+          }
+        ],
+        "help": "对照院内原表，录入本项已评定的分数。无法评估时请标记缺失。"
+      }
+    ],
+    "scoring_rules": "sum",
+    "missing_value_policy": "allow_incomplete"
+  },
+  {
+    "schema_version": 1,
+    "scale_id": "ns_ais_aps",
+    "version": 1,
+    "metadata": {
+      "name": "缺血性卒中相关肺炎",
+      "abbreviation": "AIS-APS",
+      "source": "卒中相关性肺炎诊治中国专家共识（2019更新版）表1",
+      "direction": "低分更好",
+      "warning": "按 2019 中国共识表 1 分项计算，仅供虚拟验证，不作风险判定。"
+    },
+    "language": "zh-CN",
+    "license": "自制分项记录模板。未核验院内授权，不含授权版问卷原文。",
+    "author": "NeuroScale",
+    "references": [
+      "https://cmab.yiigle.com/uploads/guide_html/%E5%8D%92%E4%B8%AD%E7%9B%B8%E5%85%B3%E6%80%A7%E8%82%BA%E7%82%8E%E8%AF%8A%E6%B2%BB%E4%B8%AD%E5%9B%BD%E4%B8%93%E5%AE%B6%E5%85%B1%E8%AF%86%EF%BC%882019%E6%9B%B4%E6%96%B0%E7%89%88%EF%BC%89.html"
+    ],
+    "disease_category": "卒中相关性肺炎",
+    "dimensions": [
+      "合计"
+    ],
+    "response_options": [
+      {
+        "id": "p0",
+        "label": "0",
+        "score": 0
+      },
+      {
+        "id": "p1",
+        "label": "1",
+        "score": 1
+      }
+    ],
+    "items": [
+      {
+        "id": "age",
+        "variable": "age",
+        "title": "年龄（周岁）",
+        "required": true,
+        "dimension": "合计",
+        "options": [
+          {
+            "id": "o0",
+            "label": "≤59",
+            "score": 0
+          },
+          {
+            "id": "o1",
+            "label": "60–69",
+            "score": 2
+          },
+          {
+            "id": "o2",
+            "label": "70–79",
+            "score": 5
+          },
+          {
+            "id": "o3",
+            "label": "≥80",
+            "score": 7
+          }
+        ]
+      },
+      {
+        "id": "af",
+        "variable": "af",
+        "title": "房颤史",
+        "required": true,
+        "dimension": "合计",
+        "options": [
+          {
+            "id": "o0",
+            "label": "无",
+            "score": 0
+          },
+          {
+            "id": "o1",
+            "label": "有",
+            "score": 1
+          }
+        ]
+      },
+      {
+        "id": "chf",
+        "variable": "chf",
+        "title": "充血性心衰史",
+        "required": true,
+        "dimension": "合计",
+        "options": [
+          {
+            "id": "o0",
+            "label": "无",
+            "score": 0
+          },
+          {
+            "id": "o1",
+            "label": "有",
+            "score": 3
+          }
+        ]
+      },
+      {
+        "id": "copd",
+        "variable": "copd",
+        "title": "慢阻肺史",
+        "required": true,
+        "dimension": "合计",
+        "options": [
+          {
+            "id": "o0",
+            "label": "无",
+            "score": 0
+          },
+          {
+            "id": "o1",
+            "label": "有",
+            "score": 3
+          }
+        ]
+      },
+      {
+        "id": "smoking",
+        "variable": "smoking",
+        "title": "吸烟史",
+        "required": true,
+        "dimension": "合计",
+        "options": [
+          {
+            "id": "o0",
+            "label": "无",
+            "score": 0
+          },
+          {
+            "id": "o1",
+            "label": "有",
+            "score": 1
+          }
+        ]
+      },
+      {
+        "id": "dependency",
+        "variable": "dependency",
+        "title": "卒中前依赖（mRS ≥3）",
+        "required": true,
+        "dimension": "合计",
+        "options": [
+          {
+            "id": "o0",
+            "label": "无",
+            "score": 0
+          },
+          {
+            "id": "o1",
+            "label": "有",
+            "score": 2
+          }
+        ]
+      },
+      {
+        "id": "nihss",
+        "variable": "nihss",
+        "title": "入院 NIHSS",
+        "required": true,
+        "dimension": "合计",
+        "options": [
+          {
+            "id": "o0",
+            "label": "0–4",
+            "score": 0
+          },
+          {
+            "id": "o1",
+            "label": "5–9",
+            "score": 2
+          },
+          {
+            "id": "o2",
+            "label": "10–14",
+            "score": 5
+          },
+          {
+            "id": "o3",
+            "label": "15–42",
+            "score": 8
+          }
+        ]
+      },
+      {
+        "id": "gcs",
+        "variable": "gcs",
+        "title": "入院 GCS",
+        "required": true,
+        "dimension": "合计",
+        "options": [
+          {
+            "id": "o0",
+            "label": "3–8",
+            "score": 3
+          },
+          {
+            "id": "o1",
+            "label": "9–12",
+            "score": 0
+          },
+          {
+            "id": "o2",
+            "label": "13–15",
+            "score": 0
+          }
+        ]
+      },
+      {
+        "id": "dysphagia",
+        "variable": "dysphagia",
+        "title": "吞咽障碍",
+        "required": true,
+        "dimension": "合计",
+        "options": [
+          {
+            "id": "o0",
+            "label": "无",
+            "score": 0
+          },
+          {
+            "id": "o1",
+            "label": "有",
+            "score": 3
+          }
+        ]
+      },
+      {
+        "id": "ocsp",
+        "variable": "ocsp",
+        "title": "OCSP 梗死分型",
+        "required": true,
+        "dimension": "合计",
+        "options": [
+          {
+            "id": "o0",
+            "label": "腔隙性",
+            "score": 0
+          },
+          {
+            "id": "o1",
+            "label": "部分前循环",
+            "score": 0
+          },
+          {
+            "id": "o2",
+            "label": "完全前循环",
+            "score": 2
+          },
+          {
+            "id": "o3",
+            "label": "后循环",
+            "score": 2
+          }
+        ]
+      },
+      {
+        "id": "glucose",
+        "variable": "glucose",
+        "title": "入院血糖（mmol/L，按一位小数）",
+        "required": true,
+        "dimension": "合计",
+        "options": [
+          {
+            "id": "o0",
+            "label": "≤11.0",
+            "score": 0
+          },
+          {
+            "id": "o1",
+            "label": "≥11.1",
+            "score": 2
+          }
+        ]
+      }
+    ],
+    "scoring_rules": "sum",
+    "missing_value_policy": "allow_incomplete"
+  },
+  {
+    "schema_version": 1,
+    "scale_id": "ns_ich_aps_a",
+    "version": 1,
+    "metadata": {
+      "name": "脑出血肺炎 · 不含体积",
+      "abbreviation": "ICH-APS-A",
+      "source": "卒中相关性肺炎诊治中国专家共识（2019更新版）表1",
+      "direction": "低分更好",
+      "warning": "按 2019 中国共识表 1 分项计算，仅供虚拟验证，不作风险判定。"
+    },
+    "language": "zh-CN",
+    "license": "自制分项记录模板。未核验院内授权，不含授权版问卷原文。",
+    "author": "NeuroScale",
+    "references": [
+      "https://cmab.yiigle.com/uploads/guide_html/%E5%8D%92%E4%B8%AD%E7%9B%B8%E5%85%B3%E6%80%A7%E8%82%BA%E7%82%8E%E8%AF%8A%E6%B2%BB%E4%B8%AD%E5%9B%BD%E4%B8%93%E5%AE%B6%E5%85%B1%E8%AF%86%EF%BC%882019%E6%9B%B4%E6%96%B0%E7%89%88%EF%BC%89.html"
+    ],
+    "disease_category": "卒中相关性肺炎",
+    "dimensions": [
+      "合计"
+    ],
+    "response_options": [
+      {
+        "id": "p0",
+        "label": "0",
+        "score": 0
+      },
+      {
+        "id": "p1",
+        "label": "1",
+        "score": 1
+      }
+    ],
+    "items": [
+      {
+        "id": "age",
+        "variable": "age",
+        "title": "年龄（周岁）",
+        "required": true,
+        "dimension": "合计",
+        "options": [
+          {
+            "id": "o0",
+            "label": "≤59",
+            "score": 0
+          },
+          {
+            "id": "o1",
+            "label": "60–69",
+            "score": 2
+          },
+          {
+            "id": "o2",
+            "label": "70–79",
+            "score": 3
+          },
+          {
+            "id": "o3",
+            "label": "≥80",
+            "score": 5
+          }
+        ]
+      },
+      {
+        "id": "smoking",
+        "variable": "smoking",
+        "title": "吸烟史",
+        "required": true,
+        "dimension": "合计",
+        "options": [
+          {
+            "id": "o0",
+            "label": "无",
+            "score": 0
+          },
+          {
+            "id": "o1",
+            "label": "有",
+            "score": 1
+          }
+        ]
+      },
+      {
+        "id": "alcohol",
+        "variable": "alcohol",
+        "title": "大量饮酒史",
+        "required": true,
+        "dimension": "合计",
+        "options": [
+          {
+            "id": "o0",
+            "label": "无",
+            "score": 0
+          },
+          {
+            "id": "o1",
+            "label": "有",
+            "score": 1
+          }
+        ]
+      },
+      {
+        "id": "copd",
+        "variable": "copd",
+        "title": "慢阻肺史",
+        "required": true,
+        "dimension": "合计",
+        "options": [
+          {
+            "id": "o0",
+            "label": "无",
+            "score": 0
+          },
+          {
+            "id": "o1",
+            "label": "有",
+            "score": 5
+          }
+        ]
+      },
+      {
+        "id": "dependency",
+        "variable": "dependency",
+        "title": "卒中前依赖（mRS ≥3）",
+        "required": true,
+        "dimension": "合计",
+        "options": [
+          {
+            "id": "o0",
+            "label": "无",
+            "score": 0
+          },
+          {
+            "id": "o1",
+            "label": "有",
+            "score": 2
+          }
+        ]
+      },
+      {
+        "id": "nihss",
+        "variable": "nihss",
+        "title": "入院 NIHSS",
+        "required": true,
+        "dimension": "合计",
+        "options": [
+          {
+            "id": "o0",
+            "label": "0–5",
+            "score": 0
+          },
+          {
+            "id": "o1",
+            "label": "6–10",
+            "score": 1
+          },
+          {
+            "id": "o2",
+            "label": "11–15",
+            "score": 2
+          },
+          {
+            "id": "o3",
+            "label": "16–42",
+            "score": 3
+          }
+        ]
+      },
+      {
+        "id": "gcs",
+        "variable": "gcs",
+        "title": "入院 GCS",
+        "required": true,
+        "dimension": "合计",
+        "options": [
+          {
+            "id": "o0",
+            "label": "15",
+            "score": 0
+          },
+          {
+            "id": "o1",
+            "label": "13–14",
+            "score": 2
+          },
+          {
+            "id": "o2",
+            "label": "9–12",
+            "score": 2
+          },
+          {
+            "id": "o3",
+            "label": "3–8",
+            "score": 2
+          }
+        ]
+      },
+      {
+        "id": "dysphagia",
+        "variable": "dysphagia",
+        "title": "吞咽障碍",
+        "required": true,
+        "dimension": "合计",
+        "options": [
+          {
+            "id": "o0",
+            "label": "无",
+            "score": 0
+          },
+          {
+            "id": "o1",
+            "label": "有",
+            "score": 2
+          }
+        ]
+      },
+      {
+        "id": "site",
+        "variable": "site",
+        "title": "出血位置",
+        "required": true,
+        "dimension": "合计",
+        "options": [
+          {
+            "id": "o0",
+            "label": "幕上",
+            "score": 0
+          },
+          {
+            "id": "o1",
+            "label": "幕下",
+            "score": 1
+          }
+        ]
+      },
+      {
+        "id": "ivh",
+        "variable": "ivh",
+        "title": "出血进入脑室",
+        "required": true,
+        "dimension": "合计",
+        "options": [
+          {
+            "id": "o0",
+            "label": "无",
+            "score": 0
+          },
+          {
+            "id": "o1",
+            "label": "有",
+            "score": 1
+          }
+        ]
+      }
+    ],
+    "scoring_rules": "sum",
+    "missing_value_policy": "allow_incomplete"
+  },
+  {
+    "schema_version": 1,
+    "scale_id": "ns_ich_aps_b",
+    "version": 1,
+    "metadata": {
+      "name": "脑出血肺炎 · 含体积",
+      "abbreviation": "ICH-APS-B",
+      "source": "卒中相关性肺炎诊治中国专家共识（2019更新版）表1",
+      "direction": "低分更好",
+      "warning": "按 2019 中国共识表 1 分项计算，仅供虚拟验证，不作风险判定。"
+    },
+    "language": "zh-CN",
+    "license": "自制分项记录模板。未核验院内授权，不含授权版问卷原文。",
+    "author": "NeuroScale",
+    "references": [
+      "https://cmab.yiigle.com/uploads/guide_html/%E5%8D%92%E4%B8%AD%E7%9B%B8%E5%85%B3%E6%80%A7%E8%82%BA%E7%82%8E%E8%AF%8A%E6%B2%BB%E4%B8%AD%E5%9B%BD%E4%B8%93%E5%AE%B6%E5%85%B1%E8%AF%86%EF%BC%882019%E6%9B%B4%E6%96%B0%E7%89%88%EF%BC%89.html"
+    ],
+    "disease_category": "卒中相关性肺炎",
+    "dimensions": [
+      "合计"
+    ],
+    "response_options": [
+      {
+        "id": "p0",
+        "label": "0",
+        "score": 0
+      },
+      {
+        "id": "p1",
+        "label": "1",
+        "score": 1
+      }
+    ],
+    "items": [
+      {
+        "id": "age",
+        "variable": "age",
+        "title": "年龄（周岁）",
+        "required": true,
+        "dimension": "合计",
+        "options": [
+          {
+            "id": "o0",
+            "label": "≤59",
+            "score": 0
+          },
+          {
+            "id": "o1",
+            "label": "60–69",
+            "score": 2
+          },
+          {
+            "id": "o2",
+            "label": "70–79",
+            "score": 3
+          },
+          {
+            "id": "o3",
+            "label": "≥80",
+            "score": 5
+          }
+        ]
+      },
+      {
+        "id": "smoking",
+        "variable": "smoking",
+        "title": "吸烟史",
+        "required": true,
+        "dimension": "合计",
+        "options": [
+          {
+            "id": "o0",
+            "label": "无",
+            "score": 0
+          },
+          {
+            "id": "o1",
+            "label": "有",
+            "score": 1
+          }
+        ]
+      },
+      {
+        "id": "alcohol",
+        "variable": "alcohol",
+        "title": "大量饮酒史",
+        "required": true,
+        "dimension": "合计",
+        "options": [
+          {
+            "id": "o0",
+            "label": "无",
+            "score": 0
+          },
+          {
+            "id": "o1",
+            "label": "有",
+            "score": 1
+          }
+        ]
+      },
+      {
+        "id": "copd",
+        "variable": "copd",
+        "title": "慢阻肺史",
+        "required": true,
+        "dimension": "合计",
+        "options": [
+          {
+            "id": "o0",
+            "label": "无",
+            "score": 0
+          },
+          {
+            "id": "o1",
+            "label": "有",
+            "score": 6
+          }
+        ]
+      },
+      {
+        "id": "dependency",
+        "variable": "dependency",
+        "title": "卒中前依赖（mRS ≥3）",
+        "required": true,
+        "dimension": "合计",
+        "options": [
+          {
+            "id": "o0",
+            "label": "无",
+            "score": 0
+          },
+          {
+            "id": "o1",
+            "label": "有",
+            "score": 2
+          }
+        ]
+      },
+      {
+        "id": "nihss",
+        "variable": "nihss",
+        "title": "入院 NIHSS",
+        "required": true,
+        "dimension": "合计",
+        "options": [
+          {
+            "id": "o0",
+            "label": "0–5",
+            "score": 0
+          },
+          {
+            "id": "o1",
+            "label": "6–10",
+            "score": 2
+          },
+          {
+            "id": "o2",
+            "label": "11–15",
+            "score": 3
+          },
+          {
+            "id": "o3",
+            "label": "16–42",
+            "score": 5
+          }
+        ]
+      },
+      {
+        "id": "dysphagia",
+        "variable": "dysphagia",
+        "title": "吞咽障碍",
+        "required": true,
+        "dimension": "合计",
+        "options": [
+          {
+            "id": "o0",
+            "label": "无",
+            "score": 0
+          },
+          {
+            "id": "o1",
+            "label": "有",
+            "score": 3
+          }
+        ]
+      },
+      {
+        "id": "site",
+        "variable": "site",
+        "title": "出血位置",
+        "required": true,
+        "dimension": "合计",
+        "options": [
+          {
+            "id": "o0",
+            "label": "幕上",
+            "score": 0
+          },
+          {
+            "id": "o1",
+            "label": "幕下",
+            "score": 1
+          }
+        ]
+      },
+      {
+        "id": "vol_above",
+        "variable": "vol_above",
+        "title": "幕上血肿体积（mL）",
+        "required": true,
+        "dimension": "合计",
+        "options": [
+          {
+            "id": "o0",
+            "label": "<40",
+            "score": 0
+          },
+          {
+            "id": "o1",
+            "label": "40–70",
+            "score": 1
+          },
+          {
+            "id": "o2",
+            "label": ">70",
+            "score": 2
+          }
+        ],
+        "when": {
+          "id": "site",
+          "in": [
+            "o0"
+          ]
+        }
+      },
+      {
+        "id": "vol_below",
+        "variable": "vol_below",
+        "title": "幕下血肿体积（mL）",
+        "required": true,
+        "dimension": "合计",
+        "options": [
+          {
+            "id": "o0",
+            "label": "<10",
+            "score": 0
+          },
+          {
+            "id": "o1",
+            "label": "10–20",
+            "score": 1
+          },
+          {
+            "id": "o2",
+            "label": ">20",
+            "score": 2
+          }
+        ],
+        "when": {
+          "id": "site",
+          "in": [
+            "o1"
+          ]
+        }
+      }
+    ],
+    "scoring_rules": "sum",
+    "missing_value_policy": "allow_incomplete"
+  }
+]

@@ -44,7 +44,7 @@ void main() {
     await tap('导入量表');
     await tap('确认发布');
     Future<void> menu() async {
-      await t.tap(find.byTooltip('量表管理').last);
+      await t.tap(find.byTooltip('量表管理').first);
       await t.pumpAndSettle();
     }
 
@@ -55,7 +55,7 @@ void main() {
       jsonDecode(utf8.decode(saved!['bytes'])),
       jsonDecode(utf8.decode(source)),
     );
-    await t.tap(find.text('开始评估').last);
+    await t.tap(find.text('开始评估').first);
     await t.pumpAndSettle();
     await tap('001  Demo');
     await tap('新建初诊');

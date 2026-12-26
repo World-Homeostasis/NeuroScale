@@ -11,7 +11,7 @@ import 'components.dart';
 class Survey extends StatefulWidget {
   final Store db;
   final String id;
-  final Json? temporary;
+  final Json? temporary, resume;
   final bool batch;
   final String? phase;
   const Survey(
@@ -19,6 +19,7 @@ class Survey extends StatefulWidget {
     this.id, {
     super.key,
     this.temporary,
+    this.resume,
     this.phase,
     this.batch = false,
   });
@@ -37,8 +38,11 @@ class _SurveyState extends State<Survey> {
   void initState() {
     super.initState();
     if (widget.temporary != null) {
-      row = {'assessed_at': now()};
-      s = Session.start(widget.temporary!);
+      row = {
+        'assessed_at': widget.resume?['time'] ?? now(),
+        'version': widget.temporary!['version'],
+      };
+      s = widget.resume?['session'] ?? Session.start(widget.temporary!);
       s.data['compact'] = true;
     } else {
       load();
@@ -116,6 +120,21 @@ class _SurveyState extends State<Survey> {
       if (s.data['manual'] == true) Text("历史补录 · ${s.data['source']}"),
       if (row!['state'] != null)
         Text(row!['state'] == 'void' ? '已作废 · 不计入统计' : '已被修订替代 · 不计入统计'),
+      if (widget.temporary != null) ...[
+        for (final label in ['关联已有患者', '新建患者并保存', '不保存并退出'])
+          FilledButton.tonal(
+            onPressed: () => Navigator.pop(context, {
+              'action': label,
+              'session': s,
+              'time': row!['assessed_at'],
+            }),
+            child: Text(label),
+          ),
+      ] else
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('返回列表'),
+        ),
       const Section('维度得分'),
       Card(
         child: Column(
@@ -145,21 +164,6 @@ class _SurveyState extends State<Survey> {
             ),
             trailing: Text(item['score'] == null ? '—' : "${item['score']} 分"),
           ),
-        ),
-      if (widget.temporary != null) ...[
-        for (final label in ['关联已有患者', '新建患者并保存', '不保存并退出'])
-          FilledButton.tonal(
-            onPressed: () => Navigator.pop(context, {
-              'action': label,
-              'session': s,
-              'time': row!['assessed_at'],
-            }),
-            child: Text(label),
-          ),
-      ] else
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('返回列表'),
         ),
     ],
   );
@@ -209,11 +213,23 @@ class _SurveyState extends State<Survey> {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
-                subtitle: Text(answered ? '已答' : '未答'),
+                subtitle: answered ? null : Text(s.omissions[id] ?? '未答'),
                 children: [
                   Text(prompt(q)),
                   Text(detail),
                   note(q),
+                  if (s.scale['missing_value_policy'] == 'allow_incomplete' &&
+                      !answered)
+                    DropdownButton<String>(
+                      hint: const Text('缺失原因'),
+                      isExpanded: true,
+                      value: s.omissions[id],
+                      items: [
+                        for (final reason in reasons)
+                          DropdownMenuItem(value: reason, child: Text(reason)),
+                      ],
+                      onChanged: (v) => change(() => s.omissions[id] = v),
+                    ),
                   TextButton(
                     onPressed: () => clear(q),
                     child: const Text('清除答案'),
@@ -235,7 +251,11 @@ class _SurveyState extends State<Survey> {
                   for (final o in choices(s.scale, q))
                     if (compact || k == 'multi')
                       FilterChip(
-                        label: Text("${o['label']} · ${o['score']}"),
+                        label: Text(
+                          o['label'] == o['score'].toString()
+                              ? "${o['score']} 分"
+                              : "${o['label']} · ${o['score']}",
+                        ),
                         selected: k == 'multi'
                             ? value?.contains(o['id']) == true
                             : value == o['id'],
@@ -277,7 +297,8 @@ class _SurveyState extends State<Survey> {
                 initial: value,
                 onInput: set,
               ),
-            if (s.scale['missing_value_policy'] == 'allow_incomplete' &&
+            if (!compact &&
+                s.scale['missing_value_policy'] == 'allow_incomplete' &&
                 !answered)
               DropdownButton<String>(
                 hint: const Text('如无法回答，请选缺失原因'),
@@ -410,6 +431,13 @@ class _SurveyState extends State<Survey> {
             child: Column(
               children: [
                 const DemoNotice(),
+                if (isStarter(s.scale))
+                  Text(
+                    scoreSheet(s.scale)
+                        ? '请按院内原表录入各项分数，不可评项请留缺失'
+                        : '2019 中国共识表 1 · 仅计算分数',
+                    textAlign: TextAlign.center,
+                  ),
                 Padding(
                   padding: const EdgeInsets.symmetric(
                     vertical: 6,
@@ -425,6 +453,7 @@ class _SurveyState extends State<Survey> {
                   ),
                 Expanded(
                   child: ListView(
+                    key: ValueKey(result == null),
                     padding: const EdgeInsets.all(16),
                     children: [result == null ? editor() : report(result)],
                   ),

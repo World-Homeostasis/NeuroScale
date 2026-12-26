@@ -45,8 +45,10 @@ class _PasswordGateState extends State<PasswordGate>
 
   Future<void> enter() async {
     if (working) return;
-    if (pass.length < 8 || (setup && pass != again)) {
-      setState(() => err = '请填写至少 8 位密码，首次设置需两次一致');
+    if (pass.runes.length < 4 ||
+        pass.trim().isEmpty ||
+        (setup && pass != again)) {
+      setState(() => err = '请填写至少 4 位密码，首次设置需两次一致');
       return;
     }
     setState(() {
@@ -61,11 +63,16 @@ class _PasswordGateState extends State<PasswordGate>
           pass,
           jsonDecode(await rootBundle.loadString('assets/demo.scale.json')),
         );
+        await seedScales(db);
         appDir = widget.dir;
         await launch();
       } else {
         final checkDb = keyed(file, pass);
-        await checkDb.close();
+        try {
+          await checkDb.rows('SELECT 1');
+        } finally {
+          await checkDb.close();
+        }
         if (mounted) {
           setState(() {
             locked = false;
@@ -109,7 +116,7 @@ class _PasswordGateState extends State<PasswordGate>
                       const DemoNotice(),
                       Text(
                         setup
-                            ? '设置本机密码后加密保存。请记牢密码，遗失后无法打开本机数据。备份密码独立。'
+                            ? '首次使用，设置本机密码。可用 4 位数字，较长密码更安全。请记牢，遗失无法找回。'
                             : '请输入本机密码',
                       ),
                       TextField(
@@ -118,7 +125,7 @@ class _PasswordGateState extends State<PasswordGate>
                         autocorrect: false,
                         enabled: !working,
                         decoration: const InputDecoration(
-                          labelText: '本机密码（至少 8 位）',
+                          labelText: '本机密码（至少 4 位）',
                         ),
                         onChanged: (v) => pass = v,
                       ),

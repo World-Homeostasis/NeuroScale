@@ -12,6 +12,7 @@ class Session {
     'answers': <String, dynamic>{},
     'notes': <String, dynamic>{},
     'index': 0,
+    if (isStarter(d)) 'compact': true,
   });
   Json get scale => data['scale'];
   Json get answers => data['answers'];

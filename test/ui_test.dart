@@ -77,6 +77,7 @@ void main() {
     }
 
     Future<void> tap(String s) => hit(find.text(s));
+    await tap('患者');
     await snap('patients');
     await tap('001  虚拟甲');
     await tap('评估 · 图块整理练习');

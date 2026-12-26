@@ -43,16 +43,24 @@ class _MultiManualState extends State<MultiManual> {
 
 extension _Rounds on _HomeState {
   Future<void> quick(Json d) async {
-    final result = await Navigator.push<Json>(
-      context,
-      MaterialPageRoute(builder: (_) => Survey(db, '', temporary: d)),
-    );
-    if (result == null || !mounted || result['action'] == '不保存并退出') return;
-    if (result['action'] == '新建患者并保存') {
-      final p = await add();
-      if (p != null && mounted) await start(p, d, quickResult: result);
-    } else {
-      await pickPatient(d, quickResult: result);
+    final navigator = Navigator.of(context);
+    Json? resume;
+    while (mounted) {
+      final previous = resume;
+      final result = await navigator.push<Json>(
+        MaterialPageRoute(
+          builder: (_) => Survey(db, '', temporary: d, resume: previous),
+        ),
+      );
+      if (result == null || !mounted || result['action'] == '不保存并退出') return;
+      if (result['action'] == '新建患者并保存') {
+        final p = await add();
+        if (p != null && mounted) await start(p, d, quickResult: result);
+      } else {
+        await pickPatient(d, quickResult: result);
+      }
+      if (result['saved'] == true) return;
+      resume = result;
     }
   }
 

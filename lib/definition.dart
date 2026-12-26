@@ -224,3 +224,17 @@ bool accepts(Json q, dynamic value) {
   if (kindOf(q) == 'text') return value is String && value.trim().isNotEmpty;
   return true;
 }
+
+bool isStarter(Json d) =>
+    d['version'] == 1 &&
+    const {
+      'ns_mgadl',
+      'ns_qmg',
+      'ns_als',
+      'ns_nihss',
+      'ns_ais_aps',
+      'ns_ich_aps_a',
+      'ns_ich_aps_b',
+    }.contains(d['scale_id']);
+bool scoreSheet(Json d) =>
+    isStarter(d) && !d['scale_id'].toString().contains('_aps');

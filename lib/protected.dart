@@ -10,7 +10,9 @@ import 'store.dart';
 import 'session.dart';
 
 Store keyed(File file, String pass) {
-  if (pass.length < 8 || pass.contains('\u0000')) throw StateError('密码至少 8 位');
+  if (pass.runes.length < 4 || pass.contains('\u0000')) {
+    throw StateError('密码至少 4 位');
+  }
   final handle = sqlite3.open(file.path);
   try {
     if (handle.select('PRAGMA cipher_version').isEmpty) {
@@ -80,7 +82,11 @@ Future<Store> unlockDatabase(Directory dir, String pass, Json demo) async {
     staging.renameSync(secure.path);
   }
   final validation = keyed(secure, pass);
-  await validation.close();
+  try {
+    await validation.rows("SELECT 1");
+  } finally {
+    await validation.close();
+  }
   await protectLegacyCopies(dir, pass);
   Json? prior;
   if (plain.existsSync()) {
@@ -169,4 +175,38 @@ Future<void> protectLegacyCopies(Directory dir, String pass) async {
     if (source == tmp) tmp.renameSync(dest.path);
     f.deleteSync();
   }
+}
+
+Future<void> changePassword(
+  Store store,
+  Directory dir,
+  String current,
+  String next,
+) async {
+  if (next.runes.length < 4 || next.contains('\u0000') || next.trim().isEmpty) {
+    throw StateError('新密码至少 4 位');
+  }
+  final file = File('${dir.path}/neuroscale.secure');
+  void verify(String pass) {
+    final handle = sqlite3.open(file.path);
+    try {
+      if (handle.select('PRAGMA cipher_version').isEmpty) {
+        throw StateError('未加载加密库');
+      }
+      final quoted = pass.replaceAll("'", "''");
+      handle.execute("PRAGMA key='$quoted'");
+      handle.select('SELECT count(*) FROM sqlite_master');
+    } finally {
+      handle.close();
+    }
+  }
+
+  try {
+    verify(current);
+  } catch (_) {
+    throw StateError('当前密码不正确');
+  }
+  final escaped = next.replaceAll("'", "''");
+  await store.customStatement("PRAGMA rekey='$escaped'");
+  verify(next);
 }

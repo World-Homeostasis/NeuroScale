@@ -20,6 +20,7 @@ import 'package:drift/native.dart';
 
 import 'protected.dart';
 part 'lock.dart';
+part 'starter.dart';
 part 'workflow.dart';
 part 'rounds.dart';
 part 'compare.dart';
@@ -186,6 +187,13 @@ class Settings extends ConsumerWidget {
       appBar: AppBar(title: const Text('设置')),
       body: ListView(
         children: [
+          if (appDir != null && !surveyOpen)
+            ListTile(
+              leading: const Icon(Icons.lock_outline),
+              title: const Text('修改本机密码'),
+              subtitle: const Text('至少 4 位，可用数字'),
+              onTap: () => editPassword(context),
+            ),
           const ListTile(title: Text('主题色')),
           for (final c in colors.entries)
             choice(
@@ -252,7 +260,7 @@ class Home extends StatefulWidget {
 }
 
 class _HomeState extends State<Home> {
-  int tab = 0;
+  int tab = 1;
   Json? selected;
   final queries = ['', '', ''];
   String get query => queries[tab];
@@ -457,33 +465,38 @@ class _HomeState extends State<Home> {
                   decoration: const InputDecoration(labelText: '虚拟姓名（选填）'),
                   onChanged: (v) => update(() => name = v.trim()),
                 ),
-                for (final k in [
-                  '性别',
-                  '主要诊断',
-                  '其他诊断',
-                  ...dates,
-                  '标签',
-                  '研究项目',
-                  '备注',
-                ])
-                  TextFormField(
-                    initialValue: info[k] ?? '',
-                    decoration: InputDecoration(
-                      labelText: k,
-                      hintText: dates.contains(k)
-                          ? 'YYYY / YYYY-MM / YYYY-MM-DD'
-                          : ['标签', '研究项目'].contains(k)
-                          ? '多项用逗号分隔'
-                          : null,
-                    ),
-                    onChanged: (v) {
-                      if (v.trim().isEmpty) {
-                        info.remove(k);
-                      } else {
-                        info[k] = v.trim();
-                      }
-                    },
-                  ),
+                ExpansionTile(
+                  title: const Text('补充资料（可选）'),
+                  children: [
+                    for (final k in [
+                      '性别',
+                      '主要诊断',
+                      '其他诊断',
+                      ...dates,
+                      '标签',
+                      '研究项目',
+                      '备注',
+                    ])
+                      TextFormField(
+                        initialValue: info[k] ?? '',
+                        decoration: InputDecoration(
+                          labelText: k,
+                          hintText: dates.contains(k)
+                              ? 'YYYY / YYYY-MM / YYYY-MM-DD'
+                              : ['标签', '研究项目'].contains(k)
+                              ? '多项用逗号分隔'
+                              : null,
+                        ),
+                        onChanged: (v) {
+                          if (v.trim().isEmpty) {
+                            info.remove(k);
+                          } else {
+                            info[k] = v.trim();
+                          }
+                        },
+                      ),
+                  ],
+                ),
                 if (name.isNotEmpty &&
                     patients.any(
                       (p) => p['id'] != old?['id'] && p['name'] == name,
