@@ -1,74 +1,32 @@
-# NeuroScale 0.7.5+11
+# NeuroScale
 
-仅限虚构数据测试。默认离线，不推送更新。首次从 [Releases](https://github.com/World-Homeostasis/NeuroScale/releases) 覆盖安装。以后点「设置 → 检查并下载更新」获取 ARM64 内测版，无需令牌。Android 首次可能要求允许安装，授权返回后点安装。量表目录改为手动同步，旧自动同步设置不再生效。
+NeuroScale 是一款可以离线使用的 Android 量表评分与随访记录工具。你可以直接打开量表完成一次评分，也可以把多次评估保存在同一份档案里，查看分数趋势，逐题比较两次作答的差异。
 
-# NeuroScale 0.7.0+10
+> **仅供使用虚构数据进行测试。请勿录入真实患者信息，也请勿将评分结果用于临床诊疗。**
 
-重构全套 UI/UX（统一主题、解锁页、量表卡片、整表与逐题录分、评估报告、趋势图、量表中心与设置页），沿用数据库 v3、SQLCipher 加密与全部离线评分逻辑。
+[下载安装包](https://github.com/World-Homeostasis/NeuroScale/releases) · [使用与维护手册](docs/维护手册.md) · [更新日志](CHANGELOG.md)
 
-# NeuroScale 0.6.2+9
+## 主要功能
 
-[内测维护手册](docs/维护手册.md) · Android 10+ ARM64 · 仅供虚构数据测试。以下旧版说明中的截图、导出文档及交接文件仅保留在原机。
+- **量表评分**　整表录入和逐题作答可以随时切换。遇到需要说明的题目可以添加备注，提交前可一键定位未答项。
+- **随访对比**　按档案整理初诊、随访和历史补录。查看总分或各维度的变化趋势，点按图中的分值即可打开当次报告。
+- **记录管理**　未完成的评估可以保存为草稿。已提交的记录支持修订和作废，并可追溯变更历史。
+- **量表管理**　收藏常用量表，将多份量表组合使用，或从 JSON 文件导入自定义量表。量表中心支持预览和安装不同版本。
+- **备份与导出**　按筛选条件导出记录，或使用独立密码创建完整的加密备份。
 
-# NeuroScale 0.5.0+6
+## 第一次使用
 
-当前操作、架构增量与验收见 [docs/操作与验收-050.txt](docs/操作与验收-050.txt)。本机密码最低 4 位，备份仍为 12 位起。仅虚拟测试。下文保留历史版本说明。
+在运行 Android 10 或更高版本的 ARM64 设备上，从 [GitHub Releases](https://github.com/World-Homeostasis/NeuroScale/releases) 下载并安装 APK。首次打开时，按提示设置本机密码。
 
-# NeuroScale 0.4.0+5
+**想先试一次评分？** 在「量表」页选择一份量表，点「临时评分」。填完后点「定位未答」检查遗漏，提交后查看报告。你可以在评分结束后再决定是否关联档案。
 
-仅虚拟数据，禁止临床使用。Android 10+，ARM64，内部签名。Flutter 3.50.3，Dart 3.14.3。flutter pub get，flutter analyze，flutter test，flutter build apk --release --target-platform android-arm64。必须保留 pubspec.yaml 的 SQLCipher hooks。第一次构建需要下载并核验 sqlite3 包对应的 SQLCipher 二进制文件。离线运行不需要网络。详见 HANDOFF.md 和 docs/architecture.md。
+**想看多次评估的变化？** 用虚构资料创建一份档案，点「开始评估」并选择「新建初诊」。下次在同一档案下选择「新建随访」，使用同一量表完成评分，再到档案详情中查看趋势和逐题对比。
 
----
+## 数据与联网
 
-## 以下为历史版本记录，现状以上文为准
+档案和评估记录加密保存在本机。升级或换机前，建议在「设置 → 高级设置 → 创建加密备份」中导出备份文件，单独保管备份密码。
 
-# NeuroScale 0.3.0+4
+日常评分、查看报告和对比历史记录都可以离线完成。应用不会在启动时自动同步目录，也不会推送更新提醒。
 
-Android 10+，仅交付 ARM64。禁止临床使用及真实资料。应用内数据库仍明文，仅完整备份已加密。源代码、测试和 docs/requirements-030.md 一起保留。见 [接续开发](HANDOFF.md)、[架构](docs/architecture.md) 与 [截图](docs/device/)。
-
-使用 Flutter 3.50.3，JDK 17 兼容工具链。flutter pub get、flutter analyze、flutter test。flutter build apk --release --target-platform android-arm64。当前为本地调试签名的 Release，换签不能直接覆盖安装。
-
----
-
-## 历史归档（下方内容仅适用于早期版本）
-
-# NeuroScale 0.2.0+3
-
-**仅限虚拟病例，禁止临床使用。** Android 10+，ARM64，Release 内部调试密钥签名。运行 flutter pub get、flutter analyze、flutter test，构建 flutter build apk --release --target-platform android-arm64。参见 [交接](HANDOFF.md)、[示例](examples/)、[当前架构](docs/architecture.md)。
-
-## 以下归档为 0.1.1 说明
-# NeuroScale · Android 虚拟病例原型
-
-**演示用，禁止临床使用。禁止录入真实资料。** 仅包含原创图块整理练习，数据库未加密，尚未验证安全、备份、正式量表或临床有效性。版本 0.1.1+2，最低 API 29，仅交付 ARM64。采用 Release 优化，沿用本机调试密钥签名，仅供内部测试。
-
-[本次交接及阻塞](HANDOFF.md) · [测试输出](docs/test-results.txt) · [复用矩阵](docs/reuse.md) · [关系图与包格式](docs/architecture.md) · [原计划](docs/plan-v2.md) · [六页预览](../preview.html)
-
-## 运行与复测
-
-在工程目录打开 PowerShell，加载本机 Flutter 与 Android SDK。首次下载依赖和编译需要联网。演示流程仅使用本地数据库。
-
-```powershell
-$env:Path += ';' + [Environment]::GetEnvironmentVariable('Path','User')
-flutter doctor -v
-flutter pub get
-dart analyze
-flutter test --no-pub -r expanded
-flutter build apk --release --target-platform android-arm64 --no-pub
-adb devices
-```
-
-可用本地脚本 `./verify.ps1` 顺序执行依赖、分析与测试，附加 `-BuildApk` 构建。APK 预期路径为 build/app/outputs/flutter-apk/app-release.apk。只在 ABI 列表包含 arm64-v8a 的隔离测试设备上安装。预览是组件测试输出。Windows 安装微软雅黑且 Flutter 缓存含 MaterialIcons 时可用 `flutter test --no-pub --dart-define=PREVIEW=true test/ui_test.dart` 重新生成上级目录的六张 PNG。
-
-## 人工走查
-
-1. 仅用隔离的测试设备，关闭网络。患者页建立 001 和 002，姓名都填虚拟甲。重复 001 应被拒绝。
-2. 打开 001，点评估并新建初诊。第一题选未完成任何一块，填备注，点下一题。第二排条件题跳过，配对题未答。总分暂不可用。等到显示已保存。
-3. 用 adb 对测试包 org.neuroscale.neuroscale 执行 am force-stop。重新启动，从评估记录打开草稿，核对 PID、当前题、首题零分和备注。配对题选完成一块，提交得 1 分。
-4. 从量表页选 001，新建随访，依次填 2、2、1，提交得 5 分。检查 002 无记录。选沿用就诊可以在同一就诊新增评估。
-5. 从量表页发布测试新版，旧报告须保持 v1 的题干和分值，新评估应为 v2。切换主题、旋转设备、调整字体、重启，核对草稿和偏好。按计划分别在 API 29 和较新 Android 留存证据。
-
-## 继续开发
-
-先读 HANDOFF.md。main.dart 管理启动、路由、主题和列表，survey.dart 管理逐题与报告，session.dart 为计分器，store.dart 管理 Drift SQL、事务和快照。pubspec.lock 固定依赖。此工程是独立的本地 Git 仓库，不含远程发布配置。
-
-
+- **更新软件**　点「设置 → 检查并下载更新」，应用才会连接 GitHub。发现新版后会下载安装包并校验，最后由你在 Android 系统中确认安装。
+- **获取量表**　在「量表中心」手动同步目录、添加订阅源或获取在线量表时才会访问相应来源。已安装的量表可以离线使用。
