@@ -54,7 +54,10 @@ Future<List<int>> download(String url, int limit) async {
         check(data.length + chunk.length <= limit, '文件过大');
         data.addAll(chunk);
       }
-      if (res.contentLength >= 0 && data.length != res.contentLength) {
+      if (res.compressionState !=
+              HttpClientResponseCompressionState.decompressed &&
+          res.contentLength >= 0 &&
+          data.length != res.contentLength) {
         throw const HttpException('下载中断');
       }
       return data;
@@ -97,6 +100,8 @@ Json parseIndex(List<int> bytes) {
           d['size'] > 0 &&
           d['size'] <= maxBytes &&
           d['name'] is String &&
+          d['min_app'] is String &&
+          (d['disease_category'] == null || d['disease_category'] is String) &&
           RegExp(r'^[0-9a-f]{64}$').hasMatch(d['sha256']) &&
           d['withdrawn'] is bool &&
           d['scoring_changed'] is bool &&

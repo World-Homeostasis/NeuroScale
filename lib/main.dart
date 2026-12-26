@@ -378,6 +378,13 @@ class _HomeState extends State<Home> {
       return;
     }
     final added = await db.publish(d);
+    if (added &&
+        !load &&
+        !copy &&
+        source != null &&
+        registry.prefs.containsKey("net.inst.${d['scale_id']}")) {
+      await db.activate(d['scale_id'], versionId(d));
+    }
     group = "全部";
     disease = null;
     query = "";

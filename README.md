@@ -1,3 +1,7 @@
+# NeuroScale 0.6.0+7
+
+[内测维护手册](docs/维护手册.md) · Android 10+ ARM64 · 仅供虚构数据测试。以下旧版说明中的截图、导出文档及交接文件仅保留在原机。
+
 # NeuroScale 0.5.0+6
 
 当前操作、架构增量与验收见 [docs/操作与验收-050.txt](docs/操作与验收-050.txt)。本机密码最低 4 位，备份仍为 12 位起。仅虚拟测试。下文保留历史版本说明。
@@ -58,4 +62,5 @@ adb devices
 ## 继续开发
 
 先读 HANDOFF.md。main.dart 管理启动、路由、主题和列表，survey.dart 管理逐题与报告，session.dart 为计分器，store.dart 管理 Drift SQL、事务和快照。pubspec.lock 固定依赖。此工程是独立的本地 Git 仓库，不含远程发布配置。
+
 
