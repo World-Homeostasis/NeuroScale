@@ -33,7 +33,7 @@ class Session {
   List<Json> get missing =>
       visible.where((q) => !accepts(q, answers[q['id']])).toList();
   String? get conflict {
-    if (scale['scale_id'] != 'ns_midas' || scale['version'] != 1) return null;
+    if (scale['scale_id'] != 'ns_midas') return null;
     for (final i in [1, 3]) {
       final a = answers['d$i'], b = answers['d${i + 1}'];
       if (a is int && b is int && a + b > 92) {
