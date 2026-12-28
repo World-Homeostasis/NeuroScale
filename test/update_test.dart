@@ -30,6 +30,26 @@ void main() {
       isNull,
     );
   });
+  test('仅匹配当前构建号的同源补丁', () {
+    const name = 'NeuroScale-0.7.5-from-10.nsd';
+    final patch = {
+      ...asset,
+      'name': name,
+      'size': 80,
+      'browser_download_url':
+          'https://github.com/World-Homeostasis/NeuroScale/releases/download/v0.7.5%2B11/$name',
+    };
+    final feed = [
+      {
+        ...release,
+        'assets': [patch, asset],
+      },
+    ];
+    expect(newestRelease(feed, 10)!.patch?.size, 80);
+    expect(newestRelease(feed, 9)!.patch, isNull);
+    patch['browser_download_url'] = 'https://example.com/$name';
+    expect(newestRelease(feed, 10)!.patch, isNull);
+  });
   test('拒绝地址替换、无效校验值和超大包', () {
     for (final bad in [
       {'browser_download_url': 'https://example.com/a.apk'},

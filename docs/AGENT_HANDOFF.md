@@ -1,6 +1,10 @@
 # NeuroScale 项目逻辑与 Agent 交接
 
-当前版本为 0.9.0+17。接手时先对照实际分支与工作区。
+当前版本为 0.9.1+18。接手时先对照实际分支与工作区。
+
+## 0.9.1 更新链路
+
+lib/update.dart 校验来源与版本并控制用户触发的下载。lib/update_transfer.dart 管理 Range、重试、暂停、缓存和完整包回退。Android 的 Delta.java 流式应用 NSD1 补丁，MainActivity.kt 验证最终 APK 包名、版本和签名。tools/delta.py 生成补丁。修改协议时同步测试 test/update_transfer_test.dart、test/update_test.dart 和 test/DeltaCheck.java，保留旧版本完整包通道。
 
 ## 0.9.0 的交互与安全改动
 

@@ -27,6 +27,19 @@ class MainActivity : FlutterFragmentActivity() {
         MethodChannel(engine.dartExecutor.binaryMessenger, "neuroscale/update").setMethodCallHandler { call, result ->
             when (call.method) {
                 "build" -> result.success(packageManager.getPackageInfo(packageName, 0).longVersionCode)
+                "patch" -> {
+                    val size = call.argument<Int>("size")!!
+                    val dir = java.io.File(cacheDir, "updates")
+                    Thread {
+                        try {
+                            Delta.apply(java.io.File(applicationInfo.sourceDir),
+                                java.io.File(dir, "patch.nsd"), java.io.File(dir, "merged.tmp"), size)
+                            runOnUiThread { result.success(true) }
+                        } catch (_: Exception) {
+                            runOnUiThread { result.error("patch", "Cannot apply patch", null) }
+                        }
+                    }.start()
+                }
                 "install" -> {
                     val code = call.argument<Number>("code")!!.toLong()
                     val version = call.argument<String>("version")!!

@@ -31,15 +31,27 @@ def publish(version,notes,files):
     apk,digest=files
     if hashlib.sha256(apk.read_bytes()).hexdigest()!=digest:raise ValueError('APK 已改变')
     guard()
+    if __package__:
+        from .delta import build_patches
+    else:
+        from delta import build_patches
+    patches=build_patches(version,apk,repo,run)
     tag='v'+version
     run('git','tag',tag)
     run('git','push','--atomic','origin','main','refs/tags/'+tag)
-    run('gh','release','create',tag,apk,'--repo',repo,'--verify-tag','--prerelease','--title','NeuroScale '+version+' · ARM64 内测','--notes',notes+'\nAndroid 10+ ARM64 · 调试签名 · 仅限虚构数据验证，不用于临床。\n\n**APK SHA-256**\n\n    '+digest)
+    run('gh','release','create',tag,apk,*patches,'--repo',repo,'--verify-tag','--prerelease','--title','NeuroScale '+version+' · ARM64 内测','--notes',notes+'\nAndroid 10+ ARM64 · 调试签名 · 仅限虚构数据验证，不用于临床。\n\n**APK SHA-256**\n\n    '+digest)
     # Publish the small anonymous feed only after the APK upload succeeds.
-    asset = dict(name=apk.name, state='uploaded', size=apk.stat().st_size,
-                 digest='sha256:'+digest,
-                 browser_download_url=f'https://github.com/{repo}/releases/download/{tag.replace("+","%2B")}/{apk.name}')
-    feed = [dict(tag_name=tag, draft=False, assets=[asset])]
+    remote=json.loads(run('gh','release','view',tag,'--repo',repo,'--json','assets,isDraft',read=True))
+    if remote['isDraft']:raise ValueError('发布仍是草稿')
+    assets=[]
+    for path in [apk,*patches]:
+        item=next(a for a in remote['assets'] if a['name']==path.name)
+        checksum='sha256:'+hashlib.sha256(path.read_bytes()).hexdigest()
+        if item['digest']!=checksum or item['size']!=path.stat().st_size or item['state']!='uploaded':
+            raise ValueError('发布文件校验失败 '+path.name)
+        assets.append(dict(name=path.name,state='uploaded',size=item['size'],digest=checksum,
+            browser_download_url=f'https://github.com/{repo}/releases/download/{tag.replace("+","%2B")}/{path.name}'))
+    feed = [dict(tag_name=tag,draft=False,assets=assets)]
     Path('update.json').write_text(json.dumps(feed,indent=2)+'\n',encoding='utf8')
     run('git','add','update.json')
     run('git','commit','-m','Publish update feed for '+tag,'--','update.json')
