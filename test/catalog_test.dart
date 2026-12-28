@@ -29,7 +29,7 @@ void main() {
     await t.enterText(find.byKey(const ValueKey('catalog')), 'gcs');
     await t.pumpAndSettle();
     expect(find.text('格拉斯哥昏迷评分'), findsOneWidget);
-    await t.tap(find.text('临时评分'));
+    await t.tap(find.text('格拉斯哥昏迷评分'));
     await t.pumpAndSettle();
     expect(find.text('定位未答 (3)'), findsOneWidget);
     await t.runAsync(db.close);

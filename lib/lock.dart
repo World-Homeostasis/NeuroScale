@@ -10,8 +10,31 @@ class PasswordGate extends StatefulWidget {
 
 class _PasswordGateState extends State<PasswordGate>
     with WidgetsBindingObserver {
-  late final file = File('${widget.dir.path}/neuroscale.secure');
-  late final setup = !file.existsSync();
+  late final access = widget.content == null
+      ? AppLock(widget.dir)
+      : deviceLock!;
+  bool get setup => access.fresh;
+  bool loading = false, enroll = false;
+  String? startupError;
+  Future<void> initialize() async {
+    try {
+      await access.load();
+      if (!mounted) return;
+      setState(() {
+        loading = false;
+        startupError = null;
+      });
+      if (!setup && !access.enabled) await enter(skip: true);
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          loading = false;
+          startupError = '无法读取设备密钥，请检查设备安全设置后重试';
+        });
+      }
+    }
+  }
+
   final password = TextEditingController();
   final confirmation = TextEditingController();
   final passwordFocus = FocusNode();
@@ -43,6 +66,10 @@ class _PasswordGateState extends State<PasswordGate>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    if (widget.content == null && access.file.existsSync()) {
+      loading = true;
+      initialize();
+    }
   }
 
   @override
@@ -57,7 +84,7 @@ class _PasswordGateState extends State<PasswordGate>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (widget.content == null || locked) return;
+    if (widget.content == null || locked || !access.enabled) return;
     if (state == AppLifecycleState.paused) {
       background = DateTime.now();
     }
@@ -70,12 +97,14 @@ class _PasswordGateState extends State<PasswordGate>
     }
   }
 
-  Future<void> enter() async {
+  Future<void> enter({bool skip = false, bool bio = false}) async {
     if (working) return;
     final pass = password.text, again = confirmation.text;
-    if (pass.runes.length < 4 ||
-        pass.trim().isEmpty ||
-        (setup && pass != again)) {
+    if (!skip &&
+        !bio &&
+        (pass.runes.length < 4 ||
+            pass.trim().isEmpty ||
+            (setup && pass != again))) {
       retry(setup ? '请填写至少 4 位密码，两次输入须一致' : '密码至少 4 位，请重新输入');
       return;
     }
@@ -86,21 +115,23 @@ class _PasswordGateState extends State<PasswordGate>
     try {
       await Future<void>.delayed(const Duration(milliseconds: 60));
       if (widget.content == null) {
-        db = await unlockDatabase(
-          widget.dir,
-          pass,
+        db = await access.open(
           jsonDecode(await rootBundle.loadString('assets/demo.scale.json')),
+          skip || bio ? null : pass,
+          useBio: bio,
+          enroll: setup && !skip && enroll,
         );
-        await seedScales(db);
-        appDir = widget.dir;
-        await launch();
-      } else {
-        final checkDb = keyed(file, pass);
         try {
-          await checkDb.rows('SELECT 1');
-        } finally {
-          await checkDb.close();
+          await seedScales(db);
+          appDir = widget.dir;
+          deviceLock = access;
+          await launch();
+        } catch (_) {
+          await db.close();
+          rethrow;
         }
+      } else {
+        await access.verify(pass, useBio: bio);
         if (mounted) {
           setState(() {
             locked = false;
@@ -111,7 +142,17 @@ class _PasswordGateState extends State<PasswordGate>
         }
       }
     } catch (_) {
-      if (mounted) retry('解锁或迁移失败，请检查密码、文件与剩余空间');
+      if (mounted) {
+        if (skip) {
+          setState(() => startupError = '无法打开本机数据库，请检查设备存储后重试');
+        } else {
+          retry(
+            bio || (setup && enroll)
+                ? '未能使用生物识别，请使用密码或检查系统录入'
+                : '解锁或迁移失败，请检查密码、文件与剩余空间',
+          );
+        }
+      }
     } finally {
       if (mounted) setState(() => working = false);
     }
@@ -121,6 +162,31 @@ class _PasswordGateState extends State<PasswordGate>
   Widget build(BuildContext context) {
     final c = Theme.of(context).colorScheme;
     final pal = NeuroPalette.of(context);
+    if (loading || (working && !access.enabled && !setup)) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+    if (startupError != null) {
+      return Scaffold(
+        body: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(startupError!),
+              TextButton(
+                onPressed: () {
+                  setState(() {
+                    loading = true;
+                    startupError = null;
+                  });
+                  initialize();
+                },
+                child: const Text('重试'),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
     return Stack(
       children: [
         if (widget.content != null)
@@ -165,7 +231,7 @@ class _PasswordGateState extends State<PasswordGate>
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            '离线加密量表工作台',
+                            '离线量表',
                             style: TextStyle(
                               fontSize: 13.5,
                               fontWeight: FontWeight.w500,
@@ -173,7 +239,7 @@ class _PasswordGateState extends State<PasswordGate>
                             ),
                           ),
                           const SizedBox(height: 12),
-                          const DemoNotice(),
+
                           const SizedBox(height: 20),
                           Container(
                             padding: const EdgeInsets.all(22),
@@ -206,7 +272,7 @@ class _PasswordGateState extends State<PasswordGate>
                                     ),
                                     const SizedBox(width: 8),
                                     Text(
-                                      setup ? '设置本机密码' : '验证身份以解锁',
+                                      setup ? '开启开屏锁' : '验证身份以解锁',
                                       style: TextStyle(
                                         fontSize: 16,
                                         fontWeight: FontWeight.w700,
@@ -218,14 +284,21 @@ class _PasswordGateState extends State<PasswordGate>
                                 const SizedBox(height: 6),
                                 Text(
                                   setup
-                                      ? '首次使用，设置本机密码。可用 4 位数字，较长密码更安全。请记牢，遗失无法找回。'
-                                      : '请输入本机密码以访问加密数据库',
+                                      ? '首次使用，开启开屏锁。可用 4 位数字，较长密码更安全。请记牢，遗失无法找回。'
+                                      : '请输入本机密码',
                                   style: TextStyle(
                                     fontSize: 13,
                                     color: c.onSurfaceVariant,
                                     height: 1.45,
                                   ),
                                 ),
+                                if (setup)
+                                  TextButton(
+                                    onPressed: working
+                                        ? null
+                                        : () => enter(skip: true),
+                                    child: const Text('暂不开启，直接进入'),
+                                  ),
                                 const SizedBox(height: 18),
                                 TextField(
                                   controller: password,
@@ -319,6 +392,20 @@ class _PasswordGateState extends State<PasswordGate>
                                     },
                                   ),
                                 ],
+                                if (setup)
+                                  Material(
+                                    color: Colors.transparent,
+                                    child: CheckboxListTile(
+                                      contentPadding: EdgeInsets.zero,
+                                      title: const Text('启用指纹 / 生物识别'),
+                                      value: enroll,
+                                      onChanged: working
+                                          ? null
+                                          : (v) => setState(
+                                              () => enroll = v == true,
+                                            ),
+                                    ),
+                                  ),
                                 if (err.isNotEmpty) ...[
                                   const SizedBox(height: 12),
                                   Container(
@@ -384,6 +471,14 @@ class _PasswordGateState extends State<PasswordGate>
                                     ],
                                   ),
                                 ),
+                                if (!setup && access.biometric)
+                                  OutlinedButton.icon(
+                                    onPressed: working
+                                        ? null
+                                        : () => enter(bio: true),
+                                    icon: const Icon(Icons.fingerprint),
+                                    label: const Text('指纹 / 生物识别解锁'),
+                                  ),
                               ],
                             ),
                           ),

@@ -2,18 +2,28 @@ package org.neuroscale.neuroscale
 
 import android.app.Activity
 import android.content.Intent
-import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.io.ByteArrayOutputStream
 
-class MainActivity : FlutterActivity() {
+class MainActivity : FlutterFragmentActivity() {
     private var limit = 524288
     private var pending: MethodChannel.Result? = null
     private var content: ByteArray? = null
 
     override fun configureFlutterEngine(engine: FlutterEngine) {
         super.configureFlutterEngine(engine)
+        MethodChannel(engine.dartExecutor.binaryMessenger, "neuroscale/key").setMethodCallHandler { call, result ->
+            Thread {
+                try {
+                    val bytes = DeviceKey.transform(call.method, call.arguments as ByteArray)
+                    runOnUiThread { result.success(bytes) }
+                } catch (_: Exception) {
+                    runOnUiThread { result.error("DEVICE_KEY", "无法访问设备密钥", null) }
+                }
+            }.start()
+        }
         MethodChannel(engine.dartExecutor.binaryMessenger, "neuroscale/update").setMethodCallHandler { call, result ->
             when (call.method) {
                 "build" -> result.success(packageManager.getPackageInfo(packageName, 0).longVersionCode)

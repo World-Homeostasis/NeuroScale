@@ -108,7 +108,7 @@ class _UpdateTileState extends State<UpdateTile> {
       final apk = File('${dir.path}/update.apk');
       if (ready == null || !await apk.exists()) {
         ready = null;
-        show('正在检查 GitHub 内测版本…');
+        show('正在检查 GitHub 版本…');
         final code = (await _channel.invokeMethod<int>('build'))!;
         if (!mounted) return;
         final http = client = HttpClient()

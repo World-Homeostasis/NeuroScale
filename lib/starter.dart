@@ -30,7 +30,22 @@ Future<void> seedScales(Store target) async {
   });
 }
 
-Future<void> editPassword(BuildContext context) async {
+Future<void> editPassword(
+  BuildContext context, {
+  bool disable = false,
+  bool? biometric,
+}) async {
+  final access = deviceLock!;
+  final existing = access.enabled;
+  final changing = !disable && biometric == null;
+  bool bio = biometric ?? access.biometric;
+  final title = disable
+      ? '关闭开屏锁'
+      : biometric != null
+      ? (bio ? '启用生物识别' : '关闭生物识别')
+      : existing
+      ? '修改密码'
+      : '开启开屏锁';
   String old = '', next = '', again = '', msg = '';
   bool busy = false;
   final ok = await showDialog<bool>(
@@ -40,13 +55,16 @@ Future<void> editPassword(BuildContext context) async {
       builder: (c, u) => PopScope(
         canPop: !busy,
         child: AlertDialog(
-          title: const Text('修改本机密码'),
+          title: Text(title),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Text('仅修改本机主库密码。备份密码不变。4 位数字容易猜到，建议使用较长密码。'),
-                for (final label in ['当前密码', '新密码（至少 4 位）', '重复新密码'])
+                const Text('本机数据始终加密，备份密码保持不变。'),
+                for (final label in [
+                  if (existing) '当前密码',
+                  if (changing) ...['新密码（至少 4 位）', '重复新密码'],
+                ])
                   TextField(
                     obscureText: true,
                     enabled: !busy,
@@ -63,6 +81,13 @@ Future<void> editPassword(BuildContext context) async {
                       }
                     },
                   ),
+                if (!existing)
+                  CheckboxListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('启用指纹 / 生物识别'),
+                    value: bio,
+                    onChanged: busy ? null : (v) => u(() => bio = v == true),
+                  ),
                 Text(msg),
               ],
             ),
@@ -76,7 +101,8 @@ Future<void> editPassword(BuildContext context) async {
               onPressed: busy
                   ? null
                   : () async {
-                      if (next != again || next.runes.length < 4) {
+                      if (changing &&
+                          (next != again || next.runes.length < 4)) {
                         u(() => msg = '新密码至少 4 位，两次须一致');
                         return;
                       }
@@ -85,7 +111,15 @@ Future<void> editPassword(BuildContext context) async {
                         msg = '正在更新…';
                       });
                       try {
-                        await changePassword(db, appDir!, old, next);
+                        await access.configure(
+                          old,
+                          disable
+                              ? null
+                              : changing
+                              ? next
+                              : old,
+                          bio && !disable,
+                        );
                         if (c.mounted) Navigator.pop(c, true);
                       } catch (e) {
                         if (c.mounted) {
@@ -107,6 +141,6 @@ Future<void> editPassword(BuildContext context) async {
   );
   if (ok == true && context.mounted) {
     ScaffoldMessenger.of(context)
-        .showSnackBar(const SnackBar(content: Text('本机密码已更新')));
+        .showSnackBar(const SnackBar(content: Text('安全设置已更新')));
   }
 }

@@ -78,9 +78,33 @@ void main() {
     }
 
     Future<void> tap(String s) => hit(find.text(s));
+    expect(find.text('量表中心'), findsNothing);
+    expect(find.text('量表工具'), findsNothing);
+    await hit(find.byTooltip('收藏量表'));
+    expect(find.text('常用置顶'), findsOneWidget);
+    await hit(find.byKey(const ValueKey('scale.tiles')));
+    expect(find.byTooltip('来源与文献'), findsNothing);
+    await tap('未完成任何一块 · 0');
+    await hit(find.byTooltip('清除答案'));
+    await tap('未完成任何一块 · 0');
+    await hit(find.text('未完成任何一块 · 0').last);
+    await tap('查看结果');
+    await tap('关联/保存到档案（可选）');
+    await t.binding.handlePopRoute();
+    await t.pumpAndSettle();
+    expect(find.text('完成'), findsOneWidget);
+    await tap('关联/保存到档案（可选）');
+    await tap('001  虚拟甲');
+    await tap('新建初诊');
+    await tap('返回列表');
+    expect(await db.records(), hasLength(1));
+    await hit(find.byIcon(Icons.settings_outlined));
+    await tap('高级功能');
+    await t.binding.handlePopRoute();
+    await t.pumpAndSettle();
     expect(find.text('量表中心'), findsOneWidget);
     await snap('home062');
-    await tap('临时评分');
+    await hit(find.byKey(const ValueKey('scale.tiles')));
     await snap('quick062');
     await hit(find.byTooltip('来源与文献'));
     expect(find.text('量表来源与文献'), findsOneWidget);
@@ -103,7 +127,7 @@ void main() {
     await tap('新评估默认逐题显示');
     await t.binding.handlePopRoute();
     await t.pumpAndSettle();
-    await tap('临时评分');
+    await hit(find.byKey(const ValueKey('scale.tiles')));
     expect(find.text('下一题'), findsOneWidget);
     await t.runAsync(db.close);
   });

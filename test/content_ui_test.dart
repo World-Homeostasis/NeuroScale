@@ -26,6 +26,7 @@ void main() {
         jsonDecode(File('assets/demo.scale.json').readAsStringSync()),
       );
       await db.patient('001', 'Demo');
+      await db.pref('ui.advanced', '1');
     });
     t.view.devicePixelRatio = 1;
     t.view.physicalSize = const Size(430, 950);
@@ -56,6 +57,7 @@ void main() {
       jsonDecode(utf8.decode(saved!['bytes'])),
       jsonDecode(utf8.decode(source)),
     );
+    await menu();
     await t.tap(find.text('开始评估').first);
     await t.pumpAndSettle();
     await tap('001  Demo');

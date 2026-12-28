@@ -25,13 +25,15 @@ import 'theme.dart';
 
 import 'package:drift/native.dart';
 
-import 'protected.dart';
+import 'app_lock.dart';
+
 part 'lock.dart';
 part 'starter.dart';
 part 'workflow.dart';
 part 'rounds.dart';
 part 'compare.dart';
 
+AppLock? deviceLock;
 Directory? appDir;
 bool surveyOpen = false;
 late Store db;
@@ -64,7 +66,11 @@ final router = GoRouter(
     GoRoute(path: '/', builder: (_, state) => const Home()),
     GoRoute(
       path: '/record/:id',
-      builder: (_, state) => Survey(db, state.pathParameters['id']!),
+      builder: (_, state) => Survey(
+        db,
+        state.pathParameters['id']!,
+        advanced: prefs['ui.advanced'] == '1',
+      ),
     ),
     GoRoute(path: '/settings', builder: (_, state) => const Settings()),
   ],
@@ -171,7 +177,7 @@ class Settings extends ConsumerWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        '离线加密量表工作台 · 仅供虚拟数据测试',
+                        '离线量表 · 本机加密',
                         style: TextStyle(
                           fontSize: 12.5,
                           color: cs.onSurfaceVariant,
@@ -190,18 +196,42 @@ class Settings extends ConsumerWidget {
             ),
           ),
           if (appDir != null && !surveyOpen) const UpdateTile(),
-          if (appDir != null && !surveyOpen)
-            SurfaceGroup(
-              children: [
-                ListTile(
-                  leading: const Mark(Icons.lock_outline_rounded, size: 36),
-                  title: const Text('修改本机密码'),
-                  subtitle: const Text('至少 4 位，可用数字'),
-                  trailing: const Icon(Icons.chevron_right_rounded),
-                  onTap: () => editPassword(context),
+          SurfaceGroup(
+            children: [
+              SwitchListTile(
+                title: const Text('高级功能'),
+                subtitle: const Text('量表中心、导入与创建、筛选和文献'),
+                value: p['ui.advanced'] == '1',
+                onChanged: (v) => setPref('ui.advanced', v ? '1' : '0'),
+              ),
+              if (deviceLock != null && !surveyOpen) ...[
+                SwitchListTile(
+                  title: const Text('开屏锁'),
+                  subtitle: const Text('启动或离开应用 1 分钟后验证'),
+                  value: deviceLock!.enabled,
+                  onChanged: (v) async {
+                    await editPassword(context, disable: !v);
+                    if (context.mounted) ref.invalidate(appearance);
+                  },
                 ),
+                if (deviceLock!.enabled) ...[
+                  SwitchListTile(
+                    title: const Text('指纹 / 生物识别解锁'),
+                    value: deviceLock!.biometric,
+                    onChanged: (v) async {
+                      await editPassword(context, biometric: v);
+                      if (context.mounted) ref.invalidate(appearance);
+                    },
+                  ),
+                  ListTile(
+                    title: const Text('修改密码'),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => editPassword(context),
+                  ),
+                ],
               ],
-            ),
+            ],
+          ),
           SurfaceGroup(
             children: [
               Theme(
@@ -214,7 +244,10 @@ class Settings extends ConsumerWidget {
                   ),
                   subtitle: Text(
                     '${colors[activeColor]!.$1} · ${{'system': '跟随系统', 'light': '浅色', 'dark': '深色'}[activeMode] ?? '跟随系统'}',
-                    style: TextStyle(fontSize: 12.5, color: cs.onSurfaceVariant),
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      color: cs.onSurfaceVariant,
+                    ),
                   ),
                   leading: const Mark(Icons.palette_outlined, size: 36),
                   children: [
@@ -273,7 +306,10 @@ class Settings extends ConsumerWidget {
                   ),
                   subtitle: Text(
                     '视图偏好、加密备份与开源许可',
-                    style: TextStyle(fontSize: 12.5, color: cs.onSurfaceVariant),
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      color: cs.onSurfaceVariant,
+                    ),
                   ),
                   leading: const Mark(Icons.tune_rounded, size: 36),
                   children: [
@@ -365,6 +401,7 @@ class _HomeState extends State<Home> {
     } catch (_) {}
   }
 
+  bool get advanced => prefs['ui.advanced'] == '1';
   int tab = 1;
   Json? selected;
   final queries = ['', '', ''];
@@ -443,7 +480,7 @@ class _HomeState extends State<Home> {
               Text(
                 '规则 · ${rules[d["scoring_rules"]]}，${policies[d["missing_value_policy"]]}',
               ),
-              const Text('仅限虚拟数据。未固定活动版本时使用最高版。已提交报告保持不变。'),
+              const Text('未固定活动版本时使用最高版。已提交报告保持不变。'),
               for (final Json q in d['items'])
                 ListTile(
                   title: Text(prompt(q)),
@@ -563,7 +600,7 @@ class _HomeState extends State<Home> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, update) => AlertDialog(
-          title: Text(old == null ? '新建虚拟患者' : '编辑患者'),
+          title: Text(old == null ? '新建患者' : '编辑患者'),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -575,7 +612,7 @@ class _HomeState extends State<Home> {
                 ),
                 TextFormField(
                   initialValue: name,
-                  decoration: const InputDecoration(labelText: '虚拟姓名（选填）'),
+                  decoration: const InputDecoration(labelText: '姓名（选填）'),
                   onChanged: (v) => update(() => name = v.trim()),
                 ),
                 ExpansionTile(
@@ -718,35 +755,29 @@ class _HomeState extends State<Home> {
         if (tab == 0) ...[
           Summary(
             '患者档案',
-            '离线加密存储 · 仅限虚拟病例',
+            '离线加密存储',
             icon: Icons.folder_shared_outlined,
             stats: [
-              StatBox(
-                label: '患者',
-                value: '${patients.length}',
-                onHero: true,
-              ),
+              StatBox(label: '患者', value: '${patients.length}', onHero: true),
               StatBox(
                 label: '有效评估',
                 value: '${records.where(validRecord).length}',
                 onHero: true,
               ),
-              StatBox(
-                label: '草稿',
-                value: '$drafts',
-                onHero: true,
-              ),
+              StatBox(label: '草稿', value: '$drafts', onHero: true),
             ],
             child: FilledButton.icon(
               style: FilledButton.styleFrom(
                 backgroundColor: pal.dark
                     ? cs.onPrimary.withValues(alpha: .94)
                     : Colors.white,
-                foregroundColor: pal.dark ? const Color(0xff0d1e33) : cs.primary,
+                foregroundColor: pal.dark
+                    ? const Color(0xff0d1e33)
+                    : cs.primary,
               ),
               onPressed: () => add(),
               icon: const Icon(Icons.person_add_alt_1_outlined, size: 19),
-              label: const Text('新建虚拟患者'),
+              label: const Text('新建患者'),
             ),
           ),
         ],
@@ -758,9 +789,7 @@ class _HomeState extends State<Home> {
               FilterChip(
                 showCheckmark: false,
                 avatar: Icon(
-                  archivedOnly
-                      ? Icons.archive_rounded
-                      : Icons.archive_outlined,
+                  archivedOnly ? Icons.archive_rounded : Icons.archive_outlined,
                   size: 16,
                   color: archivedOnly ? cs.primary : cs.onSurfaceVariant,
                 ),
@@ -806,9 +835,7 @@ class _HomeState extends State<Home> {
                     color: filter.isNotEmpty ? cs.primary : cs.onSurfaceVariant,
                   ),
                   title: Text(
-                    filter.isEmpty
-                        ? '筛选疾病、标签或项目'
-                        : '筛选：$filterBy 包含 "$filter"',
+                    filter.isEmpty ? '筛选疾病、标签或项目' : '筛选：$filterBy 包含 "$filter"',
                     style: TextStyle(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w600,
@@ -832,12 +859,7 @@ class _HomeState extends State<Home> {
                               value: filterBy,
                               isDense: true,
                               items: [
-                                for (final k in [
-                                  '主要诊断',
-                                  '其他诊断',
-                                  '标签',
-                                  '研究项目',
-                                ])
+                                for (final k in ['主要诊断', '其他诊断', '标签', '研究项目'])
                                   DropdownMenuItem(value: k, child: Text(k)),
                               ],
                               onChanged: (v) => setState(() => filterBy = v!),
@@ -874,16 +896,8 @@ class _HomeState extends State<Home> {
                 value: '${records.where(validRecord).length}',
                 onHero: true,
               ),
-              StatBox(
-                label: '草稿',
-                value: '$drafts',
-                onHero: true,
-              ),
-              StatBox(
-                label: '全部',
-                value: '${records.length}',
-                onHero: true,
-              ),
+              StatBox(label: '草稿', value: '$drafts', onHero: true),
+              StatBox(label: '全部', value: '${records.length}', onHero: true),
             ],
           ),
           const SizedBox(height: 12),
@@ -907,9 +921,7 @@ class _HomeState extends State<Home> {
                       context: context,
                       builder: (c) => AlertDialog(
                         title: const Text('导出完整修订历史？'),
-                        content: const Text(
-                          '明文 JSON 含 PID、姓名、备注、原因与原记录，仅限虚拟资料。',
-                        ),
+                        content: const Text('明文 JSON 含 PID、姓名、备注、原因与原记录。'),
                         actions: [
                           TextButton(
                             onPressed: () => Navigator.pop(c),
@@ -932,7 +944,8 @@ class _HomeState extends State<Home> {
             ],
           ),
         ],
-        if (tab != 1 && (tab == 2 ? records.isNotEmpty : patients.isNotEmpty)) ...[
+        if (tab != 1 &&
+            (tab == 2 ? records.isNotEmpty : patients.isNotEmpty)) ...[
           const SizedBox(height: 10),
           TextFormField(
             key: ValueKey("$tab-$archivedOnly"),
@@ -948,7 +961,7 @@ class _HomeState extends State<Home> {
           if (patients.isEmpty)
             const Empty(
               '还没有患者档案',
-              '在患者页新建虚拟档案后，即可开始评估。',
+              '在患者页新建档案后，即可开始评估。',
               Icons.folder_open_rounded,
             )
           else if (matches.isEmpty)
@@ -964,8 +977,9 @@ class _HomeState extends State<Home> {
                 final validCount = records
                     .where((r) => r['patient'] == p['id'] && validRecord(r))
                     .length;
-                final diag =
-                    (jsonDecode(p['info'])['主要诊断'] ?? '').toString().trim();
+                final diag = (jsonDecode(p['info'])['主要诊断'] ?? '')
+                    .toString()
+                    .trim();
                 final pName = p['name'].toString().trim();
                 final initial = pName.isNotEmpty
                     ? pName.characters.first
@@ -1077,7 +1091,7 @@ class _HomeState extends State<Home> {
           titleSpacing: 8,
           title: Text(['患者', '量表库', '评估记录'][tab]),
           actions: [
-            if (tab == 1)
+            if (tab == 1 && advanced)
               Padding(
                 padding: const EdgeInsets.only(right: 4),
                 child: FilledButton.tonalIcon(
@@ -1105,6 +1119,7 @@ class _HomeState extends State<Home> {
             IconButton(
               onPressed: () async {
                 await context.push('/settings');
+                if (!advanced) group = '全部';
                 currentVisit = null;
                 disease = null;
                 await reload();
@@ -1117,8 +1132,7 @@ class _HomeState extends State<Home> {
         body: SafeArea(
           child: Column(
             children: [
-              const Center(child: DemoNotice()),
-              if (tab != 2 &&
+              if ((tab == 0 || (tab == 1 && advanced)) &&
                   current != null &&
                   patients.any(
                     (p) => p['id'] == current['patient'] && p['archived'] == 0,

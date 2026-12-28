@@ -19,8 +19,14 @@ class BrandMark extends StatelessWidget {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: dark
-              ? [c.primary.withValues(alpha: .28), c.primary.withValues(alpha: .12)]
-              : [c.primary, Color.lerp(c.primary, const Color(0xff0b3763), .35)!],
+              ? [
+                  c.primary.withValues(alpha: .28),
+                  c.primary.withValues(alpha: .12),
+                ]
+              : [
+                  c.primary,
+                  Color.lerp(c.primary, const Color(0xff0b3763), .35)!,
+                ],
         ),
         borderRadius: BorderRadius.circular(size * 0.30),
         boxShadow: dark
@@ -42,49 +48,6 @@ class BrandMark extends StatelessWidget {
   }
 }
 
-class DemoNotice extends StatelessWidget {
-  const DemoNotice({super.key});
-  @override
-  Widget build(BuildContext context) {
-    final pal = NeuroPalette.of(context);
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      decoration: BoxDecoration(
-        color: pal.surfaceMuted,
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: pal.border),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 6,
-            height: 6,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: pal.warning,
-            ),
-          ),
-          const SizedBox(width: 7),
-          Flexible(
-            child: Text(
-              '演示用，禁止临床使用',
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w500,
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class Mark extends StatelessWidget {
   final IconData? icon;
   final String? label;
@@ -92,7 +55,7 @@ class Mark extends StatelessWidget {
   final double size;
   const Mark(this.icon, {this.label, this.accent, this.size = 42, super.key});
   const Mark.text(this.label, {this.accent, this.size = 42, super.key})
-      : icon = null;
+    : icon = null;
 
   @override
   Widget build(BuildContext context) {
@@ -332,9 +295,7 @@ class Summary extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.all(20),
             child: DefaultTextStyle(
-              style: Theme.of(context)
-                  .textTheme
-                  .bodyMedium!
+              style: Theme.of(context).textTheme.bodyMedium!
                   .copyWith(color: fg, fontSize: 13.5),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -218,6 +218,11 @@ extension _Workflow on _HomeState {
         ? disease
         : null;
     if (filter != null) found.removeWhere((d) => shelfOf(d) != filter);
+    final pinned = group == '全部' && filter == null && query.isEmpty
+        ? found.where((d) => prefs['star.${d["scale_id"]}'] == '1').toList()
+        : <Json>[];
+    final others = found.where((d) => !pinned.contains(d)).toList();
+    final categories = shelves(others);
     final pal = NeuroPalette.of(context);
     final cs = Theme.of(context).colorScheme;
     return Column(
@@ -236,91 +241,95 @@ extension _Workflow on _HomeState {
           }),
         ),
         const SizedBox(height: 10),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            children: [
-              for (final g in ['全部', '收藏', '最近使用']) ...[
-                ChoiceChip(
-                  showCheckmark: false,
-                  label: Text(g),
-                  selected: group == g,
-                  onSelected: (_) => refresh(() {
-                    group = g;
-                    disease = null;
-                  }),
-                ),
-                const SizedBox(width: 6),
-              ],
-              PopupMenuButton<String>(
-                tooltip: '更多筛选',
-                onSelected: (v) => refresh(() {
-                  if (v.startsWith('group:')) {
-                    group = v.substring(6);
-                    disease = null;
-                  } else {
-                    disease = v.isEmpty ? null : v.substring(9);
-                  }
-                }),
-                itemBuilder: (_) => [
-                  for (final g in ['自定义', '已停用'])
-                    PopupMenuItem(value: 'group:$g', child: Text(g)),
-                  const PopupMenuDivider(),
-                  const PopupMenuItem(value: '', child: Text('全部分类')),
-                  for (final v in sections.keys)
-                    PopupMenuItem(value: 'category:$v', child: Text(v)),
-                ],
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 9,
+        if (advanced)
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                for (final g in ['全部', '收藏', '最近使用']) ...[
+                  ChoiceChip(
+                    showCheckmark: false,
+                    label: Text(g),
+                    selected: group == g,
+                    onSelected: (_) => refresh(() {
+                      group = g;
+                      disease = null;
+                    }),
                   ),
-                  decoration: BoxDecoration(
-                    color: (disease != null || group == '自定义' || group == '已停用')
-                        ? cs.primary.withValues(alpha: .10)
-                        : pal.surface,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
+                  const SizedBox(width: 6),
+                ],
+                PopupMenuButton<String>(
+                  tooltip: '更多筛选',
+                  onSelected: (v) => refresh(() {
+                    if (v.startsWith('group:')) {
+                      group = v.substring(6);
+                      disease = null;
+                    } else {
+                      disease = v.isEmpty ? null : v.substring(9);
+                    }
+                  }),
+                  itemBuilder: (_) => [
+                    for (final g in ['自定义', '已停用'])
+                      PopupMenuItem(value: 'group:$g', child: Text(g)),
+                    const PopupMenuDivider(),
+                    const PopupMenuItem(value: '', child: Text('全部分类')),
+                    for (final v in sections.keys)
+                      PopupMenuItem(value: 'category:$v', child: Text(v)),
+                  ],
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 9,
+                    ),
+                    decoration: BoxDecoration(
                       color:
                           (disease != null || group == '自定义' || group == '已停用')
-                          ? cs.primary.withValues(alpha: .4)
-                          : pal.border,
-                    ),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.tune_rounded,
-                        size: 16,
+                          ? cs.primary.withValues(alpha: .10)
+                          : pal.surface,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
                         color:
                             (disease != null ||
                                 group == '自定义' ||
                                 group == '已停用')
-                            ? cs.primary
-                            : cs.onSurfaceVariant,
+                            ? cs.primary.withValues(alpha: .4)
+                            : pal.border,
                       ),
-                      const SizedBox(width: 4),
-                      Text(
-                        '筛选',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.tune_rounded,
+                          size: 16,
                           color:
                               (disease != null ||
                                   group == '自定义' ||
                                   group == '已停用')
                               ? cs.primary
-                              : cs.onSurface,
+                              : cs.onSurfaceVariant,
                         ),
-                      ),
-                    ],
+                        const SizedBox(width: 4),
+                        Text(
+                          '筛选',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color:
+                                (disease != null ||
+                                    group == '自定义' ||
+                                    group == '已停用')
+                                ? cs.primary
+                                : cs.onSurface,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
         if (sections.length > 1) ...[
           const SizedBox(height: 6),
           SingleChildScrollView(
@@ -373,72 +382,79 @@ extension _Workflow on _HomeState {
                 ),
               ),
             ),
-            PopupMenuButton<String>(
-              itemBuilder: (_) => [
-                for (final x in ['导入量表', '创建量表', '量表组合'])
-                  PopupMenuItem(
-                    value: x,
-                    child: Row(
-                      children: [
-                        Icon(
-                          x == '导入量表'
-                              ? Icons.file_open_outlined
-                              : x == '创建量表'
-                              ? Icons.add_box_outlined
-                              : Icons.playlist_play_rounded,
-                          size: 18,
-                          color: cs.primary,
-                        ),
-                        const SizedBox(width: 10),
-                        Text(x),
-                      ],
-                    ),
-                  ),
-              ],
-              onSelected: (x) => guard(
-                () => x == '量表组合' ? rounds() : manage(load: x == '导入量表'),
-              ),
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 11,
-                  vertical: 7,
-                ),
-                decoration: BoxDecoration(
-                  color: pal.surface,
-                  borderRadius: BorderRadius.circular(11),
-                  border: Border.all(color: pal.border),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.add_rounded, size: 17, color: cs.primary),
-                    const SizedBox(width: 3),
-                    Text(
-                      '量表工具',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        color: cs.primary,
+            if (advanced)
+              PopupMenuButton<String>(
+                itemBuilder: (_) => [
+                  for (final x in ['导入量表', '创建量表', '量表组合'])
+                    PopupMenuItem(
+                      value: x,
+                      child: Row(
+                        children: [
+                          Icon(
+                            x == '导入量表'
+                                ? Icons.file_open_outlined
+                                : x == '创建量表'
+                                ? Icons.add_box_outlined
+                                : Icons.playlist_play_rounded,
+                            size: 18,
+                            color: cs.primary,
+                          ),
+                          const SizedBox(width: 10),
+                          Text(x),
+                        ],
                       ),
                     ),
-                    Icon(
-                      Icons.arrow_drop_down_rounded,
-                      size: 18,
-                      color: cs.primary,
-                    ),
-                  ],
+                ],
+                onSelected: (x) => guard(
+                  () => x == '量表组合' ? rounds() : manage(load: x == '导入量表'),
+                ),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 11,
+                    vertical: 7,
+                  ),
+                  decoration: BoxDecoration(
+                    color: pal.surface,
+                    borderRadius: BorderRadius.circular(11),
+                    border: Border.all(color: pal.border),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.add_rounded, size: 17, color: cs.primary),
+                      const SizedBox(width: 3),
+                      Text(
+                        '量表工具',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: cs.primary,
+                        ),
+                      ),
+                      Icon(
+                        Icons.arrow_drop_down_rounded,
+                        size: 18,
+                        color: cs.primary,
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ),
           ],
         ),
         const SizedBox(height: 8),
         if (found.isEmpty)
           const Empty('暂无符合条件的量表', '尝试清空搜索词或切换筛选条件。', Icons.search_off_rounded),
-        if (group == '最近使用' || filter != null || sections.length <= 1)
-          for (final d in found) scaleCard(d)
+        if (pinned.isNotEmpty) ...[
+          Section('常用置顶', count: '${pinned.length}'),
+          for (final d in pinned) scaleCard(d),
+        ],
+        if (group == '最近使用' ||
+            filter != null ||
+            (categories.length <= 1 && pinned.isEmpty))
+          for (final d in others) scaleCard(d)
         else
-          for (final entry in sections.entries) ...[
+          for (final entry in categories.entries) ...[
             Section(entry.key, count: '${entry.value.length}'),
             for (final d in entry.value) scaleCard(d),
           ],
@@ -461,224 +477,193 @@ extension _Workflow on _HomeState {
     final accent = off ? cs.onSurfaceVariant : categoryAccent(cat, pal.dark);
 
     return Card(
-      child: IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Container(
-              width: 3.5,
-              margin: const EdgeInsets.only(left: 10, top: 14, bottom: 14),
-              decoration: BoxDecoration(
-                color: accent,
-                borderRadius: BorderRadius.circular(4),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        key: ValueKey('scale.$id'),
+        onTap: () => guard(() => off ? toggle('off.$id', false) : quick(d)),
+        child: IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Container(
+                width: 3.5,
+                margin: const EdgeInsets.only(left: 10, top: 14, bottom: 14),
+                decoration: BoxDecoration(
+                  color: accent,
+                  borderRadius: BorderRadius.circular(4),
+                ),
               ),
-            ),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(12, 12, 10, 12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              if (abbr.isNotEmpty) ...[
-                                Wrap(
-                                  runSpacing: 4,
-                                  children: [
-                                    MetaPill(
-                                      abbr,
-                                      fg: accent,
-                                      bg: accent.withValues(
-                                        alpha: pal.dark ? .18 : .10,
-                                      ),
-                                      bordered: true,
-                                    ),
-                                    const SizedBox(width: 6),
-                                    MetaPill('v${d['version']}'),
-                                  ],
-                                ),
-                                const SizedBox(height: 6),
-                              ],
-                              Text(
-                                abbr.isNotEmpty
-                                    ? titleOf(d)
-                                    : titleOf(d).trim(),
-                                style: const TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w700,
-                                  height: 1.25,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        IconButton(
-                          tooltip: '收藏量表',
-                          visualDensity: VisualDensity.compact,
-                          onPressed: () =>
-                              guard(() => toggle('star.$id', !fav)),
-                          icon: Icon(
-                            fav
-                                ? Icons.star_rounded
-                                : Icons.star_border_rounded,
-                            color: fav
-                                ? const Color(0xffd97706)
-                                : cs.onSurfaceVariant,
-                          ),
-                        ),
-                        PopupMenuButton<String>(
-                          tooltip: '量表管理',
-                          icon: Icon(
-                            Icons.more_vert_rounded,
-                            color: cs.onSurfaceVariant,
-                          ),
-                          itemBuilder: (_) => [
-                            for (final k in [
-                              '预览量表',
-                              '评分规则',
-                              '来源与文献',
-                              '编辑新版',
-                              '复制',
-                              '导出量表',
-                              '分享量表',
-                              '历史版本',
-                              '选择活动版本',
-                              off ? '恢复' : '停用',
-                            ])
-                              PopupMenuItem(value: k, child: Text(k)),
-                          ],
-                          onSelected: (k) => guard(() async {
-                            if (k == '编辑新版' || k == '复制') {
-                              return manage(source: d, copy: k == '复制');
-                            }
-                            if (k == '来源与文献') return showReferences(context, d);
-                            if (k == '选择活动版本') return selectVersion(d);
-                            if (k == '导出量表') return exportScale(d);
-                            if (k == '分享量表') {
-                              await files.invokeMethod('share', {
-                                'name': '$id-v${d["version"]}.scale.json',
-                                'bytes': utf8.encode(packageText(d)),
-                              });
-                              return;
-                            }
-                            if (k == '停用' || k == '恢复') {
-                              return toggle('off.$id', !off);
-                            }
-                            final defs = k == '历史版本'
-                                ? [
-                                    for (final r in await db.rows(
-                                      'SELECT definition FROM versions WHERE scale_id=? ORDER BY version DESC',
-                                      [id],
-                                    ))
-                                      jsonDecode(r['definition']) as Json,
-                                  ]
-                                : [d];
-                            if (!mounted) return;
-                            await showDialog<void>(
-                              context: context,
-                              builder: (c) => AlertDialog(
-                                title: Text(k),
-                                content: SingleChildScrollView(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 12, 10, 12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                if (abbr.isNotEmpty) ...[
+                                  Wrap(
+                                    runSpacing: 4,
                                     children: [
-                                      for (final a in defs) ...[
-                                        Text(
-                                          "${titleOf(a)} v${a['version']} · ${rules[a['scoring_rules']]}\n${policies[a['missing_value_policy']]}\n${a['metadata']['direction']}",
+                                      MetaPill(
+                                        abbr,
+                                        fg: accent,
+                                        bg: accent.withValues(
+                                          alpha: pal.dark ? .18 : .10,
                                         ),
-                                        for (final q in a['items'])
-                                          Text(
-                                            "\n${prompt(q)} · ${q['dimension']}${q['reverse'] == true ? '（反向）' : ''}${q['when'] != null ? '（条件显示）' : ''}\n${explain(a, q)}",
-                                          ),
-                                      ],
+                                        bordered: true,
+                                      ),
+                                      if (advanced) const SizedBox(width: 6),
+                                      if (advanced)
+                                        MetaPill('v${d['version']}'),
                                     ],
                                   ),
-                                ),
-                                actions: [
-                                  TextButton(
-                                    onPressed: () => Navigator.pop(c),
-                                    child: const Text('关闭'),
-                                  ),
+                                  const SizedBox(height: 6),
                                 ],
-                              ),
-                            );
-                          }),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 5,
-                      children: [
-                        MetaPill(
-                          "${d['items'].length} 项",
-                          icon: Icons.format_list_numbered_rounded,
-                        ),
-                        MetaPill(range(d)),
-                        MetaPill(
-                          isStarter(d) && !isCommon(d)
-                              ? (scoreSheet(d) ? '按原表录分' : '分项计分 · 共识版')
-                              : cat,
-                          fg: accent,
-                          bg: accent.withValues(alpha: pal.dark ? .14 : .08),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 11),
-                    Divider(height: 1, color: pal.border),
-                    const SizedBox(height: 10),
-                    Padding(
-                      padding: const EdgeInsets.only(right: 4),
-                      child: Row(
-                        children: [
-                          if (!off)
-                            OutlinedButton.icon(
-                              style: OutlinedButton.styleFrom(
-                                minimumSize: const Size(0, 40),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
+                                Text(
+                                  abbr.isNotEmpty
+                                      ? titleOf(d)
+                                      : titleOf(d).trim(),
+                                  style: const TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w700,
+                                    height: 1.25,
+                                  ),
                                 ),
-                              ),
-                              onPressed: () => guard(() => quick(d)),
-                              icon: const Icon(Icons.bolt_rounded, size: 17),
-                              label: const Text('临时评分'),
+                              ],
                             ),
-                          const Spacer(),
-                          FilledButton.icon(
-                            style: FilledButton.styleFrom(
-                              minimumSize: const Size(0, 40),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 16,
-                              ),
-                            ),
-                            onPressed: () => guard(
-                              () => off
-                                  ? toggle('off.$id', false)
-                                  : pickPatient(d),
-                            ),
+                          ),
+                          IconButton(
+                            tooltip: '收藏量表',
+                            visualDensity: VisualDensity.compact,
+                            onPressed: () =>
+                                guard(() => toggle('star.$id', !fav)),
                             icon: Icon(
-                              off
-                                  ? Icons.restore_rounded
-                                  : Icons.play_arrow_rounded,
-                              size: 19,
+                              fav
+                                  ? Icons.star_rounded
+                                  : Icons.star_border_rounded,
+                              color: fav
+                                  ? const Color(0xffd97706)
+                                  : cs.onSurfaceVariant,
                             ),
-                            label: Text(off ? '恢复' : '开始评估'),
+                          ),
+                          if (advanced)
+                            PopupMenuButton<String>(
+                              tooltip: '量表管理',
+                              icon: Icon(
+                                Icons.more_vert_rounded,
+                                color: cs.onSurfaceVariant,
+                              ),
+                              itemBuilder: (_) => [
+                                for (final k in [
+                                  if (!off) '开始评估',
+                                  '预览量表',
+                                  '评分规则',
+                                  '来源与文献',
+                                  '编辑新版',
+                                  '复制',
+                                  '导出量表',
+                                  '分享量表',
+                                  '历史版本',
+                                  '选择活动版本',
+                                  off ? '恢复' : '停用',
+                                ])
+                                  PopupMenuItem(value: k, child: Text(k)),
+                              ],
+                              onSelected: (k) => guard(() async {
+                                if (k == '开始评估') return pickPatient(d);
+                                if (k == '编辑新版' || k == '复制') {
+                                  return manage(source: d, copy: k == '复制');
+                                }
+                                if (k == '来源与文献') {
+                                  return showReferences(context, d);
+                                }
+                                if (k == '选择活动版本') return selectVersion(d);
+                                if (k == '导出量表') return exportScale(d);
+                                if (k == '分享量表') {
+                                  await files.invokeMethod('share', {
+                                    'name': '$id-v${d["version"]}.scale.json',
+                                    'bytes': utf8.encode(packageText(d)),
+                                  });
+                                  return;
+                                }
+                                if (k == '停用' || k == '恢复') {
+                                  return toggle('off.$id', !off);
+                                }
+                                final defs = k == '历史版本'
+                                    ? [
+                                        for (final r in await db.rows(
+                                          'SELECT definition FROM versions WHERE scale_id=? ORDER BY version DESC',
+                                          [id],
+                                        ))
+                                          jsonDecode(r['definition']) as Json,
+                                      ]
+                                    : [d];
+                                if (!mounted) return;
+                                await showDialog<void>(
+                                  context: context,
+                                  builder: (c) => AlertDialog(
+                                    title: Text(k),
+                                    content: SingleChildScrollView(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          for (final a in defs) ...[
+                                            Text(
+                                              "${titleOf(a)} v${a['version']} · ${rules[a['scoring_rules']]}\n${policies[a['missing_value_policy']]}\n${a['metadata']['direction']}",
+                                            ),
+                                            for (final q in a['items'])
+                                              Text(
+                                                "\n${prompt(q)} · ${q['dimension']}${q['reverse'] == true ? '（反向）' : ''}${q['when'] != null ? '（条件显示）' : ''}\n${explain(a, q)}",
+                                              ),
+                                          ],
+                                        ],
+                                      ),
+                                    ),
+                                    actions: [
+                                      TextButton(
+                                        onPressed: () => Navigator.pop(c),
+                                        child: const Text('关闭'),
+                                      ),
+                                    ],
+                                  ),
+                                );
+                              }),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 5,
+                        children: [
+                          MetaPill(
+                            "${d['items'].length} 项",
+                            icon: Icons.format_list_numbered_rounded,
+                          ),
+                          MetaPill(range(d)),
+                          MetaPill(
+                            isStarter(d) && !isCommon(d)
+                                ? (scoreSheet(d) ? '按原表录分' : '分项计分 · 共识版')
+                                : cat,
+                            fg: accent,
+                            bg: accent.withValues(alpha: pal.dark ? .14 : .08),
                           ),
                         ],
                       ),
-                    ),
-                  ],
+                      if (off) const Text('点按恢复'),
+                    ],
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

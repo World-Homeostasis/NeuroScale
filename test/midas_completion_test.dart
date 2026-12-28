@@ -1,5 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:neuroscale/definition.dart';
 import 'package:neuroscale/session.dart';
 
 void main() {

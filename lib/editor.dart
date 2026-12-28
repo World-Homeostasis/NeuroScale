@@ -13,7 +13,7 @@ Json blank() => {
     'name': '',
     'source': '个人创建',
     'direction': '无明确方向',
-    'warning': '演示用，禁止临床使用',
+    'warning': '请按题目说明选择',
   },
   'language': 'zh-CN',
   'author': '本机用户',

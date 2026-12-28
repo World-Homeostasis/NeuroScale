@@ -16,7 +16,7 @@ class Survey extends StatefulWidget {
   final Store db;
   final String id;
   final Json? temporary, resume;
-  final bool batch, whole;
+  final bool batch, whole, advanced;
   final String? phase;
   const Survey(
     this.db,
@@ -27,6 +27,7 @@ class Survey extends StatefulWidget {
     this.phase,
     this.batch = false,
     this.whole = true,
+    this.advanced = false,
   });
   @override
   State<Survey> createState() => _SurveyState();
@@ -198,50 +199,7 @@ class _SurveyState extends State<Survey> {
           ),
         ),
         const SizedBox(height: 12),
-        if (widget.temporary != null)
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              FilledButton.icon(
-                icon: const Icon(Icons.person_search_outlined, size: 19),
-                onPressed: () => Navigator.pop(context, {
-                  'action': '关联已有患者',
-                  'session': s,
-                  'time': row!['assessed_at'],
-                }),
-                label: const Text('关联已有患者'),
-              ),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      icon: const Icon(Icons.person_add_alt_outlined, size: 18),
-                      onPressed: () => Navigator.pop(context, {
-                        'action': '新建患者并保存',
-                        'session': s,
-                        'time': row!['assessed_at'],
-                      }),
-                      label: const Text('新建患者并保存'),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  OutlinedButton(
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: cs.onSurfaceVariant,
-                    ),
-                    onPressed: () => Navigator.pop(context, {
-                      'action': '不保存并退出',
-                      'session': s,
-                      'time': row!['assessed_at'],
-                    }),
-                    child: const Text('不保存并退出'),
-                  ),
-                ],
-              ),
-            ],
-          )
-        else
+        if (widget.temporary == null)
           OutlinedButton.icon(
             icon: const Icon(Icons.arrow_back_rounded, size: 18),
             onPressed: () => Navigator.pop(context),
@@ -485,377 +443,384 @@ class _SurveyState extends State<Survey> {
                 : pal.border,
           ),
         ),
-        child: IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (compact)
-                Container(
-                  width: 3.5,
-                  margin: const EdgeInsets.only(left: 9, top: 12, bottom: 12),
+        child: Stack(
+          children: [
+            if (compact)
+              Positioned(
+                left: 9,
+                top: 12,
+                bottom: 12,
+                width: 3.5,
+                child: DecoratedBox(
                   decoration: BoxDecoration(
                     color: accentColor,
                     borderRadius: BorderRadius.circular(4),
                   ),
                 ),
-              Expanded(
-                child: Padding(
-                  padding: EdgeInsets.fromLTRB(
-                    compact ? 12 : 16,
-                    compact ? 8 : 16,
-                    compact ? 12 : 16,
-                    compact ? 12 : 14,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (compact)
-                        Theme(
-                          data: Theme.of(context)
-                              .copyWith(dividerColor: Colors.transparent),
-                          child: ExpansionTile(
-                            tilePadding: EdgeInsets.zero,
-                            childrenPadding: const EdgeInsets.only(bottom: 10),
-                            dense: true,
-                            visualDensity: VisualDensity.compact,
-                            title: Row(
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    prompt(q),
-                                    style: const TextStyle(
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.w700,
-                                      height: 1.3,
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                if (answered)
-                                  MetaPill(
-                                    '已填',
-                                    fg: pal.success,
-                                    bg: pal.successBg,
-                                    icon: Icons.check_rounded,
-                                  )
-                                else if (omitted)
-                                  MetaPill(
-                                    s.omissions[id],
-                                    fg: pal.info,
-                                    bg: pal.infoBg,
-                                  )
-                                else
-                                  MetaPill(
-                                    '未答',
-                                    fg: pal.warning,
-                                    bg: pal.warningBg,
-                                  ),
-                              ],
+              ),
+            Padding(
+              padding: EdgeInsets.only(left: compact ? 12.5 : 0),
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(
+                  compact ? 12 : 16,
+                  compact ? 8 : 16,
+                  compact ? 12 : 16,
+                  compact ? 12 : 14,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (compact)
+                      Theme(
+                        data: Theme.of(context)
+                            .copyWith(dividerColor: Colors.transparent),
+                        child: ExpansionTile(
+                          tilePadding: EdgeInsets.zero,
+                          childrenPadding: const EdgeInsets.only(bottom: 10),
+                          dense: true,
+                          visualDensity: VisualDensity.compact,
+                          title: Text(
+                            prompt(q),
+                            style: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                              height: 1.3,
                             ),
-                            subtitle: q['reverse'] == true
-                                ? Text(
-                                    '反向题 · 选项显示原始分',
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      color: pal.warning,
-                                    ),
-                                  )
-                                : k == 'multi'
-                                ? Text(
-                                    '可多选',
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      color: cs.onSurfaceVariant,
-                                    ),
-                                  )
-                                : null,
+                          ),
+                          subtitle: Wrap(
+                            spacing: 6,
+                            runSpacing: 2,
+                            crossAxisAlignment: WrapCrossAlignment.center,
                             children: [
-                              Container(
-                                padding: const EdgeInsets.all(10),
-                                margin: const EdgeInsets.only(bottom: 8),
-                                decoration: BoxDecoration(
-                                  color: pal.surfaceMuted,
-                                  borderRadius: BorderRadius.circular(10),
+                              if (answered)
+                                MetaPill(
+                                  '已填',
+                                  fg: pal.success,
+                                  bg: pal.successBg,
+                                  icon: Icons.check_rounded,
+                                )
+                              else if (omitted)
+                                MetaPill(
+                                  s.omissions[id],
+                                  fg: pal.info,
+                                  bg: pal.infoBg,
+                                )
+                              else
+                                MetaPill(
+                                  '未答',
+                                  fg: pal.warning,
+                                  bg: pal.warningBg,
                                 ),
-                                child: Text(
-                                  detail,
-                                  style: TextStyle(
-                                    fontSize: 12.5,
-                                    color: cs.onSurfaceVariant,
-                                    height: 1.45,
-                                  ),
+                              const Icon(Icons.edit_note_rounded, size: 18),
+                              Text(
+                                s.notes[id]?.toString().isNotEmpty == true
+                                    ? '已备注 · 点按编辑'
+                                    : '备注 / 缺失',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: cs.onSurfaceVariant,
                                 ),
                               ),
-                              note(q),
-                              if (s.scale['missing_value_policy'] ==
-                                      'allow_incomplete' &&
-                                  !answered) ...[
-                                const SizedBox(height: 8),
-                                DropdownButton<String>(
-                                  hint: const Text('缺失原因'),
-                                  isExpanded: true,
-                                  value: s.omissions[id],
-                                  items: [
-                                    for (final reason in reasons)
-                                      DropdownMenuItem(
-                                        value: reason,
-                                        child: Text(
-                                          un && reason == '无法评估'
-                                              ? 'UN · 无法评估'
-                                              : reason,
-                                        ),
-                                      ),
-                                  ],
-                                  onChanged: (v) =>
-                                      change(() => s.omissions[id] = v),
-                                ),
-                              ],
-                              Align(
-                                alignment: Alignment.centerRight,
-                                child: TextButton.icon(
-                                  onPressed: () => clear(q),
+                              if (answered || omitted)
+                                IconButton(
+                                  tooltip: '清除答案',
                                   icon: const Icon(
                                     Icons.restart_alt_rounded,
-                                    size: 16,
+                                    size: 20,
                                   ),
-                                  label: const Text('清除答案'),
+                                  visualDensity: VisualDensity.compact,
+                                  onPressed: () => clear(q),
                                 ),
-                              ),
+                              if (q['reverse'] == true)
+                                Text(
+                                  '反向题 · 选项显示原始分',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: pal.warning,
+                                  ),
+                                ),
+                              if (k == 'multi') const Text('可多选'),
                             ],
                           ),
-                        )
-                      else ...[
-                        Text(
-                          prompt(q),
-                          style: const TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.w800,
-                            height: 1.32,
-                            letterSpacing: -0.2,
-                          ),
-                        ),
-                        if (measured(q) ||
-                            q['help'] != null ||
-                            k != 'single' ||
-                            q['reverse'] == true) ...[
-                          const SizedBox(height: 8),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 9,
-                            ),
-                            decoration: BoxDecoration(
-                              color: pal.surfaceMuted,
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Text(
-                              detail,
-                              style: TextStyle(
-                                fontSize: 13,
-                                color: cs.onSurfaceVariant,
-                                height: 1.45,
-                              ),
-                            ),
-                          ),
-                        ],
-                        const SizedBox(height: 14),
-                      ],
-                      if (compact &&
-                          (guided || isParkinsonPart(s.scale)) &&
-                          q['help'] != null)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 8),
-                          child: Text(q['help']),
-                        ),
-                      if (compact && measured(q)) ...[
-                        Text(
-                          "单位 · ${q['unit']}",
-                          style: TextStyle(
-                            fontSize: 12.5,
-                            color: cs.onSurfaceVariant,
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                      ],
-                      if (meals) ...[
-                        Wrap(
-                          spacing: 8,
                           children: [
-                            for (final key in ['a', 'b'])
-                              ChoiceChip(
-                                label: Text(
-                                  key == 'a' ? '5a · 餐具操作' : '5b · 胃造瘘操作',
-                                ),
-                                selected: branch == key,
-                                showCheckmark: false,
-                                onSelected: (_) {
-                                  if (branch != key) {
-                                    change(() {
-                                      s.answers.remove(id);
-                                      s.omissions.remove(id);
-                                      s.data['mealBranch'] = key;
-                                    });
-                                  }
-                                },
+                            Container(
+                              padding: const EdgeInsets.all(10),
+                              margin: const EdgeInsets.only(bottom: 8),
+                              decoration: BoxDecoration(
+                                color: pal.surfaceMuted,
+                                borderRadius: BorderRadius.circular(10),
                               ),
-                          ],
-                        ),
-                        if (branch == null) const Text('请先选择适用分支，再选分值。'),
-                        const SizedBox(height: 8),
-                      ],
-                      if (k == 'multi' || k == 'single')
-                        (compact &&
-                                    !isParkinsonPart(s.scale) &&
-                                    !isCommon(s.scale) &&
-                                    !isGrade(s.scale)) ||
-                                k == 'multi'
-                            ? Padding(
-                                padding: const EdgeInsets.only(top: 4),
-                                child: Wrap(
-                                  spacing: 8,
-                                  runSpacing: 8,
-                                  children: [
-                                    for (final o in options)
-                                      scoreChip(
-                                        label:
-                                            o['label'] == o['score'].toString()
-                                            ? "${o['score']} 分"
-                                            : "${o['label']} · ${o['score']}",
-                                        selected: k == 'multi'
-                                            ? value?.contains(o['id']) == true
-                                            : value == o['id'],
-                                        multi: k == 'multi',
-                                        onTap: () {
-                                          if (k == 'single') {
-                                            set(o['id']);
-                                            return;
-                                          }
-                                          final list = List.of(value ?? []);
-                                          if (list.contains(o['id'])) {
-                                            list.remove(o['id']);
-                                          } else {
-                                            list.add(o['id']);
-                                          }
-                                          set(list.isEmpty ? null : list);
-                                        },
-                                      ),
-                                  ],
+                              child: Text(
+                                detail,
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  color: cs.onSurfaceVariant,
+                                  height: 1.45,
                                 ),
-                              )
-                            : Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  for (final o in options)
-                                    Padding(
-                                      padding: const EdgeInsets.only(bottom: 8),
-                                      child: Material(
-                                        color: value == o['id']
-                                            ? cs.primary.withValues(alpha: .10)
-                                            : pal.surfaceMuted,
-                                        borderRadius: BorderRadius.circular(14),
-                                        child: InkWell(
-                                          borderRadius: BorderRadius.circular(
-                                            14,
-                                          ),
-                                          onTap: () => set(o['id']),
-                                          child: Container(
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 14,
-                                              vertical: 13,
-                                            ),
-                                            decoration: BoxDecoration(
-                                              borderRadius:
-                                                  BorderRadius.circular(14),
-                                              border: Border.all(
-                                                color: value == o['id']
-                                                    ? cs.primary
-                                                    : pal.border,
-                                                width: value == o['id']
-                                                    ? 1.5
-                                                    : 1,
-                                              ),
-                                            ),
-                                            child: Row(
-                                              children: [
-                                                Icon(
-                                                  value == o['id']
-                                                      ? Icons
-                                                            .radio_button_checked
-                                                      : Icons.radio_button_off,
-                                                  color: value == o['id']
-                                                      ? cs.primary
-                                                      : cs.onSurfaceVariant,
-                                                  size: 21,
-                                                ),
-                                                const SizedBox(width: 12),
-                                                Expanded(
-                                                  child: Text(
-                                                    o['label'],
-                                                    style: TextStyle(
-                                                      fontSize: 15,
-                                                      fontWeight:
-                                                          value == o['id']
-                                                          ? FontWeight.w700
-                                                          : FontWeight.w500,
-                                                    ),
-                                                  ),
-                                                ),
-                                                const SizedBox(width: 8),
-                                                if (!isGrade(s.scale))
-                                                  MetaPill(
-                                                    "${o['score']} ${q['reverse'] == true ? '原始分' : '分'}",
-                                                    fg: value == o['id']
-                                                        ? cs.primary
-                                                        : cs.onSurfaceVariant,
-                                                    bg: value == o['id']
-                                                        ? cs.primary.withValues(
-                                                            alpha: .12,
-                                                          )
-                                                        : pal.surface,
-                                                  ),
-                                              ],
-                                            ),
-                                          ),
-                                        ),
+                              ),
+                            ),
+                            note(q),
+                            if (s.scale['missing_value_policy'] ==
+                                    'allow_incomplete' &&
+                                !answered) ...[
+                              const SizedBox(height: 8),
+                              DropdownButton<String>(
+                                hint: const Text('缺失原因'),
+                                isExpanded: true,
+                                value: s.omissions[id],
+                                items: [
+                                  for (final reason in reasons)
+                                    DropdownMenuItem(
+                                      value: reason,
+                                      child: Text(
+                                        un && reason == '无法评估'
+                                            ? 'UN · 无法评估'
+                                            : reason,
                                       ),
                                     ),
                                 ],
-                              )
-                      else
-                        Reading(
-                          key: ValueKey('$id-$reset'),
-                          q: q,
-                          initial: value,
-                          onInput: set,
-                        ),
-                      if (!compact &&
-                          s.scale['missing_value_policy'] ==
-                              'allow_incomplete' &&
-                          !answered) ...[
-                        const SizedBox(height: 10),
-                        DropdownButton<String>(
-                          hint: const Text('如无法回答，请选缺失原因'),
-                          isExpanded: true,
-                          value: s.omissions[id],
-                          items: [
-                            for (final reason in reasons)
-                              DropdownMenuItem(
-                                value: reason,
-                                child: Text(
-                                  un && reason == '无法评估' ? 'UN · 无法评估' : reason,
-                                ),
+                                onChanged: (v) =>
+                                    change(() => s.omissions[id] = v),
                               ),
+                            ],
+                            Align(
+                              alignment: Alignment.centerRight,
+                              child: TextButton.icon(
+                                onPressed: () => clear(q),
+                                icon: const Icon(
+                                  Icons.restart_alt_rounded,
+                                  size: 16,
+                                ),
+                                label: const Text('清除答案'),
+                              ),
+                            ),
                           ],
-                          onChanged: (v) => change(() => s.omissions[id] = v),
+                        ),
+                      )
+                    else ...[
+                      Text(
+                        prompt(q),
+                        style: const TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w800,
+                          height: 1.32,
+                          letterSpacing: -0.2,
+                        ),
+                      ),
+                      if (measured(q) ||
+                          q['help'] != null ||
+                          k != 'single' ||
+                          q['reverse'] == true) ...[
+                        const SizedBox(height: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 9,
+                          ),
+                          decoration: BoxDecoration(
+                            color: pal.surfaceMuted,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Text(
+                            detail,
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: cs.onSurfaceVariant,
+                              height: 1.45,
+                            ),
+                          ),
                         ),
                       ],
-                      if (!compact) ...[const SizedBox(height: 10), note(q)],
+                      const SizedBox(height: 14),
                     ],
-                  ),
+                    if (compact &&
+                        (guided || isParkinsonPart(s.scale)) &&
+                        q['help'] != null)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: Text(q['help']),
+                      ),
+                    if (compact && measured(q)) ...[
+                      Text(
+                        "单位 · ${q['unit']}",
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          color: cs.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                    ],
+                    if (meals) ...[
+                      Wrap(
+                        spacing: 8,
+                        children: [
+                          for (final key in ['a', 'b'])
+                            ChoiceChip(
+                              label: Text(
+                                key == 'a' ? '5a · 餐具操作' : '5b · 胃造瘘操作',
+                              ),
+                              selected: branch == key,
+                              showCheckmark: false,
+                              onSelected: (_) {
+                                if (branch != key) {
+                                  change(() {
+                                    s.answers.remove(id);
+                                    s.omissions.remove(id);
+                                    s.data['mealBranch'] = key;
+                                  });
+                                }
+                              },
+                            ),
+                        ],
+                      ),
+                      if (branch == null) const Text('请先选择适用分支，再选分值。'),
+                      const SizedBox(height: 8),
+                    ],
+                    if (k == 'multi' || k == 'single')
+                      (compact &&
+                                  !isParkinsonPart(s.scale) &&
+                                  !isCommon(s.scale) &&
+                                  !isGrade(s.scale)) ||
+                              k == 'multi'
+                          ? Padding(
+                              padding: const EdgeInsets.only(top: 4),
+                              child: Wrap(
+                                spacing: 8,
+                                runSpacing: 8,
+                                children: [
+                                  for (final o in options)
+                                    scoreChip(
+                                      label: o['label'] == o['score'].toString()
+                                          ? "${o['score']} 分"
+                                          : "${o['label']} · ${o['score']}",
+                                      selected: k == 'multi'
+                                          ? value?.contains(o['id']) == true
+                                          : value == o['id'],
+                                      multi: k == 'multi',
+                                      onTap: () {
+                                        if (k == 'single') {
+                                          set(o['id']);
+                                          return;
+                                        }
+                                        final list = List.of(value ?? []);
+                                        if (list.contains(o['id'])) {
+                                          list.remove(o['id']);
+                                        } else {
+                                          list.add(o['id']);
+                                        }
+                                        set(list.isEmpty ? null : list);
+                                      },
+                                    ),
+                                ],
+                              ),
+                            )
+                          : Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                for (final o in options)
+                                  Padding(
+                                    padding: const EdgeInsets.only(bottom: 8),
+                                    child: Material(
+                                      color: value == o['id']
+                                          ? cs.primary.withValues(alpha: .10)
+                                          : pal.surfaceMuted,
+                                      borderRadius: BorderRadius.circular(14),
+                                      child: InkWell(
+                                        borderRadius: BorderRadius.circular(14),
+                                        onTap: () => set(o['id']),
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 14,
+                                            vertical: 13,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            borderRadius: BorderRadius.circular(
+                                              14,
+                                            ),
+                                            border: Border.all(
+                                              color: value == o['id']
+                                                  ? cs.primary
+                                                  : pal.border,
+                                              width: value == o['id'] ? 1.5 : 1,
+                                            ),
+                                          ),
+                                          child: Row(
+                                            children: [
+                                              Icon(
+                                                value == o['id']
+                                                    ? Icons.radio_button_checked
+                                                    : Icons.radio_button_off,
+                                                color: value == o['id']
+                                                    ? cs.primary
+                                                    : cs.onSurfaceVariant,
+                                                size: 21,
+                                              ),
+                                              const SizedBox(width: 12),
+                                              Expanded(
+                                                child: Text(
+                                                  o['label'],
+                                                  style: TextStyle(
+                                                    fontSize: 15,
+                                                    fontWeight: value == o['id']
+                                                        ? FontWeight.w700
+                                                        : FontWeight.w500,
+                                                  ),
+                                                ),
+                                              ),
+                                              const SizedBox(width: 8),
+                                              if (!isGrade(s.scale))
+                                                MetaPill(
+                                                  "${o['score']} ${q['reverse'] == true ? '原始分' : '分'}",
+                                                  fg: value == o['id']
+                                                      ? cs.primary
+                                                      : cs.onSurfaceVariant,
+                                                  bg: value == o['id']
+                                                      ? cs.primary.withValues(
+                                                          alpha: .12,
+                                                        )
+                                                      : pal.surface,
+                                                ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            )
+                    else
+                      Reading(
+                        key: ValueKey('$id-$reset'),
+                        q: q,
+                        initial: value,
+                        onInput: set,
+                      ),
+                    if (!compact &&
+                        s.scale['missing_value_policy'] == 'allow_incomplete' &&
+                        !answered) ...[
+                      const SizedBox(height: 10),
+                      DropdownButton<String>(
+                        hint: const Text('如无法回答，请选缺失原因'),
+                        isExpanded: true,
+                        value: s.omissions[id],
+                        items: [
+                          for (final reason in reasons)
+                            DropdownMenuItem(
+                              value: reason,
+                              child: Text(
+                                un && reason == '无法评估' ? 'UN · 无法评估' : reason,
+                              ),
+                            ),
+                        ],
+                        onChanged: (v) => change(() => s.omissions[id] = v),
+                      ),
+                    ],
+                    if (!compact) ...[const SizedBox(height: 10), note(q)],
+                  ],
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -960,7 +925,33 @@ class _SurveyState extends State<Survey> {
 
     return Scaffold(
       bottomNavigationBar: result != null
-          ? null
+          ? widget.temporary == null
+                ? null
+                : SafeArea(
+                    top: false,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          FilledButton(
+                            onPressed: () => Navigator.pop(context),
+                            child: const Text('完成'),
+                          ),
+                          OutlinedButton.icon(
+                            icon: const Icon(Icons.folder_outlined),
+                            onPressed: () => Navigator.pop(context, {
+                              'action': '关联已有患者',
+                              'session': s,
+                              'time': row!['assessed_at'],
+                            }),
+                            label: const Text('关联/保存到档案（可选）'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
           : Container(
               decoration: BoxDecoration(
                 color: pal.surface,
@@ -1070,13 +1061,14 @@ class _SurveyState extends State<Survey> {
               ),
             ),
       appBar: AppBar(
-        title: Text(widget.temporary != null ? "临时评分" : "PID ${r['pid']}"),
+        title: Text(widget.temporary != null ? "量表评分" : "PID ${r['pid']}"),
         actions: [
-          IconButton(
-            tooltip: '来源与文献',
-            onPressed: () => showReferences(context, s.scale),
-            icon: const Icon(Icons.menu_book_outlined),
-          ),
+          if (widget.advanced)
+            IconButton(
+              tooltip: '来源与文献',
+              onPressed: () => showReferences(context, s.scale),
+              icon: const Icon(Icons.menu_book_outlined),
+            ),
           if (result == null)
             TextButton.icon(
               onPressed: () =>
@@ -1102,7 +1094,6 @@ class _SurveyState extends State<Survey> {
             constraints: const BoxConstraints(maxWidth: 680),
             child: Column(
               children: [
-                const DemoNotice(),
                 if (result == null)
                   Container(
                     margin: const EdgeInsets.fromLTRB(14, 6, 14, 6),
@@ -1144,8 +1135,11 @@ class _SurveyState extends State<Survey> {
                           Text(
                             s.conflict ??
                                 (isCommon(s.scale)
-                                    ? (s.scale['metadata']['warning'] ??
-                                          '仅供虚构数据练习')
+                                    ? (s.scale['metadata']['warning'] ==
+                                              '个人练习，非正式译本。仅限虚构数据。'
+                                          ? '选择符合的等级'
+                                          : s.scale['metadata']['warning'] ??
+                                                '按条目说明录入')
                                     : scoreSheet(s.scale)
                                     ? '请按院内原表录入各项分数，不可评项请留缺失'
                                     : '2019 中国共识表 1 · 仅计算分数'),

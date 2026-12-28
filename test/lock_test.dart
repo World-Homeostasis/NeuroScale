@@ -50,6 +50,8 @@ void main() {
   });
   testWidgets('首次设置可分别清空，两次不同则清空重试', (t) async {
     await open(t);
+    expect(find.text('暂不开启，直接进入'), findsOneWidget);
+    expect(find.text('启用指纹 / 生物识别'), findsOneWidget);
     final fields = find.byType(TextField);
     await t.enterText(fields.first, '1234');
     await t.enterText(fields.last, '5678');

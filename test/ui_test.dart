@@ -108,8 +108,9 @@ void main() {
     await snap('detail');
     await tap('量表');
     await snap('library');
-    await tap('开始评估');
+    await tap('患者');
     await tap('001  虚拟甲');
+    await tap('评估 · 图块整理练习');
     await tap('新建随访');
     await tap('切换到逐题');
     await tap('完成两块');

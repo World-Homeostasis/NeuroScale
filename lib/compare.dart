@@ -58,7 +58,6 @@ extension _Compare on _HomeState {
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(16, 6, 16, 28),
                   children: [
-                    const Center(child: DemoNotice()),
                     const SizedBox(height: 10),
                     Row(
                       children: [
@@ -177,6 +176,8 @@ extension _Compare on _HomeState {
                                                 db,
                                                 records[i]['id'],
                                                 batch: true,
+                                                advanced:
+                                                    prefs['ui.advanced'] == '1',
                                               ),
                                             ),
                                           ),

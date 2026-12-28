@@ -268,7 +268,7 @@ Future<void> exportData(BuildContext context, List<Json> rows) async {
                       : '包含选项 ID、原始分、计分值及缺失原因。',
                 ),
                 const Text(
-                  '研究数据保留 UUID、时间和节点，可能重新识别。节点中请勿填写身份信息。明文文件将离开应用控制范围。仅限虚拟数据。',
+                  '研究数据保留 UUID、时间和节点，可能重新识别。节点中请勿填写身份信息。明文文件将离开应用控制范围。',
                 ),
               ],
             ),
