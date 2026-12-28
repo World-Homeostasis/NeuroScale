@@ -82,6 +82,11 @@ void main() {
     await snap('home062');
     await tap('临时评分');
     await snap('quick062');
+    await hit(find.byTooltip('来源与文献'));
+    expect(find.text('量表来源与文献'), findsOneWidget);
+    expect(find.text('此版本未附参考文献。'), findsOneWidget);
+    await t.binding.handlePopRoute();
+    await t.pumpAndSettle();
     await tap('完成两块 · 2');
     expect(find.text('定位未答 (2)'), findsOneWidget);
     await snap('whole062');

@@ -1,7 +1,7 @@
 name: neuroscale
 description: "A new Flutter project."
 publish_to: 'none'
-version: 0.7.7+13
+version: 0.8.1+16
 
 environment:
   sdk: ^3.14.3
@@ -31,6 +31,7 @@ flutter:
   assets:
     - assets/demo.scale.json
     - assets/starter.json
+    - assets/common.json
     - assets/THIRD_PARTY.txt
 
 hooks:

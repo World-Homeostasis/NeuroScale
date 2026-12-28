@@ -12,7 +12,8 @@ bool dateOK(String x) {
 }
 
 String range(Json d) {
-  if (d['scoring_rules'] == 'dimensions_only' ||
+  if (isGrade(d) ||
+      d['scoring_rules'] == 'dimensions_only' ||
       d['items'].any((q) => kindOf(q) != 'single') ||
       d['items'].any((q) => q['when'] != null)) {
     return rules[d['scoring_rules']]!;
@@ -183,15 +184,11 @@ extension _Workflow on _HomeState {
     final recent = records.map((r) => r['scale_id']).toSet().toList();
     final found = scales.where((d) {
       final id = d['scale_id'];
-      final m = d['metadata'];
       return (group == '已停用') == (prefs['off.$id'] == '1') &&
           (group != '收藏' || prefs['star.$id'] == '1') &&
           (group != '最近使用' || recent.contains(id)) &&
           (group != '自定义' || !isStarter(d) && id != 'tiles') &&
-          (disease == null || d['disease_category'] == disease) &&
-          "${titleOf(d)} ${m['abbreviation'] ?? ''} ${d['disease_category']}"
-              .toLowerCase()
-              .contains(query.toLowerCase());
+          matchesScale(d, query);
     }).toList();
     if (group != '最近使用') {
       final pos = {for (final (n, d) in scales.indexed) d['scale_id']: n};
@@ -216,6 +213,11 @@ extension _Workflow on _HomeState {
             .compareTo(recent.indexOf(b['scale_id'])),
       );
     }
+    final sections = shelves(found);
+    final filter = disease != null && sections.containsKey(disease)
+        ? disease
+        : null;
+    if (filter != null) found.removeWhere((d) => shelfOf(d) != filter);
     final pal = NeuroPalette.of(context);
     final cs = Theme.of(context).colorScheme;
     return Column(
@@ -226,9 +228,12 @@ extension _Workflow on _HomeState {
           initialValue: query,
           decoration: const InputDecoration(
             prefixIcon: Icon(Icons.search_rounded, size: 20),
-            hintText: '找量表，如 MG、脑出血、NIHSS',
+            hintText: '搜索名称、缩写或疾病，如帕金森、GCS',
           ),
-          onChanged: (v) => refresh(() => query = v.trim()),
+          onChanged: (v) => refresh(() {
+            query = v.trim();
+            disease = null;
+          }),
         ),
         const SizedBox(height: 10),
         SingleChildScrollView(
@@ -242,7 +247,7 @@ extension _Workflow on _HomeState {
                   selected: group == g,
                   onSelected: (_) => refresh(() {
                     group = g;
-                    if (g == '全部') disease = null;
+                    disease = null;
                   }),
                 ),
                 const SizedBox(width: 6),
@@ -262,10 +267,7 @@ extension _Workflow on _HomeState {
                     PopupMenuItem(value: 'group:$g', child: Text(g)),
                   const PopupMenuDivider(),
                   const PopupMenuItem(value: '', child: Text('全部分类')),
-                  for (final v
-                      in scales
-                          .map((d) => d['disease_category'] as String)
-                          .toSet())
+                  for (final v in sections.keys)
                     PopupMenuItem(value: 'category:$v', child: Text(v)),
                 ],
                 child: Container(
@@ -319,7 +321,32 @@ extension _Workflow on _HomeState {
             ],
           ),
         ),
-        if (disease != null || group == '自定义' || group == '已停用') ...[
+        if (sections.length > 1) ...[
+          const SizedBox(height: 6),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                for (final name in <String?>[null, ...sections.keys])
+                  Padding(
+                    padding: const EdgeInsets.only(right: 6),
+                    child: ChoiceChip(
+                      label: Text(
+                        name == null
+                            ? '全部分类'
+                            : '$name · ${sections[name]!.length}',
+                      ),
+                      showCheckmark: false,
+                      selected: filter == name,
+                      onSelected: (_) =>
+                          refresh(() => disease = filter == name ? null : name),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+        if (group == '自定义' || group == '已停用') ...[
           const SizedBox(height: 8),
           Align(
             alignment: Alignment.centerLeft,
@@ -408,7 +435,13 @@ extension _Workflow on _HomeState {
         const SizedBox(height: 8),
         if (found.isEmpty)
           const Empty('暂无符合条件的量表', '尝试清空搜索词或切换筛选条件。', Icons.search_off_rounded),
-        for (final d in found) scaleCard(d),
+        if (group == '最近使用' || filter != null || sections.length <= 1)
+          for (final d in found) scaleCard(d)
+        else
+          for (final entry in sections.entries) ...[
+            Section(entry.key, count: '${entry.value.length}'),
+            for (final d in entry.value) scaleCard(d),
+          ],
       ],
     );
   }
@@ -454,7 +487,8 @@ extension _Workflow on _HomeState {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               if (abbr.isNotEmpty) ...[
-                                Row(
+                                Wrap(
+                                  runSpacing: 4,
                                   children: [
                                     MetaPill(
                                       abbr,
@@ -486,7 +520,8 @@ extension _Workflow on _HomeState {
                         IconButton(
                           tooltip: '收藏量表',
                           visualDensity: VisualDensity.compact,
-                          onPressed: () => guard(() => toggle('star.$id', !fav)),
+                          onPressed: () =>
+                              guard(() => toggle('star.$id', !fav)),
                           icon: Icon(
                             fav
                                 ? Icons.star_rounded
@@ -506,6 +541,7 @@ extension _Workflow on _HomeState {
                             for (final k in [
                               '预览量表',
                               '评分规则',
+                              '来源与文献',
                               '编辑新版',
                               '复制',
                               '导出量表',
@@ -520,6 +556,7 @@ extension _Workflow on _HomeState {
                             if (k == '编辑新版' || k == '复制') {
                               return manage(source: d, copy: k == '复制');
                             }
+                            if (k == '来源与文献') return showReferences(context, d);
                             if (k == '选择活动版本') return selectVersion(d);
                             if (k == '导出量表') return exportScale(d);
                             if (k == '分享量表') {
@@ -553,11 +590,11 @@ extension _Workflow on _HomeState {
                                     children: [
                                       for (final a in defs) ...[
                                         Text(
-                                          "${titleOf(a)} v${a['version']} · ${rules[a['scoring_rules']]}\n${policies[a['missing_value_policy']]}\n${a['metadata']['direction']} · 各维度求和",
+                                          "${titleOf(a)} v${a['version']} · ${rules[a['scoring_rules']]}\n${policies[a['missing_value_policy']]}\n${a['metadata']['direction']}",
                                         ),
                                         for (final q in a['items'])
                                           Text(
-                                            "\n${q['title']} · ${q['dimension']}${q['reverse'] == true ? '（反向）' : ''}${q['when'] != null ? '（条件显示）' : ''}\n${explain(a, q)}",
+                                            "\n${prompt(q)} · ${q['dimension']}${q['reverse'] == true ? '（反向）' : ''}${q['when'] != null ? '（条件显示）' : ''}\n${explain(a, q)}",
                                           ),
                                       ],
                                     ],
@@ -586,7 +623,7 @@ extension _Workflow on _HomeState {
                         ),
                         MetaPill(range(d)),
                         MetaPill(
-                          isStarter(d)
+                          isStarter(d) && !isCommon(d)
                               ? (scoreSheet(d) ? '按原表录分' : '分项计分 · 共识版')
                               : cat,
                           fg: accent,
@@ -730,16 +767,18 @@ extension _Workflow on _HomeState {
                   decoration: const InputDecoration(labelText: '来源（必填）'),
                   onChanged: (v) => source = v.trim(),
                 ),
-                for (final k in [
-                  '总分',
-                  for (final dim in d['dimensions']) '维度 · $dim',
-                ])
-                  TextField(
-                    decoration: InputDecoration(labelText: k),
-                    onChanged: (v) => values[k] = v.trim(),
-                  ),
+                if (!isGrade(d))
+                  for (final k in [
+                    '总分',
+                    for (final dim in d['dimensions']) '维度 · $dim',
+                  ])
+                    TextField(
+                      decoration: InputDecoration(labelText: k),
+                      onChanged: (v) => values[k] = v.trim(),
+                    ),
                 ExpansionTile(
-                  title: const Text('已知条目'),
+                  initiallyExpanded: isGrade(d),
+                  title: Text(isGrade(d) ? '选择等级' : '已知条目'),
                   children: [
                     for (final q in d['items'])
                       if (kindOf(q) != 'single') ...[
@@ -760,8 +799,9 @@ extension _Workflow on _HomeState {
                           ),
                       ] else
                         DropdownButtonFormField<String>(
+                          itemHeight: null,
                           isExpanded: true,
-                          decoration: InputDecoration(labelText: q['title']),
+                          decoration: InputDecoration(labelText: prompt(q)),
                           items: [
                             const DropdownMenuItem(
                               value: '',
@@ -770,7 +810,11 @@ extension _Workflow on _HomeState {
                             for (final o in choices(d, q))
                               DropdownMenuItem(
                                 value: o['id'],
-                                child: Text(o['label']),
+                                child: Text(
+                                  isGuided(d)
+                                      ? "${o['score']} 分 · ${o['label']}"
+                                      : o['label'],
+                                ),
                               ),
                           ],
                           onChanged: (v) {
@@ -807,6 +851,8 @@ extension _Workflow on _HomeState {
                   };
                   manualBody(d, m);
                   Navigator.pop(c, m);
+                } on FormatException catch (e) {
+                  u(() => error = e.message);
                 } catch (_) {
                   u(() => error = '请核对来源、数字和条件题，至少填写一项');
                 }
@@ -1108,6 +1154,8 @@ extension _Workflow on _HomeState {
                                 MetaPill(
                                   res == null
                                       ? '草稿 · 继续评估'
+                                      : isGrade(b['scale'])
+                                      ? '${stateLabel(r)} · ${gradeLabel(res) ?? "未记录"}'
                                       : '${stateLabel(r)} · 总分 ${res['total'] ?? '—'}',
                                   fg: statusColor,
                                   bg: statusBg,
@@ -1194,8 +1242,14 @@ extension _Workflow on _HomeState {
                                 color: cs.onSurfaceVariant,
                               ),
                               itemBuilder: (_) => const [
-                                PopupMenuItem(value: '继续修订', child: Text('继续修订')),
-                                PopupMenuItem(value: '放弃修订', child: Text('放弃修订')),
+                                PopupMenuItem(
+                                  value: '继续修订',
+                                  child: Text('继续修订'),
+                                ),
+                                PopupMenuItem(
+                                  value: '放弃修订',
+                                  child: Text('放弃修订'),
+                                ),
                               ],
                               onSelected: (k) => guard(() async {
                                 if (k == '继续修订') return open(r['id']);
@@ -1298,7 +1352,9 @@ extension _Workflow on _HomeState {
             StatBox(label: '草稿', value: '${draft.length}', onHero: true),
             StatBox(
               label: '最近评估',
-              value: v.isEmpty ? '—' : dateText(v.first['assessed_at']).substring(5, 10),
+              value: v.isEmpty
+                  ? '—'
+                  : dateText(v.first['assessed_at']).substring(5, 10),
               onHero: true,
             ),
           ],
@@ -1359,7 +1415,10 @@ extension _Workflow on _HomeState {
                   ),
                   title: const Text(
                     '基本资料',
-                    style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600),
+                    style: TextStyle(
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                   children: [
                     for (final e in info.entries)
@@ -1481,22 +1540,33 @@ extension _Workflow on _HomeState {
               ],
             ),
             const SizedBox(height: 10),
-            Row(
-              children: [
-                StatBox(label: '最近', value: '${a ?? '—'}', accent: cs.primary),
-                const SizedBox(width: 8),
-                StatBox(label: '上次', value: '${b ?? '—'}'),
-                const SizedBox(width: 8),
-                StatBox(label: '变化', value: delta),
-              ],
-            ),
+            if (isGrade(d))
+              Text(
+                v.isEmpty
+                    ? '尚无分级'
+                    : '最近 · ${gradeLabel(bodyOf(v.first)['result']) ?? "未记录"}',
+              )
+            else
+              Row(
+                children: [
+                  StatBox(
+                    label: '最近',
+                    value: '${a ?? '—'}',
+                    accent: cs.primary,
+                  ),
+                  const SizedBox(width: 8),
+                  StatBox(label: '上次', value: '${b ?? '—'}'),
+                  const SizedBox(width: 8),
+                  StatBox(label: '变化', value: delta),
+                ],
+              ),
             if (v.isNotEmpty || (p['archived'] == 0 && active != null)) ...[
               const SizedBox(height: 10),
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  if (v.isNotEmpty)
+                  if (v.isNotEmpty && !isGrade(d))
                     OutlinedButton.icon(
                       style: OutlinedButton.styleFrom(
                         minimumSize: const Size(0, 38),
@@ -1523,8 +1593,7 @@ extension _Workflow on _HomeState {
               const SizedBox(height: 10),
               Divider(height: 1, color: pal.border),
               const SizedBox(height: 4),
-              for (final r in h.where((r) => r['submitted'] != null))
-                record(r),
+              for (final r in h.where((r) => r['submitted'] != null)) record(r),
             ],
           ],
         ),

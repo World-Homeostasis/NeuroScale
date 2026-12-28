@@ -7,6 +7,7 @@ String titleOf(Json d) => d['metadata']['name'];
 List<Json> choices(Json d, Json q) =>
     ((q['options'] ?? d['response_options']) as List).cast<Json>();
 const rules = {
+  'grade': '单项分级',
   'sum': '求和',
   'mean': '每题均分',
   'max': '最高单题分',
@@ -119,7 +120,7 @@ void validate(Json d) {
     check(q is Json, '题目格式错误');
     fields(
       q,
-      'id variable title dimension required when reverse options type unit bands side help',
+      'id variable title dimension required when reverse options type unit bands side help maximum',
     );
     final k = q['id'];
     check(id(k) && !seen.containsKey(k), '重复或无效题号 $k');
@@ -148,6 +149,15 @@ void validate(Json d) {
     if (q.containsKey('help')) check(q['help'] is String, '说明须为文本');
     if (q.containsKey('side')) check(['左', '右'].contains(q['side']), '测量侧别无效');
     if (kind != 'single') check(q['reverse'] != true, '仅单选可反向');
+    if (kind == 'count') {
+      check(
+        label(q['unit']) &&
+            q['maximum'] is int &&
+            q['maximum'] >= 1 &&
+            q['maximum'] <= 10000,
+        '请设置计数单位与正整数上限',
+      );
+    }
     if (['number', 'timer'].contains(kind)) {
       check(
         label(q['unit']) && (kind != 'timer' || q['unit'] == '秒'),
@@ -171,6 +181,15 @@ void validate(Json d) {
     final ids = q.containsKey('options') ? options(q['options']) : shared;
     seen[k] = kind == 'single' ? ids : <String>{};
   }
+  if (isGrade(d)) {
+    check(
+      items.length == 1 &&
+          kindOf(items.first) == 'single' &&
+          items.first['reverse'] != true &&
+          choices(d, items.first).every((o) => o['score'] == 0),
+      '分级仅支持一道单选题，等级写在选项文字中，各选项分值设为 0',
+    );
+  }
   check(used.length == dims.length, '存在未使用的维度');
 }
 
@@ -179,18 +198,23 @@ const kinds = {
   'multi': '多选求和',
   'number': '数值',
   'timer': '秒表',
+  'count': '整数计数',
   'text': '文本',
   'date': '日期',
 };
 String kindOf(Json q) => q['type'] ?? 'single';
-bool measured(Json q) => ['number', 'timer'].contains(kindOf(q));
+bool measured(Json q) => ['number', 'timer', 'count'].contains(kindOf(q));
 String prompt(Json q) =>
     "${q['side'] == null ? '' : '${q['side']}侧 · '}${q['title']}";
 String explain(Json d, Json q) {
   final k = kindOf(q);
   return [
     if (q['help'] != null) q['help'],
-    if (measured(q))
+    if (isGrade(d))
+      choices(d, q).map((o) => o['label']).join('\n')
+    else if (k == 'count')
+      "填写 0 至 ${q['maximum']} 的整数，单位为${q['unit']}，按实际数量计分"
+    else if (measured(q))
       "单位 ${q['unit']} · 按达到的最高下限计分。${(q['bands'] as List).map((b) => "≥${b['min']} → ${b['score']} 分").join('，')}"
     else if (['text', 'date'].contains(k))
       '仅记录，不计分'
@@ -205,6 +229,9 @@ String explain(Json d, Json q) {
 
 bool accepts(Json q, dynamic value) {
   if (value == null) return false;
+  if (kindOf(q) == 'count') {
+    return value is int && value >= 0 && value <= q['maximum'];
+  }
   if (measured(q)) {
     return value is num &&
         value.isFinite &&
@@ -225,16 +252,54 @@ bool accepts(Json q, dynamic value) {
   return true;
 }
 
-bool isStarter(Json d) =>
-    d['version'] == 1 &&
+bool isGrade(Json d) => d['scoring_rules'] == 'grade';
+String? gradeLabel(Json result) {
+  final label = result['items'].first['label'] as String?;
+  return label?.split(' · ').first;
+}
+
+const commonIds = {
+  'ns_midas',
+  'ns_hy',
+  'ns_mas',
+  'ns_mrs',
+  'ns_gcs',
+  'ns_four',
+  'ns_abcd2',
+  'ns_ich',
+  'ns_aspects',
+  'ns_vasc',
+  'ns_hasbled',
+  'ns_hh',
+  'ns_wfns',
+  'ns_fisher',
+  'ns_mfisher',
+  'ns_hb',
+  'ns_engel',
+};
+bool isGuided(Json d) =>
+    d['version'] == 2 &&
     const {
+      'ns_als',
       'ns_mgadl',
       'ns_qmg',
-      'ns_als',
       'ns_nihss',
-      'ns_ais_aps',
-      'ns_ich_aps_a',
-      'ns_ich_aps_b',
-    }.contains(d['scale_id']);
+    }.contains(d['scale_id']) &&
+    d['license'].toString().startsWith('自编中文录分提示');
+bool isCommon(Json d) =>
+    isGuided(d) || d['version'] == 1 && commonIds.contains(d['scale_id']);
+bool isStarter(Json d) =>
+    isGuided(d) ||
+    d['version'] == 1 &&
+        const {
+          ...commonIds,
+          'ns_mgadl',
+          'ns_qmg',
+          'ns_als',
+          'ns_nihss',
+          'ns_ais_aps',
+          'ns_ich_aps_a',
+          'ns_ich_aps_b',
+        }.contains(d['scale_id']);
 bool scoreSheet(Json d) =>
-    isStarter(d) && !d['scale_id'].toString().contains('_aps');
+    isStarter(d) && !isCommon(d) && !d['scale_id'].toString().contains('_aps');

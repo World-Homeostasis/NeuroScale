@@ -45,7 +45,7 @@ void main() {
     Future<void> check() async {
       expect(
         await db.rows("SELECT * FROM versions WHERE scale_id LIKE 'ns_%'"),
-        hasLength(7),
+        hasLength(7 + commonIds.length),
       );
       expect(
         await db.rows("SELECT * FROM prefs WHERE k='pack.ns_mg'"),

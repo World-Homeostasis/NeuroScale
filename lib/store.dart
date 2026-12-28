@@ -439,7 +439,44 @@ String manualBody(Json d, Json m) {
   final s = Session.start(d);
   s.answers.addAll(m['answers'] ?? {});
   final result = s.calculate();
+  check(s.conflict == null, s.conflict ?? '');
   final dims = m['dimensions'] ?? {};
+  if (isGrade(d)) {
+    check(
+      m['total'] == null && dims.values.every((x) => x == null),
+      '分级请直接选择等级',
+    );
+  } else if (isCommon(d)) {
+    void checkRange(dynamic v, Iterable<Json> questions) {
+      if (v == null) return;
+      int low = 0, high = 0;
+      for (final q in questions) {
+        if (kindOf(q) == 'count') {
+          high += q['maximum'] as int;
+          continue;
+        }
+        final scores = choices(d, q).map((o) => o['score'] as int).toList()
+          ..sort();
+        low += scores.first;
+        high += scores.last;
+      }
+      if (d['scale_id'] == 'ns_midas') high = 276;
+      check(v is int && v >= low && v <= high, '请输入 $low 至 $high 范围内的整数');
+    }
+
+    final questions = (d['items'] as List).cast<Json>();
+    checkRange(m['total'], questions);
+    for (final name in dims.keys) {
+      check(d['dimensions'].contains(name), '未知维度');
+      checkRange(dims[name], questions.where((q) => q['dimension'] == name));
+    }
+    check(
+      result['total'] == null ||
+          m['total'] == null ||
+          result['total'] == m['total'],
+      '总分与逐项评分不符',
+    );
+  }
   check(
     m['total'] != null ||
         dims.values.any((v) => v != null) ||

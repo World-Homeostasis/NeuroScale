@@ -1,0 +1,1993 @@
+[
+  {
+    "schema_version": 1,
+    "scale_id": "ns_hy",
+    "version": 1,
+    "metadata": {
+      "name": "改良 Hoehn–Yahr 分期",
+      "abbreviation": "H&Y",
+      "source": "Modified Hoehn and Yahr Scale · FDA 公开资料，第 30 页",
+      "direction": "按所选等级记录，不求和",
+      "warning": "请在备注记录本次药物状态。此处为分期，独立于 UPDRS。"
+    },
+    "language": "zh-CN",
+    "license": "自编中文计分说明，仅限虚构数据测试，非官方译本",
+    "author": "NeuroScale",
+    "references": [
+      "Modified Hoehn and Yahr Scale · FDA 公开资料，第 30 页",
+      "https://www.accessdata.fda.gov/drugsatfda_docs/nda/98/020667a_medr_P1.pdf#page=30"
+    ],
+    "disease_category": "运动障碍",
+    "dimensions": [
+      "改良 Hoehn–Yahr 分期"
+    ],
+    "response_options": [
+      {
+        "id": "no",
+        "label": "否",
+        "score": 0
+      },
+      {
+        "id": "yes",
+        "label": "是",
+        "score": 1
+      }
+    ],
+    "items": [
+      {
+        "id": "grade",
+        "variable": "grade",
+        "title": "帕金森病 · 选择本次评估的分期",
+        "options": [
+          {
+            "id": "v0",
+            "score": 0,
+            "label": "0 期 · 未观察到相关体征"
+          },
+          {
+            "id": "v1",
+            "score": 0,
+            "label": "1 期 · 症状仅见于单侧"
+          },
+          {
+            "id": "v2",
+            "score": 0,
+            "label": "1.5 期 · 单侧受累，同时有躯干中轴表现"
+          },
+          {
+            "id": "v3",
+            "score": 0,
+            "label": "2 期 · 双侧受累，平衡仍正常"
+          },
+          {
+            "id": "v4",
+            "score": 0,
+            "label": "2.5 期 · 双侧轻度受累，后拉试验能自行恢复平衡"
+          },
+          {
+            "id": "v5",
+            "score": 0,
+            "label": "3 期 · 双侧轻至中度受累，有姿势不稳，日常仍可独立"
+          },
+          {
+            "id": "v6",
+            "score": 0,
+            "label": "4 期 · 功能明显受限，仍可不借助他人站立或行走"
+          },
+          {
+            "id": "v7",
+            "score": 0,
+            "label": "5 期 · 无人协助时需使用轮椅或卧床"
+          }
+        ],
+        "required": true,
+        "dimension": "改良 Hoehn–Yahr 分期"
+      }
+    ],
+    "scoring_rules": "grade",
+    "missing_value_policy": "require_visible"
+  },
+  {
+    "schema_version": 1,
+    "scale_id": "ns_mas",
+    "version": 1,
+    "metadata": {
+      "name": "改良 Ashworth 肌张力分级",
+      "abbreviation": "MAS",
+      "source": "Bohannon & Smith, 1987 · Shirley Ryan AbilityLab, Modified Ashworth Scale",
+      "direction": "按所选等级记录，不求和",
+      "warning": "每次只记录一侧的一个肌群，1+ 为独立等级。"
+    },
+    "language": "zh-CN",
+    "license": "自编中文计分说明，仅限虚构数据测试，非官方译本",
+    "author": "NeuroScale",
+    "references": [
+      "Bohannon & Smith, 1987 · Shirley Ryan AbilityLab, Modified Ashworth Scale",
+      "https://www.sralab.org/rehabilitation-measures/ashworth-scale-modified-ashworth-scale"
+    ],
+    "disease_category": "肌张力与康复",
+    "dimensions": [
+      "改良 Ashworth 肌张力分级"
+    ],
+    "response_options": [
+      {
+        "id": "no",
+        "label": "否",
+        "score": 0
+      },
+      {
+        "id": "yes",
+        "label": "是",
+        "score": 1
+      }
+    ],
+    "items": [
+      {
+        "id": "grade",
+        "variable": "grade",
+        "title": "被动活动时的阻力 · 请备注侧别及肌群",
+        "options": [
+          {
+            "id": "v0",
+            "score": 0,
+            "label": "0 级 · 未见肌张力增高"
+          },
+          {
+            "id": "v1",
+            "score": 0,
+            "label": "1 级 · 略有增高，有短暂卡顿后松开，或仅末段有轻微阻力"
+          },
+          {
+            "id": "v2",
+            "score": 0,
+            "label": "1+ 级 · 卡顿后仍有轻微阻力，受影响范围少于全程一半"
+          },
+          {
+            "id": "v3",
+            "score": 0,
+            "label": "2 级 · 大部分范围阻力明显，仍容易被动活动"
+          },
+          {
+            "id": "v4",
+            "score": 0,
+            "label": "3 级 · 张力明显增高，被动活动困难"
+          },
+          {
+            "id": "v5",
+            "score": 0,
+            "label": "4 级 · 患部固定于屈曲或伸展位，无法被动活动"
+          }
+        ],
+        "required": true,
+        "dimension": "改良 Ashworth 肌张力分级"
+      }
+    ],
+    "scoring_rules": "grade",
+    "missing_value_policy": "require_visible"
+  },
+  {
+    "schema_version": 1,
+    "scale_id": "ns_mrs",
+    "version": 1,
+    "metadata": {
+      "name": "改良 Rankin 量表",
+      "abbreviation": "mRS",
+      "source": "Modified Rankin Scale · NCBI Bookshelf, Table 1",
+      "direction": "按所选等级记录，不求和",
+      "warning": "个人练习，非正式译本。仅限虚构数据。"
+    },
+    "language": "zh-CN",
+    "license": "自编中文计分说明，仅限虚构数据测试，非官方译本",
+    "author": "NeuroScale",
+    "references": [
+      "Modified Rankin Scale · NCBI Bookshelf, Table 1",
+      "https://www.ncbi.nlm.nih.gov/books/NBK580624/table/Ch6-t0001/"
+    ],
+    "disease_category": "脑卒中",
+    "dimensions": [
+      "改良 Rankin 量表"
+    ],
+    "response_options": [
+      {
+        "id": "no",
+        "label": "否",
+        "score": 0
+      },
+      {
+        "id": "yes",
+        "label": "是",
+        "score": 1
+      }
+    ],
+    "items": [
+      {
+        "id": "grade",
+        "variable": "grade",
+        "title": "选择相应的功能状态",
+        "options": [
+          {
+            "id": "v0",
+            "score": 0,
+            "label": "0 级 · 无症状"
+          },
+          {
+            "id": "v1",
+            "score": 0,
+            "label": "1 级 · 有症状，但原有职责和活动均可照常完成"
+          },
+          {
+            "id": "v2",
+            "score": 0,
+            "label": "2 级 · 部分原有活动受限，个人事务可独立处理"
+          },
+          {
+            "id": "v3",
+            "score": 0,
+            "label": "3 级 · 需要部分帮助，行走无需他人协助"
+          },
+          {
+            "id": "v4",
+            "score": 0,
+            "label": "4 级 · 行走和个人基本生活均需协助"
+          },
+          {
+            "id": "v5",
+            "score": 0,
+            "label": "5 级 · 卧床、失禁，需要持续照护"
+          },
+          {
+            "id": "v6",
+            "score": 0,
+            "label": "6 级 · 死亡"
+          }
+        ],
+        "required": true,
+        "dimension": "改良 Rankin 量表"
+      }
+    ],
+    "scoring_rules": "grade",
+    "missing_value_policy": "require_visible"
+  },
+  {
+    "schema_version": 1,
+    "scale_id": "ns_gcs",
+    "version": 1,
+    "metadata": {
+      "name": "格拉斯哥昏迷评分",
+      "abbreviation": "GCS",
+      "source": "Glasgow Coma Scale · Structured approach",
+      "direction": "分数越高表示反应越好",
+      "warning": "成人版。插管等原因导致无法评估时标记缺失，不按最低分处理。"
+    },
+    "language": "zh-CN",
+    "license": "自编中文计分说明，仅限虚构数据测试，非官方译本",
+    "author": "NeuroScale",
+    "references": [
+      "Glasgow Coma Scale · Structured approach",
+      "https://www.glasgowcomascale.org/what-is-gcs/"
+    ],
+    "disease_category": "意识与重症",
+    "dimensions": [
+      "E",
+      "V",
+      "M"
+    ],
+    "response_options": [
+      {
+        "id": "no",
+        "label": "否",
+        "score": 0
+      },
+      {
+        "id": "yes",
+        "label": "是",
+        "score": 1
+      }
+    ],
+    "items": [
+      {
+        "id": "eye",
+        "variable": "eye",
+        "title": "E · 睁眼反应",
+        "options": [
+          {
+            "id": "v0",
+            "score": 1,
+            "label": "无睁眼"
+          },
+          {
+            "id": "v1",
+            "score": 2,
+            "label": "加压刺激后睁眼"
+          },
+          {
+            "id": "v2",
+            "score": 3,
+            "label": "听到声音后睁眼"
+          },
+          {
+            "id": "v3",
+            "score": 4,
+            "label": "自发睁眼"
+          }
+        ],
+        "required": true,
+        "dimension": "E"
+      },
+      {
+        "id": "verbal",
+        "variable": "verbal",
+        "title": "V · 言语反应",
+        "options": [
+          {
+            "id": "v0",
+            "score": 1,
+            "label": "无声音"
+          },
+          {
+            "id": "v1",
+            "score": 2,
+            "label": "只能发声，听不出词语"
+          },
+          {
+            "id": "v2",
+            "score": 3,
+            "label": "可说出单词，不能连贯交谈"
+          },
+          {
+            "id": "v3",
+            "score": 4,
+            "label": "可以交谈，但有定向障碍"
+          },
+          {
+            "id": "v4",
+            "score": 5,
+            "label": "对人物、地点和时间定向正确"
+          }
+        ],
+        "required": true,
+        "dimension": "V"
+      },
+      {
+        "id": "motor",
+        "variable": "motor",
+        "title": "M · 最佳运动反应",
+        "options": [
+          {
+            "id": "v0",
+            "score": 1,
+            "label": "无反应"
+          },
+          {
+            "id": "v1",
+            "score": 2,
+            "label": "伸展反应"
+          },
+          {
+            "id": "v2",
+            "score": 3,
+            "label": "异常屈曲"
+          },
+          {
+            "id": "v3",
+            "score": 4,
+            "label": "正常屈曲回撤"
+          },
+          {
+            "id": "v4",
+            "score": 5,
+            "label": "能定位刺激部位"
+          },
+          {
+            "id": "v5",
+            "score": 6,
+            "label": "能按指令完成动作"
+          }
+        ],
+        "required": true,
+        "dimension": "M"
+      }
+    ],
+    "scoring_rules": "sum",
+    "missing_value_policy": "allow_incomplete"
+  },
+  {
+    "schema_version": 1,
+    "scale_id": "ns_four",
+    "version": 1,
+    "metadata": {
+      "name": "全面无反应性量表",
+      "abbreviation": "FOUR",
+      "source": "FOUR score · Neurological examination of a comatose patient",
+      "direction": "分数越高表示反应越好",
+      "warning": "无法判断的项目请标记缺失，不自动换算为零。"
+    },
+    "language": "zh-CN",
+    "license": "自编中文计分说明，仅限虚构数据测试，非官方译本",
+    "author": "NeuroScale",
+    "references": [
+      "FOUR score · Neurological examination of a comatose patient",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC7605838/"
+    ],
+    "disease_category": "意识与重症",
+    "dimensions": [
+      "E",
+      "M",
+      "B",
+      "R"
+    ],
+    "response_options": [
+      {
+        "id": "no",
+        "label": "否",
+        "score": 0
+      },
+      {
+        "id": "yes",
+        "label": "是",
+        "score": 1
+      }
+    ],
+    "items": [
+      {
+        "id": "eye",
+        "variable": "eye",
+        "title": "E · 眼部反应",
+        "options": [
+          {
+            "id": "v0",
+            "score": 0,
+            "label": "刺激后仍闭眼"
+          },
+          {
+            "id": "v1",
+            "score": 1,
+            "label": "疼痛刺激后睁眼"
+          },
+          {
+            "id": "v2",
+            "score": 2,
+            "label": "大声呼唤后睁眼"
+          },
+          {
+            "id": "v3",
+            "score": 3,
+            "label": "睁眼但不能追视"
+          },
+          {
+            "id": "v4",
+            "score": 4,
+            "label": "睁眼或协助睁眼后可追视，或能按指令眨眼"
+          }
+        ],
+        "required": true,
+        "dimension": "E"
+      },
+      {
+        "id": "motor",
+        "variable": "motor",
+        "title": "M · 运动反应",
+        "options": [
+          {
+            "id": "v0",
+            "score": 0,
+            "label": "刺激无运动反应或全身肌阵挛持续状态"
+          },
+          {
+            "id": "v1",
+            "score": 1,
+            "label": "伸展反应"
+          },
+          {
+            "id": "v2",
+            "score": 2,
+            "label": "屈曲反应"
+          },
+          {
+            "id": "v3",
+            "score": 3,
+            "label": "能定位刺激"
+          },
+          {
+            "id": "v4",
+            "score": 4,
+            "label": "能依指令示意，如握拳、竖拇指或比出两指"
+          }
+        ],
+        "required": true,
+        "dimension": "M"
+      },
+      {
+        "id": "brainstem",
+        "variable": "brainstem",
+        "title": "B · 脑干反射",
+        "options": [
+          {
+            "id": "v0",
+            "score": 0,
+            "label": "瞳孔对光、角膜及咳嗽反射均消失"
+          },
+          {
+            "id": "v1",
+            "score": 1,
+            "label": "瞳孔对光与角膜反射均消失，仍有咳嗽反射"
+          },
+          {
+            "id": "v2",
+            "score": 2,
+            "label": "瞳孔对光或角膜反射其中一类消失"
+          },
+          {
+            "id": "v3",
+            "score": 3,
+            "label": "一侧瞳孔散大固定"
+          },
+          {
+            "id": "v4",
+            "score": 4,
+            "label": "瞳孔对光及角膜反射均存在"
+          }
+        ],
+        "required": true,
+        "dimension": "B"
+      },
+      {
+        "id": "resp",
+        "variable": "resp",
+        "title": "R · 呼吸模式",
+        "options": [
+          {
+            "id": "v0",
+            "score": 0,
+            "label": "呼吸暂停或完全跟随呼吸机设定频率"
+          },
+          {
+            "id": "v1",
+            "score": 1,
+            "label": "插管，实际呼吸频率超过呼吸机设定值"
+          },
+          {
+            "id": "v2",
+            "score": 2,
+            "label": "未插管，节律不规则"
+          },
+          {
+            "id": "v3",
+            "score": 3,
+            "label": "未插管，呈潮式呼吸"
+          },
+          {
+            "id": "v4",
+            "score": 4,
+            "label": "未插管，节律规则"
+          }
+        ],
+        "required": true,
+        "dimension": "R"
+      }
+    ],
+    "scoring_rules": "sum",
+    "missing_value_policy": "allow_incomplete"
+  },
+  {
+    "schema_version": 1,
+    "scale_id": "ns_abcd2",
+    "version": 1,
+    "metadata": {
+      "name": "短暂性脑缺血发作风险评分",
+      "abbreviation": "ABCD²",
+      "source": "European Stroke Organisation guidelines on management of TIA, 2021",
+      "direction": "分数越高提示风险越高",
+      "warning": "TIA 评分，不能单独用于诊断或决定就诊时机。"
+    },
+    "language": "zh-CN",
+    "license": "自编中文计分说明，仅限虚构数据测试，非官方译本",
+    "author": "NeuroScale",
+    "references": [
+      "European Stroke Organisation guidelines on management of TIA, 2021",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC8370080/"
+    ],
+    "disease_category": "脑卒中",
+    "dimensions": [
+      "短暂性脑缺血发作风险评分"
+    ],
+    "response_options": [
+      {
+        "id": "no",
+        "label": "否",
+        "score": 0
+      },
+      {
+        "id": "yes",
+        "label": "是",
+        "score": 1
+      }
+    ],
+    "items": [
+      {
+        "id": "age",
+        "variable": "age",
+        "title": "年龄 ≥60 岁",
+        "options": [
+          {
+            "id": "v0",
+            "score": 0,
+            "label": "否"
+          },
+          {
+            "id": "v1",
+            "score": 1,
+            "label": "是"
+          }
+        ],
+        "required": true,
+        "dimension": "短暂性脑缺血发作风险评分"
+      },
+      {
+        "id": "bp",
+        "variable": "bp",
+        "title": "首次测量收缩压 ≥140 或舒张压 ≥90 mmHg",
+        "options": [
+          {
+            "id": "v0",
+            "score": 0,
+            "label": "否"
+          },
+          {
+            "id": "v1",
+            "score": 1,
+            "label": "是"
+          }
+        ],
+        "required": true,
+        "dimension": "短暂性脑缺血发作风险评分"
+      },
+      {
+        "id": "sign",
+        "variable": "sign",
+        "title": "临床表现 · 同时出现时选单侧无力",
+        "options": [
+          {
+            "id": "v0",
+            "score": 0,
+            "label": "其他表现"
+          },
+          {
+            "id": "v1",
+            "score": 1,
+            "label": "语言障碍且无单侧无力"
+          },
+          {
+            "id": "v2",
+            "score": 2,
+            "label": "单侧无力，可伴语言障碍"
+          }
+        ],
+        "required": true,
+        "dimension": "短暂性脑缺血发作风险评分"
+      },
+      {
+        "id": "duration",
+        "variable": "duration",
+        "title": "症状持续时间",
+        "options": [
+          {
+            "id": "v0",
+            "score": 0,
+            "label": "不足 10 分钟"
+          },
+          {
+            "id": "v1",
+            "score": 1,
+            "label": "10 分钟至不足 60 分钟"
+          },
+          {
+            "id": "v2",
+            "score": 2,
+            "label": "至少 60 分钟"
+          }
+        ],
+        "required": true,
+        "dimension": "短暂性脑缺血发作风险评分"
+      },
+      {
+        "id": "diabetes",
+        "variable": "diabetes",
+        "title": "有糖尿病史",
+        "options": [
+          {
+            "id": "v0",
+            "score": 0,
+            "label": "否"
+          },
+          {
+            "id": "v1",
+            "score": 1,
+            "label": "是"
+          }
+        ],
+        "required": true,
+        "dimension": "短暂性脑缺血发作风险评分"
+      }
+    ],
+    "scoring_rules": "sum",
+    "missing_value_policy": "require_visible"
+  },
+  {
+    "schema_version": 1,
+    "scale_id": "ns_ich",
+    "version": 1,
+    "metadata": {
+      "name": "自发性脑出血评分",
+      "abbreviation": "ICH Score",
+      "source": "Hemphill 等，ICH Score · 脑出血评分表",
+      "direction": "分数越高提示风险越高",
+      "warning": "与 ICH-APS 肺炎评分用途不同。不可用于单独决定治疗限制。"
+    },
+    "language": "zh-CN",
+    "license": "自编中文计分说明，仅限虚构数据测试，非官方译本",
+    "author": "NeuroScale",
+    "references": [
+      "Hemphill 等，ICH Score · 脑出血评分表",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC3271150/"
+    ],
+    "disease_category": "脑卒中",
+    "dimensions": [
+      "自发性脑出血评分"
+    ],
+    "response_options": [
+      {
+        "id": "no",
+        "label": "否",
+        "score": 0
+      },
+      {
+        "id": "yes",
+        "label": "是",
+        "score": 1
+      }
+    ],
+    "items": [
+      {
+        "id": "gcs",
+        "variable": "gcs",
+        "title": "入院时 GCS",
+        "options": [
+          {
+            "id": "v0",
+            "score": 0,
+            "label": "13–15 分"
+          },
+          {
+            "id": "v1",
+            "score": 1,
+            "label": "5–12 分"
+          },
+          {
+            "id": "v2",
+            "score": 2,
+            "label": "3–4 分"
+          }
+        ],
+        "required": true,
+        "dimension": "自发性脑出血评分"
+      },
+      {
+        "id": "age",
+        "variable": "age",
+        "title": "年龄 ≥80 岁",
+        "options": [
+          {
+            "id": "v0",
+            "score": 0,
+            "label": "否"
+          },
+          {
+            "id": "v1",
+            "score": 1,
+            "label": "是"
+          }
+        ],
+        "required": true,
+        "dimension": "自发性脑出血评分"
+      },
+      {
+        "id": "volume",
+        "variable": "volume",
+        "title": "脑实质内血肿体积 ≥30 mL",
+        "options": [
+          {
+            "id": "v0",
+            "score": 0,
+            "label": "否"
+          },
+          {
+            "id": "v1",
+            "score": 1,
+            "label": "是"
+          }
+        ],
+        "required": true,
+        "dimension": "自发性脑出血评分"
+      },
+      {
+        "id": "ivh",
+        "variable": "ivh",
+        "title": "有脑室内出血",
+        "options": [
+          {
+            "id": "v0",
+            "score": 0,
+            "label": "否"
+          },
+          {
+            "id": "v1",
+            "score": 1,
+            "label": "是"
+          }
+        ],
+        "required": true,
+        "dimension": "自发性脑出血评分"
+      },
+      {
+        "id": "location",
+        "variable": "location",
+        "title": "出血起源于幕下",
+        "options": [
+          {
+            "id": "v0",
+            "score": 0,
+            "label": "否"
+          },
+          {
+            "id": "v1",
+            "score": 1,
+            "label": "是"
+          }
+        ],
+        "required": true,
+        "dimension": "自发性脑出血评分"
+      }
+    ],
+    "scoring_rules": "sum",
+    "missing_value_policy": "require_visible"
+  },
+  {
+    "schema_version": 1,
+    "scale_id": "ns_aspects",
+    "version": 1,
+    "metadata": {
+      "name": "大脑中动脉区早期 CT 评分",
+      "abbreviation": "ASPECTS",
+      "source": "ASPECTS · 大脑中动脉供血区 CT 分区方法",
+      "direction": "分数越低表示受累区域越多",
+      "warning": "仅评估同一侧大脑中动脉供血区，备注左右侧。每个受累区扣 1 分。"
+    },
+    "language": "zh-CN",
+    "license": "自编中文计分说明，仅限虚构数据测试，非官方译本",
+    "author": "NeuroScale",
+    "references": [
+      "ASPECTS · 大脑中动脉供血区 CT 分区方法",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC7974585/"
+    ],
+    "disease_category": "脑卒中",
+    "dimensions": [
+      "大脑中动脉区早期 CT 评分"
+    ],
+    "response_options": [
+      {
+        "id": "no",
+        "label": "否",
+        "score": 0
+      },
+      {
+        "id": "yes",
+        "label": "是",
+        "score": 1
+      }
+    ],
+    "items": [
+      {
+        "id": "r0",
+        "variable": "r0",
+        "title": "尾状核",
+        "options": [
+          {
+            "id": "v0",
+            "score": 0,
+            "label": "有早期缺血改变"
+          },
+          {
+            "id": "v1",
+            "score": 1,
+            "label": "无早期缺血改变"
+          }
+        ],
+        "required": true,
+        "dimension": "大脑中动脉区早期 CT 评分"
+      },
+      {
+        "id": "r1",
+        "variable": "r1",
+        "title": "豆状核",
+        "options": [
+          {
+            "id": "v0",
+            "score": 0,
+            "label": "有早期缺血改变"
+          },
+          {
+            "id": "v1",
+            "score": 1,
+            "label": "无早期缺血改变"
+          }
+        ],
+        "required": true,
+        "dimension": "大脑中动脉区早期 CT 评分"
+      },
+      {
+        "id": "r2",
+        "variable": "r2",
+        "title": "内囊",
+        "options": [
+          {
+            "id": "v0",
+            "score": 0,
+            "label": "有早期缺血改变"
+          },
+          {
+            "id": "v1",
+            "score": 1,
+            "label": "无早期缺血改变"
+          }
+        ],
+        "required": true,
+        "dimension": "大脑中动脉区早期 CT 评分"
+      },
+      {
+        "id": "r3",
+        "variable": "r3",
+        "title": "岛叶皮质",
+        "options": [
+          {
+            "id": "v0",
+            "score": 0,
+            "label": "有早期缺血改变"
+          },
+          {
+            "id": "v1",
+            "score": 1,
+            "label": "无早期缺血改变"
+          }
+        ],
+        "required": true,
+        "dimension": "大脑中动脉区早期 CT 评分"
+      },
+      {
+        "id": "r4",
+        "variable": "r4",
+        "title": "M1 · 基底节层面前部",
+        "options": [
+          {
+            "id": "v0",
+            "score": 0,
+            "label": "有早期缺血改变"
+          },
+          {
+            "id": "v1",
+            "score": 1,
+            "label": "无早期缺血改变"
+          }
+        ],
+        "required": true,
+        "dimension": "大脑中动脉区早期 CT 评分"
+      },
+      {
+        "id": "r5",
+        "variable": "r5",
+        "title": "M2 · 基底节层面外侧，岛叶外方",
+        "options": [
+          {
+            "id": "v0",
+            "score": 0,
+            "label": "有早期缺血改变"
+          },
+          {
+            "id": "v1",
+            "score": 1,
+            "label": "无早期缺血改变"
+          }
+        ],
+        "required": true,
+        "dimension": "大脑中动脉区早期 CT 评分"
+      },
+      {
+        "id": "r6",
+        "variable": "r6",
+        "title": "M3 · 基底节层面后部",
+        "options": [
+          {
+            "id": "v0",
+            "score": 0,
+            "label": "有早期缺血改变"
+          },
+          {
+            "id": "v1",
+            "score": 1,
+            "label": "无早期缺血改变"
+          }
+        ],
+        "required": true,
+        "dimension": "大脑中动脉区早期 CT 评分"
+      },
+      {
+        "id": "r7",
+        "variable": "r7",
+        "title": "M4 · 上层前部，对应 M1 上方",
+        "options": [
+          {
+            "id": "v0",
+            "score": 0,
+            "label": "有早期缺血改变"
+          },
+          {
+            "id": "v1",
+            "score": 1,
+            "label": "无早期缺血改变"
+          }
+        ],
+        "required": true,
+        "dimension": "大脑中动脉区早期 CT 评分"
+      },
+      {
+        "id": "r8",
+        "variable": "r8",
+        "title": "M5 · 上层外侧，对应 M2 上方",
+        "options": [
+          {
+            "id": "v0",
+            "score": 0,
+            "label": "有早期缺血改变"
+          },
+          {
+            "id": "v1",
+            "score": 1,
+            "label": "无早期缺血改变"
+          }
+        ],
+        "required": true,
+        "dimension": "大脑中动脉区早期 CT 评分"
+      },
+      {
+        "id": "r9",
+        "variable": "r9",
+        "title": "M6 · 上层后部，对应 M3 上方",
+        "options": [
+          {
+            "id": "v0",
+            "score": 0,
+            "label": "有早期缺血改变"
+          },
+          {
+            "id": "v1",
+            "score": 1,
+            "label": "无早期缺血改变"
+          }
+        ],
+        "required": true,
+        "dimension": "大脑中动脉区早期 CT 评分"
+      }
+    ],
+    "scoring_rules": "sum",
+    "missing_value_policy": "require_visible"
+  },
+  {
+    "schema_version": 1,
+    "scale_id": "ns_vasc",
+    "version": 1,
+    "metadata": {
+      "name": "房颤血栓栓塞风险",
+      "abbreviation": "CHA₂DS₂-VASc",
+      "source": "Atrial fibrillation: Primary prevention, secondary prevention, and prevention of thromboembolic complications: Part 2",
+      "direction": "仅计算原始风险积分",
+      "warning": "经典含性别项版本，区别于 CHA₂DS₂-VA。"
+    },
+    "language": "zh-CN",
+    "license": "自编中文计分说明，仅限虚构数据测试，非官方译本",
+    "author": "NeuroScale",
+    "references": [
+      "Atrial fibrillation: Primary prevention, secondary prevention, and prevention of thromboembolic complications: Part 2",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC10036779/"
+    ],
+    "disease_category": "房颤风险",
+    "dimensions": [
+      "房颤血栓栓塞风险"
+    ],
+    "response_options": [
+      {
+        "id": "no",
+        "label": "否",
+        "score": 0
+      },
+      {
+        "id": "yes",
+        "label": "是",
+        "score": 1
+      }
+    ],
+    "items": [
+      {
+        "id": "hf",
+        "variable": "hf",
+        "title": "心力衰竭或左心室收缩功能不全",
+        "options": [
+          {
+            "id": "v0",
+            "score": 0,
+            "label": "否"
+          },
+          {
+            "id": "v1",
+            "score": 1,
+            "label": "是"
+          }
+        ],
+        "required": true,
+        "dimension": "房颤血栓栓塞风险"
+      },
+      {
+        "id": "htn",
+        "variable": "htn",
+        "title": "高血压病史或正接受降压治疗",
+        "options": [
+          {
+            "id": "v0",
+            "score": 0,
+            "label": "否"
+          },
+          {
+            "id": "v1",
+            "score": 1,
+            "label": "是"
+          }
+        ],
+        "required": true,
+        "dimension": "房颤血栓栓塞风险"
+      },
+      {
+        "id": "age",
+        "variable": "age",
+        "title": "年龄 · 仅选一项",
+        "options": [
+          {
+            "id": "v0",
+            "score": 0,
+            "label": "不足 65 岁"
+          },
+          {
+            "id": "v1",
+            "score": 1,
+            "label": "65–74 岁"
+          },
+          {
+            "id": "v2",
+            "score": 2,
+            "label": "≥75 岁"
+          }
+        ],
+        "required": true,
+        "dimension": "房颤血栓栓塞风险"
+      },
+      {
+        "id": "dm",
+        "variable": "dm",
+        "title": "糖尿病",
+        "options": [
+          {
+            "id": "v0",
+            "score": 0,
+            "label": "否"
+          },
+          {
+            "id": "v1",
+            "score": 1,
+            "label": "是"
+          }
+        ],
+        "required": true,
+        "dimension": "房颤血栓栓塞风险"
+      },
+      {
+        "id": "stroke",
+        "variable": "stroke",
+        "title": "既往卒中、TIA 或系统性栓塞",
+        "options": [
+          {
+            "id": "v0",
+            "score": 0,
+            "label": "否"
+          },
+          {
+            "id": "v1",
+            "score": 2,
+            "label": "是"
+          }
+        ],
+        "required": true,
+        "dimension": "房颤血栓栓塞风险"
+      },
+      {
+        "id": "vessel",
+        "variable": "vessel",
+        "title": "血管病史，如心肌梗死、外周动脉疾病或主动脉斑块",
+        "options": [
+          {
+            "id": "v0",
+            "score": 0,
+            "label": "否"
+          },
+          {
+            "id": "v1",
+            "score": 1,
+            "label": "是"
+          }
+        ],
+        "required": true,
+        "dimension": "房颤血栓栓塞风险"
+      },
+      {
+        "id": "sex",
+        "variable": "sex",
+        "title": "女性",
+        "options": [
+          {
+            "id": "v0",
+            "score": 0,
+            "label": "否"
+          },
+          {
+            "id": "v1",
+            "score": 1,
+            "label": "是"
+          }
+        ],
+        "required": true,
+        "dimension": "房颤血栓栓塞风险"
+      }
+    ],
+    "scoring_rules": "sum",
+    "missing_value_policy": "require_visible"
+  },
+  {
+    "schema_version": 1,
+    "scale_id": "ns_hasbled",
+    "version": 1,
+    "metadata": {
+      "name": "房颤出血风险",
+      "abbreviation": "HAS-BLED",
+      "source": "Atrial fibrillation: Primary prevention, secondary prevention, and prevention of thromboembolic complications: Part 2",
+      "direction": "仅计算原始风险积分",
+      "warning": "肝、肾分别计分；药物和饮酒分别计分。不要单凭分数决定用药。"
+    },
+    "language": "zh-CN",
+    "license": "自编中文计分说明，仅限虚构数据测试，非官方译本",
+    "author": "NeuroScale",
+    "references": [
+      "Atrial fibrillation: Primary prevention, secondary prevention, and prevention of thromboembolic complications: Part 2",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC10036779/"
+    ],
+    "disease_category": "房颤风险",
+    "dimensions": [
+      "房颤出血风险"
+    ],
+    "response_options": [
+      {
+        "id": "no",
+        "label": "否",
+        "score": 0
+      },
+      {
+        "id": "yes",
+        "label": "是",
+        "score": 1
+      }
+    ],
+    "items": [
+      {
+        "id": "bp",
+        "variable": "bp",
+        "title": "血压未控制，收缩压 >160 mmHg",
+        "options": [
+          {
+            "id": "v0",
+            "score": 0,
+            "label": "否"
+          },
+          {
+            "id": "v1",
+            "score": 1,
+            "label": "是"
+          }
+        ],
+        "required": true,
+        "dimension": "房颤出血风险"
+      },
+      {
+        "id": "renal",
+        "variable": "renal",
+        "title": "肾功能异常：持续透析、肾移植或血肌酐 ≥200 μmol/L",
+        "options": [
+          {
+            "id": "v0",
+            "score": 0,
+            "label": "否"
+          },
+          {
+            "id": "v1",
+            "score": 1,
+            "label": "是"
+          }
+        ],
+        "required": true,
+        "dimension": "房颤出血风险"
+      },
+      {
+        "id": "liver",
+        "variable": "liver",
+        "title": "肝硬化等慢性肝病，或胆红素超过正常上限 2 倍且 AST、ALT 或 ALP 任一超过上限 3 倍",
+        "options": [
+          {
+            "id": "v0",
+            "score": 0,
+            "label": "否"
+          },
+          {
+            "id": "v1",
+            "score": 1,
+            "label": "是"
+          }
+        ],
+        "required": true,
+        "dimension": "房颤出血风险"
+      },
+      {
+        "id": "stroke",
+        "variable": "stroke",
+        "title": "既往卒中",
+        "options": [
+          {
+            "id": "v0",
+            "score": 0,
+            "label": "否"
+          },
+          {
+            "id": "v1",
+            "score": 1,
+            "label": "是"
+          }
+        ],
+        "required": true,
+        "dimension": "房颤出血风险"
+      },
+      {
+        "id": "bleed",
+        "variable": "bleed",
+        "title": "既往出血或有出血倾向",
+        "options": [
+          {
+            "id": "v0",
+            "score": 0,
+            "label": "否"
+          },
+          {
+            "id": "v1",
+            "score": 1,
+            "label": "是"
+          }
+        ],
+        "required": true,
+        "dimension": "房颤出血风险"
+      },
+      {
+        "id": "inr",
+        "variable": "inr",
+        "title": "使用维生素 K 拮抗剂时 INR 不稳定或治疗范围内时间 <60%",
+        "options": [
+          {
+            "id": "v0",
+            "score": 0,
+            "label": "否"
+          },
+          {
+            "id": "v1",
+            "score": 1,
+            "label": "是"
+          }
+        ],
+        "required": true,
+        "dimension": "房颤出血风险"
+      },
+      {
+        "id": "age",
+        "variable": "age",
+        "title": "年龄 >65 岁",
+        "options": [
+          {
+            "id": "v0",
+            "score": 0,
+            "label": "否"
+          },
+          {
+            "id": "v1",
+            "score": 1,
+            "label": "是"
+          }
+        ],
+        "required": true,
+        "dimension": "房颤出血风险"
+      },
+      {
+        "id": "drug",
+        "variable": "drug",
+        "title": "合用抗血小板药或非甾体抗炎药",
+        "options": [
+          {
+            "id": "v0",
+            "score": 0,
+            "label": "否"
+          },
+          {
+            "id": "v1",
+            "score": 1,
+            "label": "是"
+          }
+        ],
+        "required": true,
+        "dimension": "房颤出血风险"
+      },
+      {
+        "id": "alcohol",
+        "variable": "alcohol",
+        "title": "饮酒量每周至少 8 个标准杯",
+        "options": [
+          {
+            "id": "v0",
+            "score": 0,
+            "label": "否"
+          },
+          {
+            "id": "v1",
+            "score": 1,
+            "label": "是"
+          }
+        ],
+        "required": true,
+        "dimension": "房颤出血风险"
+      }
+    ],
+    "scoring_rules": "sum",
+    "missing_value_policy": "require_visible"
+  },
+  {
+    "schema_version": 1,
+    "scale_id": "ns_hh",
+    "version": 1,
+    "metadata": {
+      "name": "蛛网膜下腔出血临床分级",
+      "abbreviation": "Hunt–Hess",
+      "source": "蛛网膜下腔出血临床及影像分级 · 综述",
+      "direction": "按所选等级记录，不求和",
+      "warning": "只记录基础临床分级，不自动进行合并症调整。"
+    },
+    "language": "zh-CN",
+    "license": "自编中文计分说明，仅限虚构数据测试，非官方译本",
+    "author": "NeuroScale",
+    "references": [
+      "蛛网膜下腔出血临床及影像分级 · 综述",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC10904840/"
+    ],
+    "disease_category": "蛛网膜下腔出血",
+    "dimensions": [
+      "蛛网膜下腔出血临床分级"
+    ],
+    "response_options": [
+      {
+        "id": "no",
+        "label": "否",
+        "score": 0
+      },
+      {
+        "id": "yes",
+        "label": "是",
+        "score": 1
+      }
+    ],
+    "items": [
+      {
+        "id": "grade",
+        "variable": "grade",
+        "title": "临床表现 · 选择最符合的基础等级",
+        "options": [
+          {
+            "id": "v0",
+            "score": 0,
+            "label": "Ⅰ 级 · 无症状，或轻微头痛、轻度颈抵抗"
+          },
+          {
+            "id": "v1",
+            "score": 0,
+            "label": "Ⅱ 级 · 中重度头痛、颈强直，除脑神经麻痹外无神经功能缺损"
+          },
+          {
+            "id": "v2",
+            "score": 0,
+            "label": "Ⅲ 级 · 嗜睡、意识模糊或轻度局灶缺损"
+          },
+          {
+            "id": "v3",
+            "score": 0,
+            "label": "Ⅳ 级 · 昏睡、中重度偏瘫，可出现早期去脑强直或自主神经紊乱"
+          },
+          {
+            "id": "v4",
+            "score": 0,
+            "label": "Ⅴ 级 · 深昏迷、去脑强直或濒危状态"
+          }
+        ],
+        "required": true,
+        "dimension": "蛛网膜下腔出血临床分级"
+      }
+    ],
+    "scoring_rules": "grade",
+    "missing_value_policy": "require_visible"
+  },
+  {
+    "schema_version": 1,
+    "scale_id": "ns_wfns",
+    "version": 1,
+    "metadata": {
+      "name": "世界神经外科联盟分级",
+      "abbreviation": "WFNS",
+      "source": "蛛网膜下腔出血临床及影像分级 · 综述",
+      "direction": "按所选等级记录，不求和",
+      "warning": "原版 WFNS。主要缺损指失语、偏瘫或轻偏瘫；不符合任一组合时不强行赋级。"
+    },
+    "language": "zh-CN",
+    "license": "自编中文计分说明，仅限虚构数据测试，非官方译本",
+    "author": "NeuroScale",
+    "references": [
+      "蛛网膜下腔出血临床及影像分级 · 综述",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC10904840/"
+    ],
+    "disease_category": "蛛网膜下腔出血",
+    "dimensions": [
+      "世界神经外科联盟分级"
+    ],
+    "response_options": [
+      {
+        "id": "no",
+        "label": "否",
+        "score": 0
+      },
+      {
+        "id": "yes",
+        "label": "是",
+        "score": 1
+      }
+    ],
+    "items": [
+      {
+        "id": "grade",
+        "variable": "grade",
+        "title": "结合可评估的 GCS 和主要局灶神经功能缺损",
+        "options": [
+          {
+            "id": "v0",
+            "score": 0,
+            "label": "Ⅰ 级 · GCS 15，无主要局灶缺损"
+          },
+          {
+            "id": "v1",
+            "score": 0,
+            "label": "Ⅱ 级 · GCS 13–14，无主要局灶缺损"
+          },
+          {
+            "id": "v2",
+            "score": 0,
+            "label": "Ⅲ 级 · GCS 13–14，有主要局灶缺损"
+          },
+          {
+            "id": "v3",
+            "score": 0,
+            "label": "Ⅳ 级 · GCS 7–12，局灶缺损不限"
+          },
+          {
+            "id": "v4",
+            "score": 0,
+            "label": "Ⅴ 级 · GCS 3–6，局灶缺损不限"
+          }
+        ],
+        "required": true,
+        "dimension": "世界神经外科联盟分级"
+      }
+    ],
+    "scoring_rules": "grade",
+    "missing_value_policy": "require_visible"
+  },
+  {
+    "schema_version": 1,
+    "scale_id": "ns_fisher",
+    "version": 1,
+    "metadata": {
+      "name": "原版 Fisher 出血分组",
+      "abbreviation": "Fisher",
+      "source": "Fisher 原版 CT 分组及常见误用",
+      "direction": "按所选等级记录，不求和",
+      "warning": "原版为分组，不能按数字直接推断风险顺序。合并厚层蛛网膜下腔积血时注意第 3 组定义。"
+    },
+    "language": "zh-CN",
+    "license": "自编中文计分说明，仅限虚构数据测试，非官方译本",
+    "author": "NeuroScale",
+    "references": [
+      "Fisher 原版 CT 分组及常见误用",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC6838856/"
+    ],
+    "disease_category": "蛛网膜下腔出血",
+    "dimensions": [
+      "原版 Fisher 出血分组"
+    ],
+    "response_options": [
+      {
+        "id": "no",
+        "label": "否",
+        "score": 0
+      },
+      {
+        "id": "yes",
+        "label": "是",
+        "score": 1
+      }
+    ],
+    "items": [
+      {
+        "id": "grade",
+        "variable": "grade",
+        "title": "头颅 CT · 按原版定义选择",
+        "options": [
+          {
+            "id": "v0",
+            "score": 0,
+            "label": "1 组 · CT 未见出血"
+          },
+          {
+            "id": "v1",
+            "score": 0,
+            "label": "2 组 · 薄层弥漫蛛网膜下腔积血，垂直血层均不足 1 mm"
+          },
+          {
+            "id": "v2",
+            "score": 0,
+            "label": "3 组 · 存在局部血块或垂直血层厚度达到 1 mm"
+          },
+          {
+            "id": "v3",
+            "score": 0,
+            "label": "4 组 · 脑实质或脑室出血，蛛网膜下腔无积血或仅有弥漫薄层积血"
+          }
+        ],
+        "required": true,
+        "dimension": "原版 Fisher 出血分组"
+      }
+    ],
+    "scoring_rules": "grade",
+    "missing_value_policy": "require_visible"
+  },
+  {
+    "schema_version": 1,
+    "scale_id": "ns_mfisher",
+    "version": 1,
+    "metadata": {
+      "name": "改良 Fisher 出血分级",
+      "abbreviation": "mFisher",
+      "source": "蛛网膜下腔出血临床及影像分级 · 综述",
+      "direction": "按所选等级记录，不求和",
+      "warning": "按所用影像标准区分薄层与厚层。不符合列出组合时请核对原表。"
+    },
+    "language": "zh-CN",
+    "license": "自编中文计分说明，仅限虚构数据测试，非官方译本",
+    "author": "NeuroScale",
+    "references": [
+      "蛛网膜下腔出血临床及影像分级 · 综述",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC10904840/"
+    ],
+    "disease_category": "蛛网膜下腔出血",
+    "dimensions": [
+      "改良 Fisher 出血分级"
+    ],
+    "response_options": [
+      {
+        "id": "no",
+        "label": "否",
+        "score": 0
+      },
+      {
+        "id": "yes",
+        "label": "是",
+        "score": 1
+      }
+    ],
+    "items": [
+      {
+        "id": "grade",
+        "variable": "grade",
+        "title": "头颅 CT · 蛛网膜下腔积血厚度及脑室积血",
+        "options": [
+          {
+            "id": "v0",
+            "score": 0,
+            "label": "0 级 · 无蛛网膜下腔积血，也无脑室积血"
+          },
+          {
+            "id": "v1",
+            "score": 0,
+            "label": "1 级 · 薄层蛛网膜下腔积血，无脑室积血"
+          },
+          {
+            "id": "v2",
+            "score": 0,
+            "label": "2 级 · 薄层蛛网膜下腔积血，伴脑室积血"
+          },
+          {
+            "id": "v3",
+            "score": 0,
+            "label": "3 级 · 厚层蛛网膜下腔积血，无脑室积血"
+          },
+          {
+            "id": "v4",
+            "score": 0,
+            "label": "4 级 · 厚层蛛网膜下腔积血，伴脑室积血"
+          }
+        ],
+        "required": true,
+        "dimension": "改良 Fisher 出血分级"
+      }
+    ],
+    "scoring_rules": "grade",
+    "missing_value_policy": "require_visible"
+  },
+  {
+    "schema_version": 1,
+    "scale_id": "ns_hb",
+    "version": 1,
+    "metadata": {
+      "name": "面神经功能分级",
+      "abbreviation": "House–Brackmann",
+      "source": "House-Brackmann Facial Nerve Grading System · NCBI Bookshelf",
+      "direction": "按所选等级记录，不求和",
+      "warning": "个人练习，非正式译本。仅限虚构数据。"
+    },
+    "language": "zh-CN",
+    "license": "自编中文计分说明，仅限虚构数据测试，非官方译本",
+    "author": "NeuroScale",
+    "references": [
+      "House-Brackmann Facial Nerve Grading System · NCBI Bookshelf",
+      "https://www.ncbi.nlm.nih.gov/books/NBK549815/table/article-21555.table2/"
+    ],
+    "disease_category": "周围神经",
+    "dimensions": [
+      "面神经功能分级"
+    ],
+    "response_options": [
+      {
+        "id": "no",
+        "label": "否",
+        "score": 0
+      },
+      {
+        "id": "yes",
+        "label": "是",
+        "score": 1
+      }
+    ],
+    "items": [
+      {
+        "id": "grade",
+        "variable": "grade",
+        "title": "面部运动 · 请备注评估侧别",
+        "options": [
+          {
+            "id": "v0",
+            "score": 0,
+            "label": "Ⅰ 级 · 各区域活动正常"
+          },
+          {
+            "id": "v1",
+            "score": 0,
+            "label": "Ⅱ 级 · 细看可见轻微无力，轻闭眼即可闭合，口角轻度不对称"
+          },
+          {
+            "id": "v2",
+            "score": 0,
+            "label": "Ⅲ 级 · 活动时明显不对称，额部有部分运动，用力可以闭眼"
+          },
+          {
+            "id": "v3",
+            "score": 0,
+            "label": "Ⅳ 级 · 不对称明显，额部无运动，闭眼不全，口部活动不对称"
+          },
+          {
+            "id": "v4",
+            "score": 0,
+            "label": "Ⅴ 级 · 静态不对称，仅余微弱运动，闭眼不全"
+          },
+          {
+            "id": "v5",
+            "score": 0,
+            "label": "Ⅵ 级 · 完全没有面部运动"
+          }
+        ],
+        "required": true,
+        "dimension": "面神经功能分级"
+      }
+    ],
+    "scoring_rules": "grade",
+    "missing_value_policy": "require_visible"
+  },
+  {
+    "schema_version": 1,
+    "scale_id": "ns_engel",
+    "version": 1,
+    "metadata": {
+      "name": "癫痫术后发作结局",
+      "abbreviation": "Engel",
+      "source": "Engel outcome classification · 术后发作结局",
+      "direction": "按所选等级记录，不求和",
+      "warning": "仅记录主级别，不区分亚级。请在备注注明观察时段。"
+    },
+    "language": "zh-CN",
+    "license": "自编中文计分说明，仅限虚构数据测试，非官方译本",
+    "author": "NeuroScale",
+    "references": [
+      "Engel outcome classification · 术后发作结局",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC4812270/"
+    ],
+    "disease_category": "癫痫",
+    "dimensions": [
+      "癫痫术后发作结局"
+    ],
+    "response_options": [
+      {
+        "id": "no",
+        "label": "否",
+        "score": 0
+      },
+      {
+        "id": "yes",
+        "label": "是",
+        "score": 1
+      }
+    ],
+    "items": [
+      {
+        "id": "grade",
+        "variable": "grade",
+        "title": "术后发作结局 · 记录主分级",
+        "options": [
+          {
+            "id": "v0",
+            "score": 0,
+            "label": "Ⅰ 级 · 不再有致残性发作"
+          },
+          {
+            "id": "v1",
+            "score": 0,
+            "label": "Ⅱ 级 · 仍有少量致残性发作，接近无发作"
+          },
+          {
+            "id": "v2",
+            "score": 0,
+            "label": "Ⅲ 级 · 仍有发作，但改善具有实际意义"
+          },
+          {
+            "id": "v3",
+            "score": 0,
+            "label": "Ⅳ 级 · 未获得有实际意义的改善"
+          }
+        ],
+        "required": true,
+        "dimension": "癫痫术后发作结局"
+      }
+    ],
+    "scoring_rules": "grade",
+    "missing_value_policy": "require_visible"
+  },
+  {
+    "schema_version": 1,
+    "scale_id": "ns_midas",
+    "version": 1,
+    "metadata": {
+      "name": "偏头痛失能天数合计",
+      "abbreviation": "MIDAS",
+      "source": "Stewart 等 · MIDAS Questionnaire，2001，PMID 11294956",
+      "direction": "累计失能天数，跨领域可重复",
+      "warning": "按原表录入过去 3 个月的 5 项天数。每组内不得重复计日，不含附加题。"
+    },
+    "language": "zh-CN",
+    "license": "自编中文计分说明，仅限虚构数据测试，非官方译本",
+    "author": "NeuroScale",
+    "references": [
+      "Stewart 等 · MIDAS Questionnaire，2001，PMID 11294956",
+      "https://pubmed.ncbi.nlm.nih.gov/11294956/"
+    ],
+    "disease_category": "头痛",
+    "dimensions": [
+      "偏头痛失能天数合计"
+    ],
+    "response_options": [
+      {
+        "id": "no",
+        "label": "否",
+        "score": 0
+      },
+      {
+        "id": "yes",
+        "label": "是",
+        "score": 1
+      }
+    ],
+    "items": [
+      {
+        "id": "d1",
+        "variable": "d1",
+        "title": "工作或上学 · 缺席天数",
+        "required": true,
+        "type": "count",
+        "unit": "天",
+        "maximum": 92,
+        "dimension": "偏头痛失能天数合计"
+      },
+      {
+        "id": "d2",
+        "variable": "d2",
+        "title": "工作或上学 · 效率下降至少一半的天数（不含缺席）",
+        "required": true,
+        "type": "count",
+        "unit": "天",
+        "maximum": 92,
+        "dimension": "偏头痛失能天数合计"
+      },
+      {
+        "id": "d3",
+        "variable": "d3",
+        "title": "家务 · 未能承担的天数",
+        "required": true,
+        "type": "count",
+        "unit": "天",
+        "maximum": 92,
+        "dimension": "偏头痛失能天数合计"
+      },
+      {
+        "id": "d4",
+        "variable": "d4",
+        "title": "家务 · 效率下降至少一半的天数（不含完全未做）",
+        "required": true,
+        "type": "count",
+        "unit": "天",
+        "maximum": 92,
+        "dimension": "偏头痛失能天数合计"
+      },
+      {
+        "id": "d5",
+        "variable": "d5",
+        "title": "家庭、社交或休闲 · 未能参加的天数",
+        "required": true,
+        "type": "count",
+        "unit": "天",
+        "maximum": 92,
+        "dimension": "偏头痛失能天数合计"
+      }
+    ],
+    "scoring_rules": "sum",
+    "missing_value_policy": "require_visible"
+  }
+]

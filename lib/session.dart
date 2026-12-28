@@ -32,11 +32,23 @@ class Session {
 
   List<Json> get missing =>
       visible.where((q) => !accepts(q, answers[q['id']])).toList();
+  String? get conflict {
+    if (scale['scale_id'] != 'ns_midas' || scale['version'] != 1) return null;
+    for (final i in [1, 3]) {
+      final a = answers['d$i'], b = answers['d${i + 1}'];
+      if (a is int && b is int && a + b > 92) {
+        return i == 1 ? '工作或上学两项合计超过 92 天，请核对重复计日' : '家务两项合计超过 92 天，请核对重复计日';
+      }
+    }
+    return null;
+  }
+
   bool get canSubmit =>
-      missing.isEmpty ||
-      (scale['missing_value_policy'] == 'allow_incomplete' &&
-          missing.length < visible.length &&
-          missing.every((q) => reasons.contains(omissions[q['id']])));
+      conflict == null &&
+      (missing.isEmpty ||
+          (scale['missing_value_policy'] == 'allow_incomplete' &&
+              missing.length < visible.length &&
+              missing.every((q) => reasons.contains(omissions[q['id']]))));
   Json calculate() {
     if (!rules.containsKey(scale['scoring_rules']) ||
         !policies.containsKey(scale['missing_value_policy'])) {
@@ -54,7 +66,10 @@ class Session {
       int? raw, score;
       String? label;
       if (choice != null) {
-        if (measured(q)) {
+        if (k == 'count') {
+          raw = choice;
+          label = "$choice ${q['unit']}";
+        } else if (measured(q)) {
           raw = (q['bands'] as List).lastWhere(
             (r) => choice >= r['min'],
           )['score'];
@@ -66,7 +81,7 @@ class Session {
           label = picked.map((o) => o['label']).join('、');
         } else if (k == 'single') {
           final o = os.singleWhere((o) => o['id'] == choice);
-          raw = o['score'];
+          if (!isGrade(scale)) raw = o['score'];
           label = o['label'];
         } else {
           label = choice;
@@ -104,7 +119,7 @@ class Session {
             : null,
       });
     }
-    final complete = blocked.isEmpty;
+    final complete = blocked.isEmpty && conflict == null;
     final sum = points.fold<int>(0, (a, b) => a + b);
     final num? total = !complete || points.isEmpty
         ? null
@@ -118,8 +133,9 @@ class Session {
       'items': rows,
       'complete': complete,
       'dimensions': {
-        for (final d in scale['dimensions'])
-          d: blocked.contains(d) ? null : sums[d],
+        if (!isGrade(scale))
+          for (final d in scale['dimensions'])
+            d: blocked.contains(d) || conflict != null ? null : sums[d],
       },
       'total': total,
     };

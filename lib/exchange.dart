@@ -56,7 +56,8 @@ String research(
         columns.add('$col.raw');
         columns.add('$col.unit');
       }
-      if (kindOf(q) == 'multi' ||
+      if (isGrade(d) ||
+          kindOf(q) == 'multi' ||
           (note && ['date', 'text'].contains(kindOf(q)))) {
         columns.add('$col.answer');
       }
@@ -66,6 +67,8 @@ String research(
         'dimension': q['dimension'],
         'answer': !note && ['text', 'date'].contains(kindOf(q))
             ? null
+            : isGrade(d)
+            ? item['label']
             : item['option'],
         'type': kindOf(q),
         'measurement': item['measurement'],
@@ -367,7 +370,9 @@ String dictionary(List<Json> records) {
         variable('.raw', '${prompt(q)} 原始值', '未换算');
         variable('.unit', '原始单位', q['unit']);
       }
-      if (['multi', 'date', 'text'].contains(kindOf(q))) {
+      if (isGrade(d)) {
+        variable('.answer', prompt(q), '分级结果与说明，不按数字求和');
+      } else if (['multi', 'date', 'text'].contains(kindOf(q))) {
         variable('.answer', '${prompt(q)} 答案', '多选按选项 ID 数组保存，文本与日期按导出权限保留');
       }
     }

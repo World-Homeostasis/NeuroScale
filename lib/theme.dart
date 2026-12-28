@@ -60,10 +60,22 @@ class NeuroPalette {
 
 Color categoryAccent(String category, bool dark) {
   final c = category.toLowerCase();
+  if (c.contains('运动障碍') || c.contains('肌张力')) {
+    return Color(dark ? 0xffa7adff : 0xff5542ae);
+  }
+  if (c.contains('意识') || c.contains('周围神经')) {
+    return Color(dark ? 0xff6ddbcc : 0xff09736a);
+  }
+  if (c.contains('房颤') || c.contains('蛛网膜')) {
+    return Color(dark ? 0xfff3b36b : 0xff995018);
+  }
   if (c.contains('肌无力') || c.contains('神经肌肉') || c.contains('mg')) {
     return Color(dark ? 0xff6cd9bd : 0xff0f6d59);
   }
-  if (c.contains('卒中') || c.contains('脑出血') || c.contains('ais') || c.contains('ich')) {
+  if (c.contains('卒中') ||
+      c.contains('脑出血') ||
+      c.contains('ais') ||
+      c.contains('ich')) {
     return Color(dark ? 0xfff49a8e : 0xffb44c3e);
   }
   if (c.contains('运动神经元') || c.contains('als')) {
@@ -89,20 +101,21 @@ ThemeData buildNeuroTheme(String? colorKey, Brightness b) {
   final onSurface = Color(dark ? 0xffeaf0f7 : 0xff142030);
   final onSurfaceVariant = Color(dark ? 0xff9fb0c4 : 0xff52637a);
 
-  final scheme = ColorScheme.fromSeed(
-    seedColor: seed,
-    brightness: b,
-    primary: seed,
-  ).copyWith(
-    surface: surface,
-    onSurface: onSurface,
-    onSurfaceVariant: onSurfaceVariant,
-    surfaceContainerLow: Color(dark ? 0xff121821 : 0xfff8fafc),
-    surfaceContainer: Color(dark ? 0xff18202c : 0xfff1f5f9),
-    surfaceContainerHigh: surfaceHigh,
-    outlineVariant: border,
-    outline: Color(dark ? 0xff3a4a60 : 0xffc3d0df),
-  );
+  final scheme =
+      ColorScheme.fromSeed(
+        seedColor: seed,
+        brightness: b,
+        primary: seed,
+      ).copyWith(
+        surface: surface,
+        onSurface: onSurface,
+        onSurfaceVariant: onSurfaceVariant,
+        surfaceContainerLow: Color(dark ? 0xff121821 : 0xfff8fafc),
+        surfaceContainer: Color(dark ? 0xff18202c : 0xfff1f5f9),
+        surfaceContainerHigh: surfaceHigh,
+        outlineVariant: border,
+        outline: Color(dark ? 0xff3a4a60 : 0xffc3d0df),
+      );
 
   final cardShape = RoundedRectangleBorder(
     borderRadius: BorderRadius.circular(18),

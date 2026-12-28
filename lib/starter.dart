@@ -4,6 +4,10 @@ Future<void> seedScales(Store target) async {
   final templates = (jsonDecode(
     await rootBundle.loadString('assets/starter.json'),
   ) as List).cast<Json>();
+  templates.addAll(
+    (jsonDecode(await rootBundle.loadString('assets/common.json')) as List)
+        .cast<Json>(),
+  );
   await target.transaction(() async {
     for (final item in templates) {
       if ((await target.rows('SELECT 1 FROM versions WHERE version_id=?', [

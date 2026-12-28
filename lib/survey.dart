@@ -1,10 +1,12 @@
 import 'parkinson.dart';
+
 import 'dart:async';
 import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
+import 'references.dart';
 import 'store.dart';
 import 'session.dart';
 import 'components.dart';
@@ -114,8 +116,9 @@ class _SurveyState extends State<Survey> {
     final dims = (result['dimensions'] as Map).entries.toList();
     final items = (result['items'] as List);
     final hasTotal = result['total'] != null;
-    final headline =
-        "评估报告 · ${hasTotal ? "总分 ${result['total']}" : (result["complete"] == false ? "未完整 · 无总分" : "仅维度分")}";
+    final headline = isGrade(s.scale)
+        ? "评估报告 · ${gradeLabel(result) ?? '未记录'}"
+        : "评估报告 · ${hasTotal ? "总分 ${result['total']}" : (result["complete"] == false ? "未完整 · 无总分" : "仅维度分")}";
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -133,11 +136,7 @@ class _SurveyState extends State<Survey> {
               value: row!['assessed_at'].toString().substring(5, 10),
               onHero: true,
             ),
-            StatBox(
-              label: '计分项',
-              value: '${items.length}',
-              onHero: true,
-            ),
+            StatBox(label: '计分项', value: '${items.length}', onHero: true),
             StatBox(
               label: '状态',
               value: row!['state'] == 'void'
@@ -167,7 +166,11 @@ class _SurveyState extends State<Survey> {
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.schedule_rounded, size: 15, color: cs.onSurfaceVariant),
+                  Icon(
+                    Icons.schedule_rounded,
+                    size: 15,
+                    color: cs.onSurfaceVariant,
+                  ),
                   const SizedBox(width: 5),
                   Text(
                     "实际评估 ${row!['assessed_at'].toString().substring(0, 16).replaceFirst('T', ' ')}",
@@ -244,50 +247,52 @@ class _SurveyState extends State<Survey> {
             onPressed: () => Navigator.pop(context),
             label: const Text('返回列表'),
           ),
-        const Section('维度得分'),
-        SurfaceGroup(
-          children: [
-            for (final d in dims)
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 13,
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        d.key,
-                        style: const TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
+        if (!isGrade(s.scale)) ...[
+          const Section('维度得分'),
+          SurfaceGroup(
+            children: [
+              for (final d in dims)
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 13,
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          d.key,
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
-                    ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 5,
-                      ),
-                      decoration: BoxDecoration(
-                        color: cs.primary.withValues(alpha: .10),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Text(
-                        d.value == null ? '—' : '${d.value} 分',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w800,
-                          fontSize: 16,
-                          color: cs.primary,
-                          fontFeatures: tabular,
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: cs.primary.withValues(alpha: .10),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Text(
+                          d.value == null ? '—' : '${d.value} 分',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 16,
+                            color: cs.primary,
+                            fontFeatures: tabular,
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-          ],
-        ),
+            ],
+          ),
+        ],
         Section('逐题明细', count: '${items.length} 项'),
         SurfaceGroup(
           children: [
@@ -313,7 +318,8 @@ class _SurveyState extends State<Survey> {
                           ),
                           const SizedBox(height: 3),
                           Text(
-                            "${item['reason'] ?? item['label']}  ${item['note'] ?? ''}".trim(),
+                            "${item['reason'] ?? item['label']}  ${item['note'] ?? ''}"
+                                .trim(),
                             style: TextStyle(
                               fontSize: 12.5,
                               color: cs.onSurfaceVariant,
@@ -324,15 +330,16 @@ class _SurveyState extends State<Survey> {
                       ),
                     ),
                     const SizedBox(width: 10),
-                    MetaPill(
-                      item['score'] == null ? '—' : "${item['score']} 分",
-                      fg: item['score'] == null
-                          ? cs.onSurfaceVariant
-                          : cs.primary,
-                      bg: item['score'] == null
-                          ? pal.surfaceMuted
-                          : cs.primary.withValues(alpha: .10),
-                    ),
+                    if (!isGrade(s.scale))
+                      MetaPill(
+                        item['score'] == null ? '—' : "${item['score']} 分",
+                        fg: item['score'] == null
+                            ? cs.onSurfaceVariant
+                            : cs.primary,
+                        bg: item['score'] == null
+                            ? pal.surfaceMuted
+                            : cs.primary.withValues(alpha: .10),
+                      ),
                   ],
                 ),
               ),
@@ -439,7 +446,25 @@ class _SurveyState extends State<Survey> {
       }
     }
 
-    final detail = explain(s.scale, q);
+    final guided = isGuided(s.scale);
+    final un =
+        guided &&
+        s.scale['scale_id'] == 'ns_nihss' &&
+        const {
+          'arm_l',
+          'arm_r',
+          'leg_l',
+          'leg_r',
+          'ataxia',
+          'dysarthria',
+        }.contains(id);
+    final meals = guided && s.scale['scale_id'] == 'ns_als' && id == 'meals';
+    final branch = meals && answered ? value[0] : s.data['mealBranch'];
+    final options = choices(
+      s.scale,
+      q,
+    ).where((o) => !meals || (branch != null && o['id'].startsWith(branch)));
+    final detail = guided ? q['help'] as String : explain(s.scale, q);
     final accentColor = answered
         ? pal.success
         : omitted
@@ -574,7 +599,11 @@ class _SurveyState extends State<Survey> {
                                     for (final reason in reasons)
                                       DropdownMenuItem(
                                         value: reason,
-                                        child: Text(reason),
+                                        child: Text(
+                                          un && reason == '无法评估'
+                                              ? 'UN · 无法评估'
+                                              : reason,
+                                        ),
                                       ),
                                   ],
                                   onChanged: (v) =>
@@ -631,8 +660,13 @@ class _SurveyState extends State<Survey> {
                         ],
                         const SizedBox(height: 14),
                       ],
-                      if (compact && isParkinsonPart(s.scale) && q['help'] != null)
-                        Padding(padding:const EdgeInsets.only(bottom:8),child:Text(q['help'])),
+                      if (compact &&
+                          (guided || isParkinsonPart(s.scale)) &&
+                          q['help'] != null)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: Text(q['help']),
+                        ),
                       if (compact && measured(q)) ...[
                         Text(
                           "单位 · ${q['unit']}",
@@ -643,18 +677,48 @@ class _SurveyState extends State<Survey> {
                         ),
                         const SizedBox(height: 6),
                       ],
+                      if (meals) ...[
+                        Wrap(
+                          spacing: 8,
+                          children: [
+                            for (final key in ['a', 'b'])
+                              ChoiceChip(
+                                label: Text(
+                                  key == 'a' ? '5a · 餐具操作' : '5b · 胃造瘘操作',
+                                ),
+                                selected: branch == key,
+                                showCheckmark: false,
+                                onSelected: (_) {
+                                  if (branch != key) {
+                                    change(() {
+                                      s.answers.remove(id);
+                                      s.omissions.remove(id);
+                                      s.data['mealBranch'] = key;
+                                    });
+                                  }
+                                },
+                              ),
+                          ],
+                        ),
+                        if (branch == null) const Text('请先选择适用分支，再选分值。'),
+                        const SizedBox(height: 8),
+                      ],
                       if (k == 'multi' || k == 'single')
-                        (compact && !isParkinsonPart(s.scale)) || k == 'multi'
+                        (compact &&
+                                    !isParkinsonPart(s.scale) &&
+                                    !isCommon(s.scale) &&
+                                    !isGrade(s.scale)) ||
+                                k == 'multi'
                             ? Padding(
                                 padding: const EdgeInsets.only(top: 4),
                                 child: Wrap(
                                   spacing: 8,
                                   runSpacing: 8,
                                   children: [
-                                    for (final o in choices(s.scale, q))
+                                    for (final o in options)
                                       scoreChip(
-                                        label: o['label'] ==
-                                                o['score'].toString()
+                                        label:
+                                            o['label'] == o['score'].toString()
                                             ? "${o['score']} 分"
                                             : "${o['label']} · ${o['score']}",
                                         selected: k == 'multi'
@@ -681,7 +745,7 @@ class _SurveyState extends State<Survey> {
                             : Column(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
-                                  for (final o in choices(s.scale, q))
+                                  for (final o in options)
                                     Padding(
                                       padding: const EdgeInsets.only(bottom: 8),
                                       child: Material(
@@ -690,8 +754,9 @@ class _SurveyState extends State<Survey> {
                                             : pal.surfaceMuted,
                                         borderRadius: BorderRadius.circular(14),
                                         child: InkWell(
-                                          borderRadius:
-                                              BorderRadius.circular(14),
+                                          borderRadius: BorderRadius.circular(
+                                            14,
+                                          ),
                                           onTap: () => set(o['id']),
                                           child: Container(
                                             padding: const EdgeInsets.symmetric(
@@ -705,7 +770,9 @@ class _SurveyState extends State<Survey> {
                                                 color: value == o['id']
                                                     ? cs.primary
                                                     : pal.border,
-                                                width: value == o['id'] ? 1.5 : 1,
+                                                width: value == o['id']
+                                                    ? 1.5
+                                                    : 1,
                                               ),
                                             ),
                                             child: Row(
@@ -713,7 +780,7 @@ class _SurveyState extends State<Survey> {
                                                 Icon(
                                                   value == o['id']
                                                       ? Icons
-                                                          .radio_button_checked
+                                                            .radio_button_checked
                                                       : Icons.radio_button_off,
                                                   color: value == o['id']
                                                       ? cs.primary
@@ -734,17 +801,18 @@ class _SurveyState extends State<Survey> {
                                                   ),
                                                 ),
                                                 const SizedBox(width: 8),
-                                                MetaPill(
-                                                  "${o['score']} ${q['reverse'] == true ? '原始分' : '分'}",
-                                                  fg: value == o['id']
-                                                      ? cs.primary
-                                                      : cs.onSurfaceVariant,
-                                                  bg: value == o['id']
-                                                      ? cs.primary.withValues(
-                                                          alpha: .12,
-                                                        )
-                                                      : pal.surface,
-                                                ),
+                                                if (!isGrade(s.scale))
+                                                  MetaPill(
+                                                    "${o['score']} ${q['reverse'] == true ? '原始分' : '分'}",
+                                                    fg: value == o['id']
+                                                        ? cs.primary
+                                                        : cs.onSurfaceVariant,
+                                                    bg: value == o['id']
+                                                        ? cs.primary.withValues(
+                                                            alpha: .12,
+                                                          )
+                                                        : pal.surface,
+                                                  ),
                                               ],
                                             ),
                                           ),
@@ -773,7 +841,9 @@ class _SurveyState extends State<Survey> {
                             for (final reason in reasons)
                               DropdownMenuItem(
                                 value: reason,
-                                child: Text(reason),
+                                child: Text(
+                                  un && reason == '无法评估' ? 'UN · 无法评估' : reason,
+                                ),
                               ),
                           ],
                           onChanged: (v) => change(() => s.omissions[id] = v),
@@ -935,9 +1005,15 @@ class _SurveyState extends State<Survey> {
                                   ),
                                 ),
                               )
+                            else if (s.conflict != null)
+                              const MetaPill('请核对天数')
                             else if (missing == 0)
                               MetaPill(
-                                total == null ? '仅报告维度分' : '总分 $total',
+                                isGrade(s.scale)
+                                    ? (gradeLabel(current!) ?? '未记录')
+                                    : total == null
+                                    ? '仅报告维度分'
+                                    : '总分 $total',
                                 fg: pal.success,
                                 bg: pal.successBg,
                                 icon: Icons.check_circle_outline_rounded,
@@ -965,8 +1041,9 @@ class _SurveyState extends State<Survey> {
                                       height: 6,
                                       decoration: BoxDecoration(
                                         shape: BoxShape.circle,
-                                        color:
-                                            saveOk ? pal.success : pal.warning,
+                                        color: saveOk
+                                            ? pal.success
+                                            : pal.warning,
                                       ),
                                     ),
                                     const SizedBox(width: 4),
@@ -995,12 +1072,19 @@ class _SurveyState extends State<Survey> {
       appBar: AppBar(
         title: Text(widget.temporary != null ? "临时评分" : "PID ${r['pid']}"),
         actions: [
+          IconButton(
+            tooltip: '来源与文献',
+            onPressed: () => showReferences(context, s.scale),
+            icon: const Icon(Icons.menu_book_outlined),
+          ),
           if (result == null)
             TextButton.icon(
               onPressed: () =>
                   change(() => s.data['compact'] = s.data['compact'] != true),
               icon: Icon(
-                full ? Icons.view_carousel_outlined : Icons.view_agenda_outlined,
+                full
+                    ? Icons.view_carousel_outlined
+                    : Icons.view_agenda_outlined,
                 size: 18,
               ),
               label: Text(full ? '切换到逐题' : '切换到整表'),
@@ -1058,9 +1142,13 @@ class _SurveyState extends State<Survey> {
                         if (isStarter(s.scale)) ...[
                           const SizedBox(height: 3),
                           Text(
-                            scoreSheet(s.scale)
-                                ? '请按院内原表录入各项分数，不可评项请留缺失'
-                                : '2019 中国共识表 1 · 仅计算分数',
+                            s.conflict ??
+                                (isCommon(s.scale)
+                                    ? (s.scale['metadata']['warning'] ??
+                                          '仅供虚构数据练习')
+                                    : scoreSheet(s.scale)
+                                    ? '请按院内原表录入各项分数，不可评项请留缺失'
+                                    : '2019 中国共识表 1 · 仅计算分数'),
                             style: TextStyle(
                               fontSize: 11.5,
                               color: cs.onSurfaceVariant,
@@ -1073,9 +1161,7 @@ class _SurveyState extends State<Survey> {
                           child: LinearProgressIndicator(
                             minHeight: 6,
                             backgroundColor: pal.surfaceMuted,
-                            value: totalCount == 0
-                                ? 0
-                                : doneCount / totalCount,
+                            value: totalCount == 0 ? 0 : doneCount / totalCount,
                           ),
                         ),
                         if (full &&
@@ -1194,7 +1280,9 @@ class _ReadingState extends State<Reading> {
                       q,
                       measured(q) ? num.tryParse(ctrl.text) : ctrl.text,
                     )
-                ? '请检查格式及下限'
+                ? k == 'count'
+                      ? '请输入 0 至 ${q["maximum"]} 的整数'
+                      : '请检查格式及下限'
                 : null,
           ),
           onChanged: update,

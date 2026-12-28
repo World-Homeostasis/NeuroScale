@@ -1,3 +1,4 @@
+import 'catalog.dart';
 import 'registry.dart';
 import 'update.dart';
 import 'center.dart';
@@ -15,6 +16,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:path_provider/path_provider.dart';
 
+import 'references.dart';
 import 'store.dart';
 import 'session.dart';
 import 'survey.dart';

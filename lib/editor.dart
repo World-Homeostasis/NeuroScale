@@ -174,10 +174,20 @@ class _EditorState extends State<Editor> {
           ],
           onChanged: (v) => setState(() {
             q['type'] = v;
-            for (final key in ['unit', 'side', 'bands', 'options', 'reverse']) {
+            for (final key in [
+              'unit',
+              'side',
+              'bands',
+              'options',
+              'reverse',
+              'maximum',
+            ]) {
               q.remove(key);
             }
-            if (measured(q)) {
+            if (v == 'count') {
+              q['unit'] = '次';
+              q['maximum'] = 100;
+            } else if (measured(q)) {
               q['unit'] = v == 'timer' ? '秒' : '';
               q['bands'] = [
                 {'min': 0, 'score': 0},
@@ -187,7 +197,10 @@ class _EditorState extends State<Editor> {
           }),
         ),
         field(q, 'help', '评分说明（选填）'),
-        if (measured(q)) ...[
+        if (k == 'count') ...[
+          field(q, 'unit', '计数单位'),
+          field(q, 'maximum', '计数上限', number: true),
+        ] else if (measured(q)) ...[
           field(q, 'unit', '原始测量单位', enabled: k != 'timer'),
           const Text('按下限递增排列，达到该值即进入本区间。低于第一档不接受。'),
           for (final Json band in b)
@@ -352,6 +365,20 @@ class _EditorState extends State<Editor> {
                 field(d['metadata'], 'abbreviation', '英文缩写（选填）'),
                 field(d['metadata'], 'duration', '预计耗时（选填）'),
                 field(d['metadata'], 'source', '来源'),
+                TextFormField(
+                  initialValue: (d['references'] as List).join('\n'),
+                  minLines: 2,
+                  maxLines: 6,
+                  decoration: const InputDecoration(
+                    labelText: '参考文献（每行一条）',
+                    hintText: '可填写论文题名、DOI、PMID 或网址',
+                  ),
+                  onChanged: (v) => d['references'] = const LineSplitter()
+                      .convert(v)
+                      .map((line) => line.trim())
+                      .where((line) => line.isNotEmpty)
+                      .toList(),
+                ),
                 field(d, 'author', '作者'),
                 field(d, 'license', '许可状态'),
                 DropdownButton<String>(
@@ -369,7 +396,7 @@ class _EditorState extends State<Editor> {
                   onChanged: (v) =>
                       setState(() => d['metadata']['direction'] = v),
                 ),
-                const Text('总分规则 · 各维度按题分求和'),
+                Text(isGrade(d) ? '单项分级 · 等级写入选项文字，分值填 0' : '总分规则 · 各维度按题分求和'),
                 select('scoring_rules', rules),
                 select('missing_value_policy', policies),
               ],

@@ -2,19 +2,20 @@
   {
     "schema_version": 1,
     "scale_id": "ns_mgadl",
-    "version": 1,
+    "version": 2,
     "metadata": {
       "name": "重症肌无力日常活动",
       "abbreviation": "MG-ADL",
-      "source": "MGFA · MG-ADL 分项记录",
+      "source": "MGFA · MG-ADL Profile（8 项）",
       "direction": "低分更好",
-      "warning": "仅供虚拟录分测试。请对照院内原表，不包含正式施测说明。"
+      "warning": "按实际日常表现选择，未评估不按正常处理。"
     },
     "language": "zh-CN",
-    "license": "自制分项记录模板。未核验院内授权，不含授权版问卷原文。",
+    "license": "自编中文录分提示，非官方译本。仅供虚构数据练习；正式使用需另行核实授权与适用版本。",
     "author": "NeuroScale",
     "references": [
-      "https://myasthenia.org/mg-research/for-medical-professionals/medical-training-cme/"
+      "MGFA · MG-ADL Profile（8 项）",
+      "https://myasthenia.org/wp-content/uploads/Portals/0/Files/MG%20ADL%20Profile.pdf?ver=YQFk2umcz59cIOttpxZ-3w%3D%3D"
     ],
     "disease_category": "重症肌无力",
     "dimensions": [
@@ -22,14 +23,14 @@
     ],
     "response_options": [
       {
-        "id": "p0",
-        "label": "0",
-        "score": 0
+        "id": "no",
+        "score": 0,
+        "label": "否"
       },
       {
-        "id": "p1",
-        "label": "1",
-        "score": 1
+        "id": "yes",
+        "score": 1,
+        "label": "是"
       }
     ],
     "items": [
@@ -42,26 +43,26 @@
         "options": [
           {
             "id": "o0",
-            "label": "0",
+            "label": "发音清楚，无异常鼻音",
             "score": 0
           },
           {
             "id": "o1",
-            "label": "1",
+            "label": "偶尔含糊或带鼻音",
             "score": 1
           },
           {
             "id": "o2",
-            "label": "2",
+            "label": "持续含糊或有鼻音，但仍听得懂",
             "score": 2
           },
           {
             "id": "o3",
-            "label": "3",
+            "label": "听者很难理解所说内容",
             "score": 3
           }
         ],
-        "help": "对照院内原表，录入本项已评定的分数。无法评估时请标记缺失。"
+        "help": "留意口齿、鼻音及他人能否听懂。"
       },
       {
         "id": "chew",
@@ -72,26 +73,26 @@
         "options": [
           {
             "id": "o0",
-            "label": "0",
+            "label": "咀嚼不费力",
             "score": 0
           },
           {
             "id": "o1",
-            "label": "1",
+            "label": "吃固体食物时容易嚼累",
             "score": 1
           },
           {
             "id": "o2",
-            "label": "2",
+            "label": "吃软食也会嚼累",
             "score": 2
           },
           {
             "id": "o3",
-            "label": "3",
+            "label": "已依靠胃管进食",
             "score": 3
           }
         ],
-        "help": "对照院内原表，录入本项已评定的分数。无法评估时请标记缺失。"
+        "help": "区分出现咀嚼疲劳时的食物质地。"
       },
       {
         "id": "swallow",
@@ -102,26 +103,26 @@
         "options": [
           {
             "id": "o0",
-            "label": "0",
+            "label": "吞咽顺利",
             "score": 0
           },
           {
             "id": "o1",
-            "label": "1",
+            "label": "偶有呛咳",
             "score": 1
           },
           {
             "id": "o2",
-            "label": "2",
+            "label": "常发生呛咳，必须改变饮食",
             "score": 2
           },
           {
             "id": "o3",
-            "label": "3",
+            "label": "需经胃管进食",
             "score": 3
           }
         ],
-        "help": "对照院内原表，录入本项已评定的分数。无法评估时请标记缺失。"
+        "help": "区分偶发呛咳与因频繁呛咳而调整饮食。"
       },
       {
         "id": "breath",
@@ -132,56 +133,56 @@
         "options": [
           {
             "id": "o0",
-            "label": "0",
+            "label": "呼吸如常",
             "score": 0
           },
           {
             "id": "o1",
-            "label": "1",
+            "label": "活动用力时感到气短",
             "score": 1
           },
           {
             "id": "o2",
-            "label": "2",
+            "label": "安静休息时也气短",
             "score": 2
           },
           {
             "id": "o3",
-            "label": "3",
+            "label": "呼吸依赖通气设备",
             "score": 3
           }
         ],
-        "help": "对照院内原表，录入本项已评定的分数。无法评估时请标记缺失。"
+        "help": "根据日常活动与休息时的呼吸表现判断。"
       },
       {
         "id": "grooming",
         "variable": "grooming",
-        "title": "5. 个人梳洗",
+        "title": "5. 刷牙或梳头",
         "required": true,
         "dimension": "合计",
         "options": [
           {
             "id": "o0",
-            "label": "0",
+            "label": "能轻松完成",
             "score": 0
           },
           {
             "id": "o1",
-            "label": "1",
+            "label": "较费力，仍可连续做完",
             "score": 1
           },
           {
             "id": "o2",
-            "label": "2",
+            "label": "中途必须暂停休息",
             "score": 2
           },
           {
             "id": "o3",
-            "label": "3",
+            "label": "至少一项已不能自行完成",
             "score": 3
           }
         ],
-        "help": "对照院内原表，录入本项已评定的分数。无法评估时请标记缺失。"
+        "help": "回顾刷牙或梳头时是否必须停下休息。"
       },
       {
         "id": "rise",
@@ -192,26 +193,26 @@
         "options": [
           {
             "id": "o0",
-            "label": "0",
+            "label": "不借助手臂即可起身",
             "score": 0
           },
           {
             "id": "o1",
-            "label": "1",
+            "label": "有时需要用手臂撑起",
             "score": 1
           },
           {
             "id": "o2",
-            "label": "2",
+            "label": "每次都得借助手臂支撑",
             "score": 2
           },
           {
             "id": "o3",
-            "label": "3",
+            "label": "需要他人协助才能起来",
             "score": 3
           }
         ],
-        "help": "对照院内原表，录入本项已评定的分数。无法评估时请标记缺失。"
+        "help": "看起身时是否需要手臂支撑，或必须由别人协助。"
       },
       {
         "id": "diplopia",
@@ -222,26 +223,26 @@
         "options": [
           {
             "id": "o0",
-            "label": "0",
+            "label": "未出现复视",
             "score": 0
           },
           {
             "id": "o1",
-            "label": "1",
+            "label": "偶有复视，并非每天出现",
             "score": 1
           },
           {
             "id": "o2",
-            "label": "2",
+            "label": "每日出现，但有缓解时段",
             "score": 2
           },
           {
             "id": "o3",
-            "label": "3",
+            "label": "持续存在，无缓解时段",
             "score": 3
           }
         ],
-        "help": "对照院内原表，录入本项已评定的分数。无法评估时请标记缺失。"
+        "help": "分别判断出现频率及一天中是否有缓解。"
       },
       {
         "id": "ptosis",
@@ -252,26 +253,26 @@
         "options": [
           {
             "id": "o0",
-            "label": "0",
+            "label": "未出现眼睑下垂",
             "score": 0
           },
           {
             "id": "o1",
-            "label": "1",
+            "label": "偶有眼睑下垂，并非每天出现",
             "score": 1
           },
           {
             "id": "o2",
-            "label": "2",
+            "label": "每日出现，但有缓解时段",
             "score": 2
           },
           {
             "id": "o3",
-            "label": "3",
+            "label": "持续存在，无缓解时段",
             "score": 3
           }
         ],
-        "help": "对照院内原表，录入本项已评定的分数。无法评估时请标记缺失。"
+        "help": "分别判断出现频率及一天中是否有缓解。"
       }
     ],
     "scoring_rules": "sum",
@@ -280,19 +281,21 @@
   {
     "schema_version": 1,
     "scale_id": "ns_qmg",
-    "version": 1,
+    "version": 2,
     "metadata": {
       "name": "重症肌无力定量评分",
       "abbreviation": "QMG",
-      "source": "MGFA · QMG 原版顺序，仅录入已评题分",
+      "source": "QMG · Malaysian Consensus Statement 2025，附录 4",
       "direction": "低分更好",
-      "warning": "仅供虚拟录分测试。请对照院内原表，不包含正式施测说明。"
+      "warning": "仅录入已有规范检查结果。未做或无法安全评估时标记缺失。"
     },
     "language": "zh-CN",
-    "license": "自制分项记录模板。未核验院内授权，不含授权版问卷原文。",
+    "license": "自编中文录分提示，非官方译本。仅供虚构数据练习；正式使用需另行核实授权与适用版本。",
     "author": "NeuroScale",
     "references": [
-      "https://myasthenia.org/mg-research/for-medical-professionals/medical-training-cme/"
+      "QMG · Malaysian Consensus Statement 2025，附录 4",
+      "https://www.neuro.org.my/assets/guideline/Myasthenia%20Gravis%20%28MG%29%20Physician%20Booklet_A5_68pp_VER3_3mm_REV2.pdf#page=56",
+      "https://myasthenia.org/wp-content/uploads/Portals/0/QMG.pdf"
     ],
     "disease_category": "重症肌无力",
     "dimensions": [
@@ -300,14 +303,14 @@
     ],
     "response_options": [
       {
-        "id": "p0",
-        "label": "0",
-        "score": 0
+        "id": "no",
+        "score": 0,
+        "label": "否"
       },
       {
-        "id": "p1",
-        "label": "1",
-        "score": 1
+        "id": "yes",
+        "score": 1,
+        "label": "是"
       }
     ],
     "items": [
@@ -320,26 +323,26 @@
         "options": [
           {
             "id": "o0",
-            "label": "0",
+            "label": "观察满 60 秒仍未出现复视",
             "score": 0
           },
           {
             "id": "o1",
-            "label": "1",
+            "label": "第 11–60 秒出现",
             "score": 1
           },
           {
             "id": "o2",
-            "label": "2",
+            "label": "第 1–10 秒出现",
             "score": 2
           },
           {
             "id": "o3",
-            "label": "3",
+            "label": "开始前即有复视",
             "score": 3
           }
         ],
-        "help": "对照院内原表，录入本项已评定的分数。无法评估时请标记缺失。"
+        "help": "记录侧视开始到复视出现的时间，备注观察方向。"
       },
       {
         "id": "ptosis",
@@ -350,26 +353,26 @@
         "options": [
           {
             "id": "o0",
-            "label": "0",
+            "label": "观察满 60 秒仍未出现下垂",
             "score": 0
           },
           {
             "id": "o1",
-            "label": "1",
+            "label": "第 11–60 秒出现",
             "score": 1
           },
           {
             "id": "o2",
-            "label": "2",
+            "label": "第 1–10 秒出现",
             "score": 2
           },
           {
             "id": "o3",
-            "label": "3",
+            "label": "开始前即有下垂",
             "score": 3
           }
         ],
-        "help": "对照院内原表，录入本项已评定的分数。无法评估时请标记缺失。"
+        "help": "记录上视开始到眼睑下垂出现的时间。"
       },
       {
         "id": "facial",
@@ -380,26 +383,26 @@
         "options": [
           {
             "id": "o0",
-            "label": "0",
+            "label": "闭合有力，抗阻如常",
             "score": 0
           },
           {
             "id": "o1",
-            "label": "1",
+            "label": "能完全闭眼，抗阻减弱但仍有阻力",
             "score": 1
           },
           {
             "id": "o2",
-            "label": "2",
+            "label": "眼睑能闭合，却不能抵抗外力",
             "score": 2
           },
           {
             "id": "o3",
-            "label": "3",
+            "label": "眼睑不能完全闭合",
             "score": 3
           }
         ],
-        "help": "对照院内原表，录入本项已评定的分数。无法评估时请标记缺失。"
+        "help": "按闭眼完整性和抗阻能力评分。"
       },
       {
         "id": "swallow",
@@ -410,26 +413,26 @@
         "options": [
           {
             "id": "o0",
-            "label": "0",
+            "label": "吞咽无异常",
             "score": 0
           },
           {
             "id": "o1",
-            "label": "1",
+            "label": "仅轻微咳嗽或清嗓",
             "score": 1
           },
           {
             "id": "o2",
-            "label": "2",
+            "label": "明显咳嗽、呛噎或液体返入鼻腔",
             "score": 2
           },
           {
             "id": "o3",
-            "label": "3",
+            "label": "已确认不能吞咽，故未尝试",
             "score": 3
           }
         ],
-        "help": "对照院内原表，录入本项已评定的分数。无法评估时请标记缺失。"
+        "help": "仅参考已完成的标准吞咽评估记录。不要为填表自行试水。"
       },
       {
         "id": "speech",
@@ -440,86 +443,88 @@
         "options": [
           {
             "id": "o0",
-            "label": "0",
+            "label": "数至 50 仍无异常",
             "score": 0
           },
           {
             "id": "o1",
-            "label": "1",
+            "label": "在 30–49 首次出现",
             "score": 1
           },
           {
             "id": "o2",
-            "label": "2",
+            "label": "在 10–29 首次出现",
             "score": 2
           },
           {
             "id": "o3",
-            "label": "3",
+            "label": "数至 9 或更早已出现",
             "score": 3
           }
         ],
-        "help": "对照院内原表，录入本项已评定的分数。无法评估时请标记缺失。"
+        "help": "按连续数数 1–50 时首次出现构音异常的位置判断。"
       },
       {
         "id": "arm_r",
         "variable": "arm_r",
-        "title": "6. 右上肢",
+        "title": "6. 上肢平举",
         "required": true,
         "dimension": "合计",
         "options": [
           {
             "id": "o0",
-            "label": "0",
+            "label": "达到 240 秒",
             "score": 0
           },
           {
             "id": "o1",
-            "label": "1",
+            "label": "90–239 秒",
             "score": 1
           },
           {
             "id": "o2",
-            "label": "2",
+            "label": "10–89 秒",
             "score": 2
           },
           {
             "id": "o3",
-            "label": "3",
+            "label": "不足 10 秒",
             "score": 3
           }
         ],
-        "help": "对照院内原表，录入本项已评定的分数。无法评估时请标记缺失。"
+        "help": "采用坐位上肢前平举 90°的持续时间。",
+        "side": "右"
       },
       {
         "id": "arm_l",
         "variable": "arm_l",
-        "title": "7. 左上肢",
+        "title": "7. 上肢平举",
         "required": true,
         "dimension": "合计",
         "options": [
           {
             "id": "o0",
-            "label": "0",
+            "label": "达到 240 秒",
             "score": 0
           },
           {
             "id": "o1",
-            "label": "1",
+            "label": "90–239 秒",
             "score": 1
           },
           {
             "id": "o2",
-            "label": "2",
+            "label": "10–89 秒",
             "score": 2
           },
           {
             "id": "o3",
-            "label": "3",
+            "label": "不足 10 秒",
             "score": 3
           }
         ],
-        "help": "对照院内原表，录入本项已评定的分数。无法评估时请标记缺失。"
+        "help": "采用坐位上肢前平举 90°的持续时间。",
+        "side": "左"
       },
       {
         "id": "fvc",
@@ -530,86 +535,88 @@
         "options": [
           {
             "id": "o0",
-            "label": "0",
+            "label": "达到或超过 80%",
             "score": 0
           },
           {
             "id": "o1",
-            "label": "1",
+            "label": "65% 至不足 80%",
             "score": 1
           },
           {
             "id": "o2",
-            "label": "2",
+            "label": "50% 至不足 65%",
             "score": 2
           },
           {
             "id": "o3",
-            "label": "3",
+            "label": "不足 50%",
             "score": 3
           }
         ],
-        "help": "对照院内原表，录入本项已评定的分数。无法评估时请标记缺失。"
+        "help": "采用 FVC 占预计值的百分比，不是实测升数。边界按 2025 共识附录 4。"
       },
       {
         "id": "grip_r",
         "variable": "grip_r",
-        "title": "9. 右手握力",
+        "title": "9. 手握力",
         "required": true,
         "dimension": "合计",
         "options": [
           {
             "id": "o0",
-            "label": "0",
+            "label": "男 ≥45；女 ≥30",
             "score": 0
           },
           {
             "id": "o1",
-            "label": "1",
+            "label": "男 15 至不足 45；女 10 至不足 30",
             "score": 1
           },
           {
             "id": "o2",
-            "label": "2",
+            "label": "男 5 至不足 15；女 5 至不足 10",
             "score": 2
           },
           {
             "id": "o3",
-            "label": "3",
+            "label": "男、女均不足 5",
             "score": 3
           }
         ],
-        "help": "对照院内原表，录入本项已评定的分数。无法评估时请标记缺失。"
+        "help": "单位 kg，按本侧和相应性别的参考范围选择。",
+        "side": "右"
       },
       {
         "id": "grip_l",
         "variable": "grip_l",
-        "title": "10. 左手握力",
+        "title": "10. 手握力",
         "required": true,
         "dimension": "合计",
         "options": [
           {
             "id": "o0",
-            "label": "0",
+            "label": "男 ≥35；女 ≥25",
             "score": 0
           },
           {
             "id": "o1",
-            "label": "1",
+            "label": "男 15 至不足 35；女 10 至不足 25",
             "score": 1
           },
           {
             "id": "o2",
-            "label": "2",
+            "label": "男 5 至不足 15；女 5 至不足 10",
             "score": 2
           },
           {
             "id": "o3",
-            "label": "3",
+            "label": "男、女均不足 5",
             "score": 3
           }
         ],
-        "help": "对照院内原表，录入本项已评定的分数。无法评估时请标记缺失。"
+        "help": "单位 kg，按本侧和相应性别的参考范围选择。",
+        "side": "左"
       },
       {
         "id": "head",
@@ -620,86 +627,88 @@
         "options": [
           {
             "id": "o0",
-            "label": "0",
+            "label": "达到 120 秒",
             "score": 0
           },
           {
             "id": "o1",
-            "label": "1",
+            "label": "30–119 秒",
             "score": 1
           },
           {
             "id": "o2",
-            "label": "2",
+            "label": "1–29 秒",
             "score": 2
           },
           {
             "id": "o3",
-            "label": "3",
+            "label": "无法维持，记录为 0 秒",
             "score": 3
           }
         ],
-        "help": "对照院内原表，录入本项已评定的分数。无法评估时请标记缺失。"
+        "help": "采用仰卧抬头 45°的维持时长。"
       },
       {
         "id": "leg_r",
         "variable": "leg_r",
-        "title": "12. 右下肢",
+        "title": "12. 直腿抬高",
         "required": true,
         "dimension": "合计",
         "options": [
           {
             "id": "o0",
-            "label": "0",
+            "label": "达到 100 秒",
             "score": 0
           },
           {
             "id": "o1",
-            "label": "1",
+            "label": "31–99 秒",
             "score": 1
           },
           {
             "id": "o2",
-            "label": "2",
+            "label": "1–30 秒",
             "score": 2
           },
           {
             "id": "o3",
-            "label": "3",
+            "label": "无法维持，记录为 0 秒",
             "score": 3
           }
         ],
-        "help": "对照院内原表，录入本项已评定的分数。无法评估时请标记缺失。"
+        "help": "采用仰卧直腿抬高 45°的维持时长。",
+        "side": "右"
       },
       {
         "id": "leg_l",
         "variable": "leg_l",
-        "title": "13. 左下肢",
+        "title": "13. 直腿抬高",
         "required": true,
         "dimension": "合计",
         "options": [
           {
             "id": "o0",
-            "label": "0",
+            "label": "达到 100 秒",
             "score": 0
           },
           {
             "id": "o1",
-            "label": "1",
+            "label": "31–99 秒",
             "score": 1
           },
           {
             "id": "o2",
-            "label": "2",
+            "label": "1–30 秒",
             "score": 2
           },
           {
             "id": "o3",
-            "label": "3",
+            "label": "无法维持，记录为 0 秒",
             "score": 3
           }
         ],
-        "help": "对照院内原表，录入本项已评定的分数。无法评估时请标记缺失。"
+        "help": "采用仰卧直腿抬高 45°的维持时长。",
+        "side": "左"
       }
     ],
     "scoring_rules": "sum",
@@ -708,19 +717,21 @@
   {
     "schema_version": 1,
     "scale_id": "ns_als",
-    "version": 1,
+    "version": 2,
     "metadata": {
       "name": "肌萎缩侧索硬化功能",
       "abbreviation": "ALSFRS-R",
-      "source": "ALSFRS-R · 12 项录分",
+      "source": "ALSFRS-R · May 2015 计分表及 CAPTURE ALS SOP（2022）",
       "direction": "高分更好",
-      "warning": "仅供虚拟录分测试。请对照院内原表，不包含正式施测说明。"
+      "warning": "共 12 项，第 5 项只选一个分支。高分表示保留功能较多。"
     },
     "language": "zh-CN",
-    "license": "自制分项记录模板。未核验院内授权，不含授权版问卷原文。",
+    "license": "自编中文录分提示，非官方译本。仅供虚构数据练习；正式使用需另行核实授权与适用版本。",
     "author": "NeuroScale",
     "references": [
-      "https://loinc.org/82954-9/panel"
+      "ALSFRS-R · May 2015 计分表及 CAPTURE ALS SOP（2022）",
+      "https://endals.altervista.org/downloads/ALS_FunctionalRatingScale2015.pdf",
+      "https://captureals.ca/wp-content/uploads/2025/03/SOP02EN01-ALSFRS-R-22Feb2022-CAPTURE-ALS.pdf#page=5"
     ],
     "disease_category": "运动神经元病",
     "dimensions": [
@@ -728,14 +739,14 @@
     ],
     "response_options": [
       {
-        "id": "p0",
-        "label": "0",
-        "score": 0
+        "id": "no",
+        "score": 0,
+        "label": "否"
       },
       {
-        "id": "p1",
-        "label": "1",
-        "score": 1
+        "id": "yes",
+        "score": 1,
+        "label": "是"
       }
     ],
     "items": [
@@ -748,31 +759,31 @@
         "options": [
           {
             "id": "o0",
-            "label": "0",
+            "label": "已不能通过说话有效交流",
             "score": 0
           },
           {
             "id": "o1",
-            "label": "1",
+            "label": "需要同时借助手势、书写等方式",
             "score": 1
           },
           {
             "id": "o2",
-            "label": "2",
+            "label": "经过重复，听者可以理解",
             "score": 2
           },
           {
             "id": "o3",
-            "label": "3",
+            "label": "能听出言语变化，仍能听懂",
             "score": 3
           },
           {
             "id": "o4",
-            "label": "4",
+            "label": "说话如常",
             "score": 4
           }
         ],
-        "help": "对照院内原表，录入本项已评定的分数。无法评估时请标记缺失。"
+        "help": "按日常说话能否让他人理解判断。"
       },
       {
         "id": "saliva",
@@ -783,31 +794,31 @@
         "options": [
           {
             "id": "o0",
-            "label": "0",
+            "label": "持续流涎，需随时用纸巾或手帕",
             "score": 0
           },
           {
             "id": "o1",
-            "label": "1",
+            "label": "唾液明显增多，并有外流",
             "score": 1
           },
           {
             "id": "o2",
-            "label": "2",
+            "label": "唾液中度增多，白天可有少量外流",
             "score": 2
           },
           {
             "id": "o3",
-            "label": "3",
+            "label": "略有增多，夜间可能流涎",
             "score": 3
           },
           {
             "id": "o4",
-            "label": "4",
+            "label": "唾液控制如常",
             "score": 4
           }
         ],
-        "help": "对照院内原表，录入本项已评定的分数。无法评估时请标记缺失。"
+        "help": "留意口腔积涎、昼夜流涎以及擦拭频率。"
       },
       {
         "id": "swallow",
@@ -818,31 +829,31 @@
         "options": [
           {
             "id": "o0",
-            "label": "0",
+            "label": "不再经口进食，完全依靠肠内或静脉营养",
             "score": 0
           },
           {
             "id": "o1",
-            "label": "1",
+            "label": "仍有经口摄入，但需管饲补充",
             "score": 1
           },
           {
             "id": "o2",
-            "label": "2",
+            "label": "必须改变食物质地",
             "score": 2
           },
           {
             "id": "o3",
-            "label": "3",
+            "label": "开始出现进食困难，偶有呛咳",
             "score": 3
           },
           {
             "id": "o4",
-            "label": "4",
+            "label": "饮食习惯未受影响",
             "score": 4
           }
         ],
-        "help": "对照院内原表，录入本项已评定的分数。无法评估时请标记缺失。"
+        "help": "按日常进食方式判断，区别补充管饲和完全停止经口摄入。"
       },
       {
         "id": "write",
@@ -853,66 +864,91 @@
         "options": [
           {
             "id": "o0",
-            "label": "0",
+            "label": "无法握笔",
             "score": 0
           },
           {
             "id": "o1",
-            "label": "1",
+            "label": "能握笔，不能写字",
             "score": 1
           },
           {
             "id": "o2",
-            "label": "2",
+            "label": "部分字已无法辨认",
             "score": 2
           },
           {
             "id": "o3",
-            "label": "3",
+            "label": "字迹变差或速度变慢，但都能看清",
             "score": 3
           },
           {
             "id": "o4",
-            "label": "4",
+            "label": "书写如常",
             "score": 4
           }
         ],
-        "help": "对照院内原表，录入本项已评定的分数。无法评估时请标记缺失。"
+        "help": "按惯用手握笔和字迹可辨认程度判断。"
       },
       {
         "id": "meals",
         "variable": "meals",
-        "title": "5. 进食操作（按管饲情况仅录一项）",
+        "title": "5. 进食相关操作",
         "required": true,
         "dimension": "合计",
         "options": [
           {
-            "id": "o0",
-            "label": "0",
+            "id": "a0",
+            "label": "5a · 需别人喂食",
             "score": 0
           },
           {
-            "id": "o1",
-            "label": "1",
+            "id": "a1",
+            "label": "5a · 需别人切好食物，仍能缓慢自行进食",
             "score": 1
           },
           {
-            "id": "o2",
-            "label": "2",
+            "id": "a2",
+            "label": "5a · 能切大部分食物，部分需帮助",
             "score": 2
           },
           {
-            "id": "o3",
-            "label": "3",
+            "id": "a3",
+            "label": "5a · 动作变慢或笨拙，仍能独立完成",
             "score": 3
           },
           {
-            "id": "o4",
-            "label": "4",
+            "id": "a4",
+            "label": "5a · 切食及用餐具如常",
             "score": 4
+          },
+          {
+            "id": "b0",
+            "score": 0,
+            "label": "5b · 无法参与任何管饲操作"
+          },
+          {
+            "id": "b1",
+            "score": 1,
+            "label": "5b · 仅能给照护者少量协助"
+          },
+          {
+            "id": "b2",
+            "score": 2,
+            "label": "5b · 开闭接头或紧固装置时需帮助"
+          },
+          {
+            "id": "b3",
+            "score": 3,
+            "label": "5b · 虽不灵活，但能独立完成全部步骤"
+          },
+          {
+            "id": "b4",
+            "score": 4,
+            "label": "5b · 处理管饲装置如常"
           }
         ],
-        "help": "对照院内原表，录入本项已评定的分数。无法评估时请标记缺失。"
+        "help": "本版按营养来源分支。胃造瘘供给超过一半营养选 5b，其余选 5a。此项评估手部操作，不重复评吞咽。"
       },
       {
         "id": "dress",
@@ -923,31 +959,31 @@
         "options": [
           {
             "id": "o0",
-            "label": "0",
+            "label": "全部依靠他人",
             "score": 0
           },
           {
             "id": "o1",
-            "label": "1",
+            "label": "日常自理需要专人协助",
             "score": 1
           },
           {
             "id": "o2",
-            "label": "2",
+            "label": "偶尔需要协助或改用替代方法",
             "score": 2
           },
           {
             "id": "o3",
-            "label": "3",
+            "label": "较费力或效率降低，仍能独立完成",
             "score": 3
           },
           {
             "id": "o4",
-            "label": "4",
+            "label": "穿衣及个人卫生如常",
             "score": 4
           }
         ],
-        "help": "对照院内原表，录入本项已评定的分数。无法评估时请标记缺失。"
+        "help": "综合穿衣、清洗和日常个人照料的独立程度。"
       },
       {
         "id": "bed",
@@ -958,31 +994,31 @@
         "options": [
           {
             "id": "o0",
-            "label": "0",
+            "label": "完全不能参与",
             "score": 0
           },
           {
             "id": "o1",
-            "label": "1",
+            "label": "能开始动作，无法独自完成",
             "score": 1
           },
           {
             "id": "o2",
-            "label": "2",
+            "label": "能独立完成，但非常困难",
             "score": 2
           },
           {
             "id": "o3",
-            "label": "3",
+            "label": "动作慢或不灵活，无需帮助",
             "score": 3
           },
           {
             "id": "o4",
-            "label": "4",
+            "label": "翻身和整理被褥如常",
             "score": 4
           }
         ],
-        "help": "对照院内原表，录入本项已评定的分数。无法评估时请标记缺失。"
+        "help": "综合翻身及整理被褥的能力。"
       },
       {
         "id": "walk",
@@ -993,31 +1029,31 @@
         "options": [
           {
             "id": "o0",
-            "label": "0",
+            "label": "腿部已没有有目的的动作",
             "score": 0
           },
           {
             "id": "o1",
-            "label": "1",
+            "label": "不能走路，但双腿仍能参与功能性活动",
             "score": 1
           },
           {
             "id": "o2",
-            "label": "2",
+            "label": "需要辅助才能行走",
             "score": 2
           },
           {
             "id": "o3",
-            "label": "3",
+            "label": "开始出现行走困难",
             "score": 3
           },
           {
             "id": "o4",
-            "label": "4",
+            "label": "步行如常",
             "score": 4
           }
         ],
-        "help": "对照院内原表，录入本项已评定的分数。无法评估时请标记缺失。"
+        "help": "区分借助支持行走与仅能进行其他有用的下肢活动。"
       },
       {
         "id": "stairs",
@@ -1028,31 +1064,31 @@
         "options": [
           {
             "id": "o0",
-            "label": "0",
+            "label": "无法上下楼",
             "score": 0
           },
           {
             "id": "o1",
-            "label": "1",
+            "label": "需要辅助才能上下楼",
             "score": 1
           },
           {
             "id": "o2",
-            "label": "2",
+            "label": "稍不稳或容易疲劳",
             "score": 2
           },
           {
             "id": "o3",
-            "label": "3",
+            "label": "能独立完成，但速度变慢",
             "score": 3
           },
           {
             "id": "o4",
-            "label": "4",
+            "label": "上下楼如常",
             "score": 4
           }
         ],
-        "help": "对照院内原表，录入本项已评定的分数。无法评估时请标记缺失。"
+        "help": "按实际上下楼的速度、稳定性和辅助程度判断。"
       },
       {
         "id": "dyspnea",
@@ -1063,31 +1099,31 @@
         "options": [
           {
             "id": "o0",
-            "label": "0",
+            "label": "呼吸困难严重，已在考虑机械通气",
             "score": 0
           },
           {
             "id": "o1",
-            "label": "1",
+            "label": "静坐或平卧休息时也有呼吸困难",
             "score": 1
           },
           {
             "id": "o2",
-            "label": "2",
+            "label": "进食、洗澡或穿衣等日常活动时出现",
             "score": 2
           },
           {
             "id": "o3",
-            "label": "3",
+            "label": "步行时出现气促",
             "score": 3
           },
           {
             "id": "o4",
-            "label": "4",
+            "label": "没有气促",
             "score": 4
           }
         ],
-        "help": "对照院内原表，录入本项已评定的分数。无法评估时请标记缺失。"
+        "help": "按出现呼吸困难时的活动强度判断。"
       },
       {
         "id": "orthopnea",
@@ -1098,31 +1134,31 @@
         "options": [
           {
             "id": "o0",
-            "label": "0",
+            "label": "睡眠离不开机械通气",
             "score": 0
           },
           {
             "id": "o1",
-            "label": "1",
+            "label": "必须坐着才能睡",
             "score": 1
           },
           {
             "id": "o2",
-            "label": "2",
+            "label": "需要超过两个枕头才能睡",
             "score": 2
           },
           {
             "id": "o3",
-            "label": "3",
+            "label": "气短干扰睡眠，通常不超过两个枕头",
             "score": 3
           },
           {
             "id": "o4",
-            "label": "4",
+            "label": "平卧睡眠不受呼吸影响",
             "score": 4
           }
         ],
-        "help": "对照院内原表，录入本项已评定的分数。无法评估时请标记缺失。"
+        "help": "只考虑因呼吸不适而改变睡姿或增加枕头的情况。"
       },
       {
         "id": "ventilation",
@@ -1133,31 +1169,31 @@
         "options": [
           {
             "id": "o0",
-            "label": "0",
+            "label": "经气管插管或气切接受有创通气",
             "score": 0
           },
           {
             "id": "o1",
-            "label": "1",
+            "label": "昼夜均持续用双水平无创通气",
             "score": 1
           },
           {
             "id": "o2",
-            "label": "2",
+            "label": "夜间持续使用双水平无创通气",
             "score": 2
           },
           {
             "id": "o3",
-            "label": "3",
+            "label": "间断使用双水平无创通气",
             "score": 3
           },
           {
             "id": "o4",
-            "label": "4",
+            "label": "不使用机械通气",
             "score": 4
           }
         ],
-        "help": "对照院内原表，录入本项已评定的分数。无法评估时请标记缺失。"
+        "help": "区分无创通气的使用时段和有创通气。"
       }
     ],
     "scoring_rules": "sum",
@@ -1166,19 +1202,21 @@
   {
     "schema_version": 1,
     "scale_id": "ns_nihss",
-    "version": 1,
+    "version": 2,
     "metadata": {
       "name": "卒中神经功能评分",
       "abbreviation": "NIHSS",
-      "source": "NINDS · NIHSS 分项记录",
+      "source": "NIH Stroke Scale · NINDS / American Stroke Association",
       "direction": "低分更好",
-      "warning": "仅供虚拟录分测试。请对照院内原表，不包含正式施测说明。"
+      "warning": "按规范检查记录评分。UN 请选「无法评估」并备注原因；缺项不计算完整总分。"
     },
     "language": "zh-CN",
-    "license": "自制分项记录模板。未核验院内授权，不含授权版问卷原文。",
+    "license": "自编中文录分提示，非官方译本。仅供虚构数据练习；正式使用需另行核实授权与适用版本。",
     "author": "NeuroScale",
     "references": [
-      "https://www.ninds.nih.gov/health-information/stroke/assess-and-treat/nih-stroke-scale"
+      "NIH Stroke Scale · NINDS / American Stroke Association",
+      "https://www.ninds.nih.gov/health-information/stroke/assess-and-treat/nih-stroke-scale",
+      "https://www.stroke.org/-/media/Data-Import/downloadables/5/2/3/NIH-Stroke-Scale-UCM_490144.pdf"
     ],
     "disease_category": "脑卒中",
     "dimensions": [
@@ -1186,14 +1224,14 @@
     ],
     "response_options": [
       {
-        "id": "p0",
-        "label": "0",
-        "score": 0
+        "id": "no",
+        "score": 0,
+        "label": "否"
       },
       {
-        "id": "p1",
-        "label": "1",
-        "score": 1
+        "id": "yes",
+        "score": 1,
+        "label": "是"
       }
     ],
     "items": [
@@ -1206,26 +1244,26 @@
         "options": [
           {
             "id": "o0",
-            "label": "0",
+            "label": "清醒，能及时作出适当反应",
             "score": 0
           },
           {
             "id": "o1",
-            "label": "1",
+            "label": "轻微刺激后即可回应或执行动作",
             "score": 1
           },
           {
             "id": "o2",
-            "label": "2",
+            "label": "需反复刺激才能维持注意，或强刺激才有非刻板动作",
             "score": 2
           },
           {
             "id": "o3",
-            "label": "3",
+            "label": "仅有反射或自主神经反应，或完全无反应",
             "score": 3
           }
         ],
-        "help": "对照院内原表，录入本项已评定的分数。无法评估时请标记缺失。"
+        "help": "依据唤醒所需刺激及反应的目的性判断。不能说话本身不等于昏迷。"
       },
       {
         "id": "questions",
@@ -1236,21 +1274,21 @@
         "options": [
           {
             "id": "o0",
-            "label": "0",
+            "label": "两项均答对",
             "score": 0
           },
           {
             "id": "o1",
-            "label": "1",
+            "label": "仅一项答对，或符合上述非失语例外",
             "score": 1
           },
           {
             "id": "o2",
-            "label": "2",
+            "label": "两项均未答对，或无法理解问题",
             "score": 2
           }
         ],
-        "help": "对照院内原表，录入本项已评定的分数。无法评估时请标记缺失。"
+        "help": "询问当前月份和本人年龄，只计首次回答。因插管、语言不通等非失语原因无法口答记 1；因失语或意识障碍不能理解记 2。"
       },
       {
         "id": "commands",
@@ -1261,21 +1299,21 @@
         "options": [
           {
             "id": "o0",
-            "label": "0",
+            "label": "两组均完成",
             "score": 0
           },
           {
             "id": "o1",
-            "label": "1",
+            "label": "完成一组",
             "score": 1
           },
           {
             "id": "o2",
-            "label": "2",
+            "label": "两组均未完成",
             "score": 2
           }
         ],
-        "help": "对照院内原表，录入本项已评定的分数。无法评估时请标记缺失。"
+        "help": "两组指令为睁闭眼、非瘫痪手握拳再松开。无反应时可示范；因无力未完成但有明确尝试可认可。手部受限时按原表换等效指令。"
       },
       {
         "id": "gaze",
@@ -1286,21 +1324,21 @@
         "options": [
           {
             "id": "o0",
-            "label": "0",
+            "label": "水平眼动正常",
             "score": 0
           },
           {
             "id": "o1",
-            "label": "1",
+            "label": "一眼或双眼水平运动部分受限",
             "score": 1
           },
           {
             "id": "o2",
-            "label": "2",
+            "label": "强迫偏视或不能克服的完全凝视麻痹",
             "score": 2
           }
         ],
-        "help": "对照院内原表，录入本项已评定的分数。无法评估时请标记缺失。"
+        "help": "只评水平眼动。可克服的共同偏斜或孤立眼动神经麻痹属于部分受限。"
       },
       {
         "id": "visual",
@@ -1311,26 +1349,26 @@
         "options": [
           {
             "id": "o0",
-            "label": "0",
+            "label": "未发现视野缺损",
             "score": 0
           },
           {
             "id": "o1",
-            "label": "1",
+            "label": "部分偏盲、象限缺损或消退",
             "score": 1
           },
           {
             "id": "o2",
-            "label": "2",
+            "label": "一侧完全偏盲",
             "score": 2
           },
           {
             "id": "o3",
-            "label": "3",
+            "label": "双侧偏盲或失明，包括皮质盲",
             "score": 3
           }
         ],
-        "help": "对照院内原表，录入本项已评定的分数。无法评估时请标记缺失。"
+        "help": "按规范检查双侧视野；仅一眼能视时评该眼。象限缺损或视觉消退记 1，双目失明记 3。"
       },
       {
         "id": "facial",
@@ -1341,166 +1379,170 @@
         "options": [
           {
             "id": "o0",
-            "label": "0",
+            "label": "两侧面部运动对称",
             "score": 0
           },
           {
             "id": "o1",
-            "label": "1",
+            "label": "轻微不对称，如鼻唇沟变浅",
             "score": 1
           },
           {
             "id": "o2",
-            "label": "2",
+            "label": "下半面明显无力，接近或完全瘫痪",
             "score": 2
           },
           {
             "id": "o3",
-            "label": "3",
+            "label": "单侧或双侧上下半面均无运动",
             "score": 3
           }
         ],
-        "help": "对照院内原表，录入本项已评定的分数。无法评估时请标记缺失。"
+        "help": "结合抬眉、闭眼、露齿等动作观察上下半面。"
       },
       {
         "id": "arm_l",
         "variable": "arm_l",
-        "title": "5a·左上肢",
+        "title": "5a · 上肢运动",
         "required": true,
         "dimension": "合计",
         "options": [
           {
             "id": "o0",
-            "label": "0",
+            "label": "维持 10 秒不下落",
             "score": 0
           },
           {
             "id": "o1",
-            "label": "1",
+            "label": "10 秒内下移，未碰到床面或其他支撑",
             "score": 1
           },
           {
             "id": "o2",
-            "label": "2",
+            "label": "尚能抗重力，但不能维持，落到支撑面",
             "score": 2
           },
           {
             "id": "o3",
-            "label": "3",
+            "label": "没有抗重力能力，肢体随即落下",
             "score": 3
           },
           {
             "id": "o4",
-            "label": "4",
+            "label": "完全无运动",
             "score": 4
           }
         ],
-        "help": "对照院内原表，录入本项已评定的分数。无法评估时请标记缺失。"
+        "help": "坐位 90° 或卧位 45°，观察 10 秒。因截肢或关节融合确实无法测评时可记录 UN 并说明。",
+        "side": "左"
       },
       {
         "id": "arm_r",
         "variable": "arm_r",
-        "title": "5b·右上肢",
+        "title": "5b · 上肢运动",
         "required": true,
         "dimension": "合计",
         "options": [
           {
             "id": "o0",
-            "label": "0",
+            "label": "维持 10 秒不下落",
             "score": 0
           },
           {
             "id": "o1",
-            "label": "1",
+            "label": "10 秒内下移，未碰到床面或其他支撑",
             "score": 1
           },
           {
             "id": "o2",
-            "label": "2",
+            "label": "尚能抗重力，但不能维持，落到支撑面",
             "score": 2
           },
           {
             "id": "o3",
-            "label": "3",
+            "label": "没有抗重力能力，肢体随即落下",
             "score": 3
           },
           {
             "id": "o4",
-            "label": "4",
+            "label": "完全无运动",
             "score": 4
           }
         ],
-        "help": "对照院内原表，录入本项已评定的分数。无法评估时请标记缺失。"
+        "help": "坐位 90° 或卧位 45°，观察 10 秒。因截肢或关节融合确实无法测评时可记录 UN 并说明。",
+        "side": "右"
       },
       {
         "id": "leg_l",
         "variable": "leg_l",
-        "title": "6a·左下肢",
+        "title": "6a · 下肢运动",
         "required": true,
         "dimension": "合计",
         "options": [
           {
             "id": "o0",
-            "label": "0",
+            "label": "维持 5 秒不下落",
             "score": 0
           },
           {
             "id": "o1",
-            "label": "1",
+            "label": "5 秒内下移，尚未触床",
             "score": 1
           },
           {
             "id": "o2",
-            "label": "2",
+            "label": "有抗重力动作，但 5 秒内落到床面",
             "score": 2
           },
           {
             "id": "o3",
-            "label": "3",
+            "label": "不能抗重力，腿随即落下",
             "score": 3
           },
           {
             "id": "o4",
-            "label": "4",
+            "label": "完全无运动",
             "score": 4
           }
         ],
-        "help": "对照院内原表，录入本项已评定的分数。无法评估时请标记缺失。"
+        "help": "仰卧抬腿 30°，观察 5 秒。因截肢或关节融合确实无法测评时可记录 UN 并说明。",
+        "side": "左"
       },
       {
         "id": "leg_r",
         "variable": "leg_r",
-        "title": "6b·右下肢",
+        "title": "6b · 下肢运动",
         "required": true,
         "dimension": "合计",
         "options": [
           {
             "id": "o0",
-            "label": "0",
+            "label": "维持 5 秒不下落",
             "score": 0
           },
           {
             "id": "o1",
-            "label": "1",
+            "label": "5 秒内下移，尚未触床",
             "score": 1
           },
           {
             "id": "o2",
-            "label": "2",
+            "label": "有抗重力动作，但 5 秒内落到床面",
             "score": 2
           },
           {
             "id": "o3",
-            "label": "3",
+            "label": "不能抗重力，腿随即落下",
             "score": 3
           },
           {
             "id": "o4",
-            "label": "4",
+            "label": "完全无运动",
             "score": 4
           }
         ],
-        "help": "对照院内原表，录入本项已评定的分数。无法评估时请标记缺失。"
+        "help": "仰卧抬腿 30°，观察 5 秒。因截肢或关节融合确实无法测评时可记录 UN 并说明。",
+        "side": "右"
       },
       {
         "id": "ataxia",
@@ -1511,21 +1553,21 @@
         "options": [
           {
             "id": "o0",
-            "label": "0",
+            "label": "未显示肢体共济失调",
             "score": 0
           },
           {
             "id": "o1",
-            "label": "1",
+            "label": "一肢有明确失调",
             "score": 1
           },
           {
             "id": "o2",
-            "label": "2",
+            "label": "两肢或以上有明确失调",
             "score": 2
           }
         ],
-        "help": "对照院内原表，录入本项已评定的分数。无法评估时请标记缺失。"
+        "help": "综合两侧指鼻和跟膝胫表现，只计超出无力所能解释的失调。因瘫痪或不能理解而不能显示失调记 0；截肢或关节融合无法检查可记 UN。"
       },
       {
         "id": "sensory",
@@ -1536,21 +1578,21 @@
         "options": [
           {
             "id": "o0",
-            "label": "0",
+            "label": "感觉正常",
             "score": 0
           },
           {
             "id": "o1",
-            "label": "1",
+            "label": "刺激感变钝或减弱，仍知道被触及",
             "score": 1
           },
           {
             "id": "o2",
-            "label": "2",
+            "label": "严重或完全感觉丧失，不能感知触及",
             "score": 2
           }
         ],
-        "help": "对照院内原表，录入本项已评定的分数。无法评估时请标记缺失。"
+        "help": "仅计本次卒中相关感觉障碍。1a 为 3 时本项记 2；脑干卒中双侧感觉丧失也记 2。"
       },
       {
         "id": "language",
@@ -1561,26 +1603,26 @@
         "options": [
           {
             "id": "o0",
-            "label": "0",
+            "label": "语言理解和表达未见异常",
             "score": 0
           },
           {
             "id": "o1",
-            "label": "1",
+            "label": "轻中度失语，沟通有困难但可传达主要信息",
             "score": 1
           },
           {
             "id": "o2",
-            "label": "2",
+            "label": "重度失语，仅有零碎信息，交流需大量推断",
             "score": 2
           },
           {
             "id": "o3",
-            "label": "3",
+            "label": "缄默或完全失语，无法有效表达或理解",
             "score": 3
           }
         ],
-        "help": "对照院内原表，录入本项已评定的分数。无法评估时请标记缺失。"
+        "help": "结合标准图卡描述、命名、阅读及检查中对指令的理解。插管者可尝试书写；1a 为 3 时本项记 3。"
       },
       {
         "id": "dysarthria",
@@ -1591,21 +1633,21 @@
         "options": [
           {
             "id": "o0",
-            "label": "0",
+            "label": "发音清楚",
             "score": 0
           },
           {
             "id": "o1",
-            "label": "1",
+            "label": "有些词含糊，仍可听懂",
             "score": 1
           },
           {
             "id": "o2",
-            "label": "2",
+            "label": "构音严重受损以致无法听懂，或无言、不能构音",
             "score": 2
           }
         ],
-        "help": "对照院内原表，录入本项已评定的分数。无法评估时请标记缺失。"
+        "help": "评价发音清晰度，与语言理解分开。仅在插管或其他物理障碍妨碍测评时用 UN 并注明原因。"
       },
       {
         "id": "neglect",
@@ -1616,21 +1658,21 @@
         "options": [
           {
             "id": "o0",
-            "label": "0",
+            "label": "未发现忽视或消退",
             "score": 0
           },
           {
             "id": "o1",
-            "label": "1",
+            "label": "一种感觉模式出现偏侧忽视或双侧同时刺激时消退",
             "score": 1
           },
           {
             "id": "o2",
-            "label": "2",
+            "label": "明显偏侧忽视，或多个模式出现消退；可表现为只注意一侧或不认自己的肢体",
             "score": 2
           }
         ],
-        "help": "对照院内原表，录入本项已评定的分数。无法评估时请标记缺失。"
+        "help": "综合视觉、触觉、听觉、空间和自身注意。仅在明确存在异常时计分；失语但关注双侧不单独计分。本项无 UN。"
       }
     ],
     "scoring_rules": "sum",

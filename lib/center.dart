@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
+import 'catalog.dart';
 import 'registry.dart';
 import 'parkinson.dart';
 import 'exchange.dart' show readPackage;
@@ -465,7 +466,10 @@ class _CenterState extends State<CenterPage> {
           accent: off ? cs.onSurfaceVariant : cs.primary,
         ),
         title: Text(
-          titleOf(x),
+          [
+            x['metadata']['abbreviation'],
+            titleOf(x),
+          ].whereType<String>().where((v) => v.isNotEmpty).join(' · '),
           style: const TextStyle(fontWeight: FontWeight.w700),
         ),
         subtitle: Padding(
@@ -622,7 +626,10 @@ class _CenterState extends State<CenterPage> {
                           '可前往「在线量表」安装或导入量表包。',
                           Icons.inventory_2_outlined,
                         ),
-                      ...mine.map(local),
+                      for (final entry in shelves(mine).entries) ...[
+                        Section(entry.key, count: '${entry.value.length}'),
+                        ...entry.value.map(local),
+                      ],
                     ],
                   ),
                   ListView(
