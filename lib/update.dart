@@ -1,3 +1,4 @@
+// 应用更新由用户触发。发布清单与量表订阅独立，最终安装交给 Android。
 import 'dart:convert';
 import 'dart:io';
 
@@ -45,6 +46,7 @@ Release? newestRelease(List releases, int installed) {
         throw const FormatException('发布信息校验失败');
       }
       Payload? patch;
+      // 补丁按当前构建号匹配。没有匹配补丁时仍保留完整 APK 的更新路径。
       final patchName = 'NeuroScale-$version-from-$installed.nsd';
       for (final item in r['assets']) {
         if (item['state'] != 'uploaded' || item['name'] != patchName) continue;

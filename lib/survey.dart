@@ -1,3 +1,4 @@
+// 整表、逐题和临时评分复用同一会话。历史报告从记录取结果，避免套用新版规则。
 import 'parkinson.dart';
 
 import 'dart:async';
@@ -75,6 +76,7 @@ class _SurveyState extends State<Survey> {
       status = '保存中';
     });
     if (widget.temporary != null) return;
+    // 队列持有每次编辑的独立快照，只有最新序号可更新页面保存状态。
     final copy = Session(jsonDecode(s.encode()));
     final current = ++sequence;
     writes = writes
@@ -98,6 +100,7 @@ class _SurveyState extends State<Survey> {
         s.data['result'] = s.calculate();
         return;
       }
+      // 提交前等待草稿队列，避免后台写入与记录冻结竞争。
       await writes;
       await widget.db.save(widget.id, s, submit: true);
       await load();
@@ -404,6 +407,7 @@ class _SurveyState extends State<Survey> {
       }
     }
 
+    // 旧版 NIHSS 的 UN 是特定题目的缺失提示。ALS 第五题两组选项共用一个答案位置。
     final guided = isGuided(s.scale);
     final un =
         guided &&
@@ -664,6 +668,7 @@ class _SurveyState extends State<Survey> {
                               onSelected: (_) {
                                 if (branch != key) {
                                   change(() {
+                                    // 分支互斥，旧答案与缺失原因都不能带入另一组。
                                     s.answers.remove(id);
                                     s.omissions.remove(id);
                                     s.data['mealBranch'] = key;

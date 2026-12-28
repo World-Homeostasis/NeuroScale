@@ -1,3 +1,4 @@
+// 负责 SQLCipher 开库、历史明文库及其副本的迁移。开库失败须保留原数据。
 import 'dart:convert';
 import 'dart:io';
 
@@ -79,6 +80,7 @@ Future<Store> unlockDatabase(Directory dir, String pass, Json demo) async {
     } finally {
       await checkDb.close();
     }
+    // 重开临时密文库并核对原表前缀和完整性后，才能接管正式路径。
     staging.renameSync(secure.path);
   }
   final validation = keyed(secure, pass);
@@ -177,6 +179,7 @@ Future<void> protectLegacyCopies(Directory dir, String pass) async {
   }
 }
 
+// 这里改变数据库本身的凭据。日常修改开屏密码走 AppLock.configure。
 Future<void> changePassword(
   Store store,
   Directory dir,

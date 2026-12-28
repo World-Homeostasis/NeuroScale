@@ -1,3 +1,4 @@
+// 分部专用导入检查。普通 JSON 导入及订阅另走通用校验。
 import 'definition.dart';
 
 class ParkinsonPart {
@@ -10,6 +11,7 @@ class ParkinsonPart {
   String get label => '${const ["", "Ⅰ", "Ⅱ", "Ⅲ", "Ⅳ"][number]} · $title';
   String get name => '$series $label';
 
+  // 题数、分档和文字校验只约束文件结构，无法确认内容版本或授权。
   void verify(Json d) {
     validate(d);
     check(d['scale_id'] == id, '所选分部不匹配，应为 $id');

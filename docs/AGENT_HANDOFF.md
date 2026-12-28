@@ -1,6 +1,6 @@
 # NeuroScale 项目逻辑与 Agent 交接
 
-当前版本为 0.9.1+18。接手时先对照实际分支与工作区。
+> **历史交接，适用至 0.9.1+18。** 当前开工规则见 [AGENTS.md](../AGENTS.md)，模块、版本和验证入口以 [AGENT_CONTEXT.md](../AGENT_CONTEXT.md) 为准。下文保留历次交接时的设计与验收记录，不另行维护现行规则。
 
 ## 0.9.1 更新链路
 
@@ -12,10 +12,10 @@ lib/update.dart 校验来源与版本并控制用户触发的下载。lib/update
 - app_lock.dart 管理独立开屏验证和随机数据库密钥。DeviceKey.kt 使用 Android Keystore 加密本机密钥文件，local_auth 只做应用层身份验证。开屏锁设置不进入可移植备份。已迁移的数据库不要尝试用开屏密码直接打开。
 - 迁移时先验证旧库，再写入带 migrating 标志的设备密钥文件并校验。重启先探测新密钥，必要时用旧密码完成 SQLCipher 换密，验证后清除标志。切勿因读取失败重建数据库或覆盖密钥文件。回归见 test/app_lock_test.dart，真机另测生物识别与冷启动。
 
-## 接手第一步
+## 当时的接手检查（历史记录）
 
 1. 在含 pubspec.yaml 的应用仓库执行下方只读检查。若存在另一份无 Git 的原工程，先比较相关文件，保留双方未提交改动。避免在一份目录改代码、另一份目录构建。
-2. 先读本文件和 [维护手册](维护手册.md)，再按任务定位源码。旧文档与实现冲突时，以当前代码、测试和用户最新要求为准。
+2. 现请先读 [接力地图](../AGENT_CONTEXT.md) 和 [维护手册](维护手册.md)，再按任务定位源码。旧文档与实现冲突时，以当前代码、测试和用户最新要求为准。
 3. 区分用户要求的是本地修改、生成 APK、发布应用，还是发布独立量表。只在明确要求发布时推送相应仓库。
 
 ~~~powershell
@@ -52,7 +52,7 @@ Select-String -Path pubspec.yaml,lib/registry.dart -Pattern '^version:|const app
 
 ## 量表和版本
 
-应用版本 0.8.1+16、量表 JSON 格式 1、各量表独立整数版本、订阅协议 1、数据库版本 3 分开维护。只改一份量表内容通常无需升级数据库。
+以下是 0.8.1+16 时的版本记录。量表 JSON 格式 1、各量表独立整数版本、订阅协议 1、数据库版本 3 分开维护。只改一份量表内容通常无需升级数据库。
 
 - assets/starter.json 有 7 张表。MG-ADL、QMG、ALSFRS-R、NIHSS 使用 v2，另有 3 张 APS 表。assets/common.json 有 17 个工具。共 24 个，图块练习另计。
 - 定义主键是 scale_id@version。Store.active 优先采用 prefs 中 active.<scale_id> 指定的版本，否则选择最高版本。seedScales 跳过已存在的主键。若升级后仍显示旧题，依次核对 APK 内资源、versions 行、活动版本偏好、当前记录绑定版本。
@@ -95,7 +95,7 @@ flutter test --no-pub
 flutter build apk --release --target-platform android-arm64 --no-pub
 ~~~
 
-0.8.1 发布前记录为静态检查通过、55 项测试通过、1 项跳过。该记录不能替代新改动后的测试。重点测试还有 lock_test、fixes_070_test、references_test、registry_test、update_test、parkinson_test。需要时用虚构数据在 Android 真机验证覆盖升级、断网冷启动、密码输错后清空重输、备份恢复和旧报告。
+0.8.1+16 发布前的历史记录为静态检查通过、55 项测试通过、1 项跳过。该记录不能替代新改动后的测试。重点测试还有 lock_test、fixes_070_test、references_test、registry_test、update_test、parkinson_test。需要时用虚构数据在 Android 真机验证覆盖升级、断网冷启动、密码输错后清空重输、备份恢复和旧报告。
 
 获得发布授权后，先审查并提交开发改动。在 Windows 使用 tools/Release.cmd 和 tools/release.py。常规入口会递增构建号、更新 pubspec.yaml、lib/registry.dart 和 CHANGELOG.md，再检查、构建、验签、打标签、上传预发布 APK、更新 main 的 update.json。不要手工升版后又让入口重复升版。README 保持软件介绍，版本历史写在 CHANGELOG。
 
@@ -107,8 +107,8 @@ flutter build apk --release --target-platform android-arm64 --no-pub
 
 Registry 按来源 URL、来源 ID 和量表 ID 派生本地标识。更换 URL 会产生新来源。目录上限 4 MiB。安装前检查 HTTPS、大小、摘要、版本和定义。单包事务失败不应撤销其他成功包，刷新失败保留缓存。refreshAll 全部成功后才更新时间。哈希不能替代来源审核和授权核对。
 
-## 下一位 Agent 的交付清单
+## 历史交付清单
 
 - 说明改了哪些文件、用户能看到什么变化、是否影响旧记录，有哪些未验证事项。
 - 区分本地源码已保存、APK 已构建、GitHub 已推送、应用更新清单已上线四种状态。提供对应证据，未完成的步骤明确写出。
-- 目前没有用户要求继续开发的具体新功能。收到新任务再改动，不要自行扩展病历、随访、联网或公开发布范围。
+- 交接当时没有用户要求继续开发的具体新功能。收到新任务再改动，不要自行扩展病历、随访、联网或公开发布范围。

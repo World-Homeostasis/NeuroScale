@@ -1,3 +1,4 @@
+// Android 桥接设备密钥、应用更新与文件交换。文件选择返回值须交回发起请求的 Dart 调用。
 package org.neuroscale.neuroscale
 
 import android.app.Activity
@@ -46,6 +47,7 @@ class MainActivity : FlutterFragmentActivity() {
                     val apk = java.io.File(cacheDir, "updates/update.apk")
                     Thread {
                         try {
+                            // 下载摘要与安装资格分开验证，交给系统前还要与本机应用核对。
                             val flags = android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES
                             val current = packageManager.getPackageInfo(packageName, flags)
                             val next = requireNotNull(packageManager.getPackageArchiveInfo(apk.absolutePath, flags))

@@ -1,3 +1,4 @@
+// 只负责从指定基包合成临时文件。完整包摘要由 Dart 复核，安装前另验包名、版本及签名。
 package org.neuroscale.neuroscale;
 
 import java.io.*;

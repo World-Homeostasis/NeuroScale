@@ -1,3 +1,4 @@
+// 比较同一档案、同一版本的有效快照。按题号对齐，缺少分值时保留空缺。
 part of 'main.dart';
 
 String diff(num? a, num? b) => a == null || b == null
@@ -7,6 +8,7 @@ String diff(num? a, num? b) => a == null || b == null
 extension _Compare on _HomeState {
   Future<void> compare(List<Json> records) async {
     final d = bodyOf(records.first)['scale'];
+    // 调用方按评估时间正序传入，因此默认选择末尾两条。
     final picked = {
       for (final a in records.skip(records.length > 2 ? records.length - 2 : 0))
         a['id'],

@@ -1,3 +1,4 @@
+// 量表中心将本地目录与缓存的来源版本并列展示，进入页面只加载本机内容。
 import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
@@ -104,6 +105,7 @@ class _CenterState extends State<CenterPage> {
       return;
     }
     int errors = 0;
+    // 每个安装都有自己的事务，一项失败仍继续处理其余已确认的版本。
     for (final (s, d) in entries) {
       final id = r.key(s, d);
       try {
@@ -413,6 +415,7 @@ class _CenterState extends State<CenterPage> {
     }
     final d = await readPackage();
     if (d == null || !mounted) return;
+    // 分部专用入口还需核对所选部分，不能仅凭文件名决定。
     part.verify(d);
     if (!await confirm(
       '核对分部与来源',

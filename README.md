@@ -30,3 +30,29 @@ NeuroScale 是一款可以离线使用的 Android 量表评分与随访记录工
 
 - **更新软件**　点「设置 → 检查并下载更新」，应用才会连接 GitHub。发现新版后优先下载匹配的增量包，合成失败时改用完整包。下载时可暂停，网络中断最多自动重试 3 次。退出后再次点击检查更新可从缓存继续。校验通过后由你在 Android 系统中确认安装。
 - **获取量表**　在「量表中心」手动同步目录、添加订阅源或获取在线量表时才会访问相应来源。已安装的量表可以离线使用。
+
+## 开发与本地构建
+
+应用主体使用 Dart 和 Flutter。Android 端用 Kotlin 接入设备密钥、系统文件选择和安装器，Java 负责加密备份和增量包还原。Python 用于桌面发布、量表校验和开发验证。普通 Flutter 构建不调用这些脚本，ARM64 安装包不含 Python 运行时。
+
+1. 安装 Flutter 稳定版及 Android Studio，配置 Android SDK 和 JDK。已验证 Flutter 3.50.3、Dart 3.14.3。项目要求 Dart ^3.14.3，锁文件要求 Flutter ≥3.47.0。Android 的 Java 与 Kotlin 目标为 17。用 `flutter doctor -v` 检查工具链。
+2. 从含 pubspec.yaml 的应用根目录执行以下命令。首次可能下载依赖、Gradle 和 SQLCipher 原生库。依赖或 Gradle 启动文件缺失时先查[构建风险](docs/TECH_DEBT.md)，保留原锁文件及签名环境。
+3. 调试选择专用测试设备，使用合成数据。若只需要构建 APK，可跳过 flutter run。
+
+~~~powershell
+flutter pub get --enforce-lockfile
+flutter devices
+flutter run
+flutter analyze --no-pub
+dart analyze
+flutter test --no-pub -r expanded
+flutter build apk --release --target-platform android-arm64 --no-pub
+~~~
+
+本地输出为 `build/app/outputs/flutter-apk/app-release.apk`，仅 ARM64，最低 Android 10。当前 release 配置使用本机调试证书。覆盖安装前核对包名和原签名，避免因卸载丢失数据。以上命令不会提交或发布。自动发布应用与发布量表是两个独立操作，涉及联网和仓库写入，详见[工具与风险](tools/README.md)。
+
+### 从哪里开始读
+
+- `lib/` 包含页面、计分、持久化、导出、订阅和应用更新。平台实现及打包配置在 `android/`。
+- `assets/` 存放随包量表和依赖声明，`examples/` 是导入样例，`test/` 是自动化测试与验证工具。
+- [接力地图](AGENT_CONTEXT.md) 按用户动作索引源码、兼容约定与测试。[维护手册](docs/维护手册.md) 说明日常操作和维护流程。

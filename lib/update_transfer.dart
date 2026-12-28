@@ -1,3 +1,4 @@
+// 以摘要区分下载缓存。分块写入后核验整个文件，补丁输出也须符合完整 APK 摘要。
 import 'dart:async';
 import 'dart:io';
 
@@ -25,6 +26,7 @@ Future<void> downloadPayload(
   required void Function(int) retry,
   Duration delay = const Duration(seconds: 1),
 }) async {
+  const progressIntervalMs = 350;
   void check() {
     if (stopped()) throw const Paused();
   }
@@ -50,30 +52,31 @@ Future<void> downloadPayload(
         final file = await part.open(
           mode: offset == 0 ? FileMode.write : FileMode.append,
         );
+        // 每次请求重新计时，速度只统计本次新增字节，末块不受进度间隔限制。
         final timer = Stopwatch()..start();
-        var count = offset;
-        int last = -500;
+        var receivedBytes = offset;
+        int lastProgressMs = -500;
         try {
           await for (final block in reply.data.timeout(
             const Duration(seconds: 30),
           )) {
             check();
-            if (count + block.length > asset.size) {
+            if (receivedBytes + block.length > asset.size) {
               throw const FormatException('下载数据过长');
             }
             await file.writeFrom(block);
-            count += block.length;
-            final ms = timer.elapsedMilliseconds;
-            if (ms - last >= 350 || count == asset.size) {
-              progress(count, ms == 0 ? 0 : ((count - offset) * 1000 ~/ ms));
-              last = ms;
+            receivedBytes += block.length;
+            final elapsedMs = timer.elapsedMilliseconds;
+            if (elapsedMs - lastProgressMs >= progressIntervalMs || receivedBytes == asset.size) {
+              progress(receivedBytes, elapsedMs == 0 ? 0 : ((receivedBytes - offset) * 1000 ~/ elapsedMs));
+              lastProgressMs = elapsedMs;
             }
           }
         } finally {
           await file.close();
         }
         check();
-        if (count != asset.size) throw const HttpException('下载中断');
+        if (receivedBytes != asset.size) throw const HttpException('下载中断');
       }
       if (!await matchesPayload(part, asset)) {
         await part.delete();
@@ -125,6 +128,7 @@ Future<void> prepareUpdate({
     if (await matchesPayload(apk, full)) return;
     await apk.delete();
   }
+  // 已有完整包下载进度时优先续传。暂停或网络中断不应直接触发整包下载。
   if (patch != null && !await part.exists()) {
     try {
       await fetch(delta, patch);

@@ -1,3 +1,4 @@
+// 跨页面复用的卡片、标签与空态。调用方决定数据含义，组件只负责显示。
 import 'package:material_ui/material_ui.dart';
 
 import 'theme.dart';

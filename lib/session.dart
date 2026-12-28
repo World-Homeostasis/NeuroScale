@@ -1,3 +1,4 @@
+// 会话保存原始答案，按当前可见题独立计算结果。提交后读取保存的快照。
 import 'dart:convert';
 
 import 'definition.dart';
@@ -18,6 +19,7 @@ class Session {
   Json get answers => data['answers'];
   Json get notes => data['notes'];
   Json get omissions => data['omissions'] ??= <String, dynamic>{};
+  // 被隐藏的父题即使留有答案也不能激活子题，恢复可见时仍能找回旧答案。
   List<Json> get visible {
     final active = <String>{};
     return (scale['items'] as List).cast<Json>().where((q) {
@@ -32,6 +34,7 @@ class Session {
 
   List<Json> get missing =>
       visible.where((q) => !accepts(q, answers[q['id']])).toList();
+  // 当前按本地 ID 检查两对天数。订阅映射后的覆盖范围待验证。
   String? get conflict {
     if (scale['scale_id'] != 'ns_midas') return null;
     for (final i in [1, 3]) {
@@ -88,6 +91,7 @@ class Session {
         }
       }
       score = raw;
+      // 零分进入统计。只有可见而无有效答案的题目会阻断对应维度。
       if (raw != null) {
         if (q['reverse'] == true) {
           final values = os.map((v) => v['score'] as int).toList()..sort();
@@ -121,6 +125,7 @@ class Session {
     }
     final complete = blocked.isEmpty && conflict == null;
     final sum = points.fold<int>(0, (a, b) => a + b);
+    // 分级和仅维度不产生数值总分，均值分母只计入实际有分值的题。
     final num? total = !complete || points.isEmpty
         ? null
         : switch (scale['scoring_rules']) {

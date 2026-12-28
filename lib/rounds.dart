@@ -1,3 +1,4 @@
+// 临时评分与组合续评共用首页状态。新一轮取当前可用成员，续评沿用已有记录。
 part of 'main.dart';
 
 class MultiManual extends StatefulWidget {
@@ -67,6 +68,7 @@ extension _Rounds on _HomeState {
         await pickPatient(d, quickResult: result);
       }
       if (result['saved'] == true) return;
+      // 取消选档或就诊后回到原报告，避免丢掉尚未入库的答案。
       resume = result;
     }
   }
@@ -240,6 +242,7 @@ extension _Rounds on _HomeState {
     }
   }
 
+  // 轮次保存初始记录 ID，统计和打开时沿替代关系查找修订后的记录。
   Json linked(String id) {
     var r = records.firstWhere((r) => r['id'] == id);
     final seen = <String>{};
@@ -254,6 +257,7 @@ extension _Rounds on _HomeState {
       r['entries'].where((id) => validRecord(linked(id))).length;
   Future<void> progress(Json run, {bool first = false}) async {
     final ids = List<String>.from(run['entries']);
+    // 跳过只改变轮次进度，已补测的成员不再计入跳过。
     final skipped = List<String>.from(run['skip'])
       ..removeWhere((id) => linked(id)['submitted'] != null);
     currentVisit = run['visit'];

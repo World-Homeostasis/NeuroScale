@@ -1,3 +1,4 @@
+// 七表、迁移和事务的边界。活动定义用于新评估，历史记录保留当时的定义与结果。
 import 'dart:convert';
 import 'dart:io';
 
@@ -78,6 +79,7 @@ class Store extends GeneratedDatabase {
         await upgrade3();
         return;
       }
+      // v1 只有 tiles。重建复合版本关联后还要逐条比对历史定义。
       if (from != 1 || to != 3) throw StateError('未支持的迁移');
       for (final sql in [
         'DROP TRIGGER IF EXISTS freeze',
@@ -143,6 +145,7 @@ class Store extends GeneratedDatabase {
     ]);
   }
 
+  // 同键规范化后等价才可复用。冲突不能用覆盖定义的方式解决。
   Future<bool> publish(Json input) {
     final Json d = jsonDecode(jsonEncode(input));
     validate(d);
@@ -251,6 +254,7 @@ class Store extends GeneratedDatabase {
     );
     return id;
   });
+  // 只写未提交行，并核对定义序列化原文。提交和替代关系须同事务生效。
   Future<void> save(String id, Session s, {bool submit = false}) =>
       transaction(() async {
         final json = s.encode(submit: submit);
@@ -280,6 +284,7 @@ class Store extends GeneratedDatabase {
       'ALTER TABLE assessments ADD updated_at TEXT',
       'ALTER TABLE assessments ADD parent TEXT REFERENCES assessments(id)',
       'ALTER TABLE assessments ADD explanation TEXT',
+      // 迁移需回填旧记录的时间列，完成后在同一事务恢复冻结保护。
       'DROP TRIGGER freeze',
       'UPDATE assessments SET assessed_at=started,updated_at=coalesce(submitted,started)',
       "CREATE TRIGGER freeze BEFORE UPDATE ON assessments WHEN OLD.submitted IS NOT NULL BEGIN SELECT RAISE(ABORT,'immutable'); END",
@@ -306,6 +311,7 @@ class Store extends GeneratedDatabase {
     }
   }
 
+  // 作废只留变更记录。普通修订待提交时替代原记录，补录修订在这里直接完成。
   Future<String?> correct(
     String id,
     String why, {
@@ -357,6 +363,7 @@ class Store extends GeneratedDatabase {
     if (manual != null) await replaceParent(n);
     return n;
   });
+  // 删除未提交子草稿才会释放 one_revision 占位，不能动已提交的替代链。
   Future<void> discardRevisionDraft(String id) => transaction(() async {
     final count = await customUpdate(
       'DELETE FROM assessments WHERE id=? AND submitted IS NULL AND parent IS NOT NULL AND id NOT IN (SELECT original FROM changes)',
@@ -373,6 +380,7 @@ class Store extends GeneratedDatabase {
     'assessments',
     'changes',
   ];
+  // 完整备份包含定义、偏好、草稿及变更记录，不包含设备密钥文件。
   Future<Json> snapshot() => transaction(
     () async => {
       'schema': 3,
@@ -381,6 +389,7 @@ class Store extends GeneratedDatabase {
   );
   Future<void> restore(Json data) => transaction(() async {
     check(data['schema'] == 3, '不兼容的备份');
+    // 仅整库替换期间开放定义删除，重建保护和后续校验均受当前事务约束。
     await customStatement('DROP TRIGGER keep_definition');
     for (final t in tables.reversed) {
       await customStatement('DELETE FROM $t');
@@ -434,6 +443,7 @@ class Store extends GeneratedDatabase {
   });
 }
 
+// 补录可只知部分分值，空维度键不能算作录入。保留手填结果和未记录状态。
 String manualBody(Json d, Json m) {
   check(m['source'] is String && m['source'].trim().isNotEmpty, '请填写来源');
   final s = Session.start(d);
@@ -512,6 +522,7 @@ bool validRecord(Json r) =>
     r['submitted'] != null && (r['status'] ?? 'valid') == 'valid';
 
 extension RoundsStore on Store {
+  // 同一次就诊的草稿与轮次引用一并创建，任一成员失败应整体回滚。
   Future<Json> beginRound(
     Json pack,
     String patient,

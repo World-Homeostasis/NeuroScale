@@ -1,3 +1,4 @@
+// 把目录、患者、就诊和历史操作接到 Store。页面筛选结果与数据库有效状态分开处理。
 part of 'main.dart';
 
 bool dateOK(String x) {
@@ -129,6 +130,7 @@ Future<void> backup(BuildContext context, WidgetRef ref, bool restore) async {
       }
     } else {
       final Json data = jsonDecode(utf8.decode(output));
+      // 先在内存库演练整库恢复，用户确认后才替换本机数据并补齐预置。
       final temp = Store(NativeDatabase.memory());
       try {
         await temp.restore(data);
@@ -180,19 +182,20 @@ Future<void> backup(BuildContext context, WidgetRef ref, bool restore) async {
 }
 
 extension _Workflow on _HomeState {
+  // 最近使用沿用记录查询次序去重。普通列表同优先级按原目录排列，置顶区只在默认视图分出。
   Widget library() {
-    final recent = records.map((r) => r['scale_id']).toSet().toList();
-    final found = scales.where((d) {
+    final recentScaleIds = records.map((r) => r['scale_id']).toSet().toList();
+    final matchingScales = scales.where((d) {
       final id = d['scale_id'];
       return (group == '已停用') == (prefs['off.$id'] == '1') &&
           (group != '收藏' || prefs['star.$id'] == '1') &&
-          (group != '最近使用' || recent.contains(id)) &&
+          (group != '最近使用' || recentScaleIds.contains(id)) &&
           (group != '自定义' || !isStarter(d) && id != 'tiles') &&
           matchesScale(d, query);
     }).toList();
     if (group != '最近使用') {
-      final pos = {for (final (n, d) in scales.indexed) d['scale_id']: n};
-      found.sort((a, b) {
+      final originalPositions = {for (final (n, d) in scales.indexed) d['scale_id']: n};
+      matchingScales.sort((a, b) {
         int priority(Json d) => prefs['star.${d['scale_id']}'] == '1'
             ? 0
             : isStarter(d)
@@ -203,26 +206,26 @@ extension _Workflow on _HomeState {
         final rank = priority(a).compareTo(priority(b));
         return rank != 0
             ? rank
-            : pos[a['scale_id']]!.compareTo(pos[b['scale_id']]!);
+            : originalPositions[a['scale_id']]!.compareTo(originalPositions[b['scale_id']]!);
       });
     }
     if (group == '最近使用') {
-      found.sort(
-        (a, b) => recent
+      matchingScales.sort(
+        (a, b) => recentScaleIds
             .indexOf(a['scale_id'])
-            .compareTo(recent.indexOf(b['scale_id'])),
+            .compareTo(recentScaleIds.indexOf(b['scale_id'])),
       );
     }
-    final sections = shelves(found);
+    final sections = shelves(matchingScales);
     final filter = disease != null && sections.containsKey(disease)
         ? disease
         : null;
-    if (filter != null) found.removeWhere((d) => shelfOf(d) != filter);
+    if (filter != null) matchingScales.removeWhere((d) => shelfOf(d) != filter);
     final pinned = group == '全部' && filter == null && query.isEmpty
-        ? found.where((d) => prefs['star.${d["scale_id"]}'] == '1').toList()
+        ? matchingScales.where((d) => prefs['star.${d["scale_id"]}'] == '1').toList()
         : <Json>[];
-    final others = found.where((d) => !pinned.contains(d)).toList();
-    final categories = shelves(others);
+    final unpinnedScales = matchingScales.where((d) => !pinned.contains(d)).toList();
+    final categories = shelves(unpinnedScales);
     final pal = NeuroPalette.of(context);
     final cs = Theme.of(context).colorScheme;
     return Column(
@@ -373,7 +376,7 @@ extension _Workflow on _HomeState {
           children: [
             Expanded(
               child: Text(
-                '${found.length} 个量表',
+                '${matchingScales.length} 个量表',
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
@@ -443,7 +446,7 @@ extension _Workflow on _HomeState {
           ],
         ),
         const SizedBox(height: 8),
-        if (found.isEmpty)
+        if (matchingScales.isEmpty)
           const Empty('暂无符合条件的量表', '尝试清空搜索词或切换筛选条件。', Icons.search_off_rounded),
         if (pinned.isNotEmpty) ...[
           Section('常用置顶', count: '${pinned.length}'),
@@ -452,7 +455,7 @@ extension _Workflow on _HomeState {
         if (group == '最近使用' ||
             filter != null ||
             (categories.length <= 1 && pinned.isEmpty))
-          for (final d in others) scaleCard(d)
+          for (final d in unpinnedScales) scaleCard(d)
         else
           for (final entry in categories.entries) ...[
             Section(entry.key, count: '${entry.value.length}'),
@@ -1013,6 +1016,7 @@ extension _Workflow on _HomeState {
     }
     final input = manual ? await manualForm(chosen) : null;
     if (manual && input == null) return;
+    // 临时评分确认关联后，创建就诊记录和提交答案必须一起成功。
     final id = await db.transaction(() async {
       final result = await db.start(
         p['id'],
@@ -1041,6 +1045,7 @@ extension _Workflow on _HomeState {
     if (mounted) await open(id);
   }
 
+  // 修订按原记录类型和定义录入，避免套用当前活动版本。
   Future<void> correction(Json r, bool voidIt) async {
     final why = await ask(
       context,
@@ -1478,6 +1483,7 @@ extension _Workflow on _HomeState {
     );
   }
 
+  // 上游按患者和版本分组。趋势只比较有效快照，停用不应隐藏旧报告。
   Widget groupView(Json p, List<Json> h) {
     final pal = NeuroPalette.of(context);
     final cs = Theme.of(context).colorScheme;

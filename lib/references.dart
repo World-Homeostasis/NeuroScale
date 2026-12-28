@@ -1,3 +1,4 @@
+// 离线展示定义自带的来源及补充阅读，复制引用不需要请求远端。
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -15,6 +16,7 @@ const _papers = <String, (String, String)>{
 };
 const _ich = ('ICH-APS · 自发性脑出血后院内肺炎风险预测（2014）', '25028448');
 
+// 七张预置的补充引文按版本限定。分部资料按独立 ID 匹配。
 List<String> relatedReading(Json d) {
   final id = d['scale_id'] as String;
   final paper = _papers[id];

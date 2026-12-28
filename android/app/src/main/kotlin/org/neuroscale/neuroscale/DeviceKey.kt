@@ -1,3 +1,4 @@
+// 使用 Android Keystore 封装本机设备记录。别名和密文布局影响旧设备能否再次开库。
 package org.neuroscale.neuroscale
 
 import android.security.keystore.KeyGenParameterSpec
@@ -15,6 +16,7 @@ object DeviceKey {
     fun transform(operation: String, data: ByteArray): ByteArray {
         val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
         val key = store.getKey(alias, null) as? SecretKey ?: run {
+            // 解封失败时拒绝生成替代密钥，保留原记录供排查。
             require(operation == "seal" && !store.containsAlias(alias))
             val gen = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
             gen.init(KeyGenParameterSpec.Builder(alias,

@@ -1,3 +1,4 @@
+// 通过文件通道交换单表及明文研究数据。整库加密备份走 workflow.backup 和 Vault。
 import 'dart:convert';
 
 import 'package:flutter/services.dart';
@@ -25,6 +26,7 @@ String packageText(Json d) {
   return jsonEncode(d);
 }
 
+// 防止字符串被电子表格当作公式，同时保留数值类型的负数。
 String cell(Object? value) {
   var text = value?.toString() ?? '';
   if (value is String && RegExp(r'^\s*[=+@-]').hasMatch(text)) text = "'$text";
@@ -44,6 +46,7 @@ String research(
   final columns = <String>{};
   for (final r in records) {
     if (!validRecord(r)) continue;
+    // 按提交快照生成列名和条目解释。当前活动版可能已经改变题目或单位。
     final Json body = jsonDecode(r['body']),
         d = body['scale'],
         result = body['result'];
@@ -328,6 +331,7 @@ List<Json> filterResearch(
           !day.isBefore(DateTime(from.year, from.month, from.day))) &&
       (to == null || !day.isAfter(DateTime(to.year, to.month, to.day)));
 }).toList();
+// 按版本去重，确保不同版本的同名变量仍可分别解释。
 String dictionary(List<Json> records) {
   final out = StringBuffer('\uFEFF');
   void row(List<dynamic> a) => out.write('${a.map(cell).join(',')}\r\n');

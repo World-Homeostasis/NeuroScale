@@ -1,3 +1,4 @@
+// 量表格式入口供本地导入、订阅、编辑和历史恢复共用。变更校验会影响旧定义。
 import 'dart:convert';
 
 typedef Json = Map<String, dynamic>;
@@ -179,6 +180,7 @@ void validate(Json d) {
       }
     }
     final ids = q.containsKey('options') ? options(q['options']) : shared;
+    // 只把前置单选题的选项暴露给后续 when，避免前向引用和多选歧义。
     seen[k] = kind == 'single' ? ids : <String>{};
   }
   if (isGrade(d)) {
@@ -232,6 +234,7 @@ bool accepts(Json q, dynamic value) {
   if (kindOf(q) == 'count') {
     return value is int && value >= 0 && value <= q['maximum'];
   }
+  // 当前 number 和 timer 仅检查下限等条件。声明的 maximum 是否应生效待验证。
   if (measured(q)) {
     return value is num &&
         value.isFinite &&
@@ -277,6 +280,7 @@ const commonIds = {
   'ns_hb',
   'ns_engel',
 };
+// 历史识别依赖 ID、版本及许可前缀。改文案或复制为新 ID 会影响分支、提示和文献。
 bool isGuided(Json d) =>
     d['version'] == 2 &&
     const {

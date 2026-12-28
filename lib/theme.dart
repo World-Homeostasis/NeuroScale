@@ -1,3 +1,4 @@
+// 集中管理亮暗主题和语义色。状态颜色由 NeuroPalette 提供，分类色仅用于视觉区分。
 import 'package:material_ui/material_ui.dart';
 
 const brandColors = <String, (String label, int light, int dark)>{
@@ -58,6 +59,7 @@ class NeuroPalette {
   }
 }
 
+// 这里按关键词选色，目录实际归类由 catalog.dart 决定。
 Color categoryAccent(String category, bool dark) {
   final c = category.toLowerCase();
   if (c.contains('运动障碍') || c.contains('肌张力')) {

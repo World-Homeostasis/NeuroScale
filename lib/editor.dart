@@ -1,3 +1,4 @@
+// 编辑的是新版本或独立副本。保存前仍须按导入所用的格式规则校验。
 import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
@@ -93,6 +94,7 @@ class _EditorState extends State<Editor> {
     ],
     onChanged: (v) => setState(() => d[k] = v),
   );
+  // 维度按题目首次出现顺序重建，也会影响高级 JSON 和后续报告顺序。
   void syncDims() {
     d['dimensions'] = {for (final q in d['items']) q['dimension']}.toList();
   }
@@ -146,6 +148,7 @@ class _EditorState extends State<Editor> {
     }
   }
 
+  // 复制题目须分配独立题号与导出变量，左右成对时也不能共用答案。
   void duplicate(Json q, {bool pair = false}) {
     final Json copy = jsonDecode(jsonEncode(q));
     final k = 'q_${uid().substring(0, 8)}';
@@ -174,6 +177,7 @@ class _EditorState extends State<Editor> {
           ],
           onChanged: (v) => setState(() {
             q['type'] = v;
+            // 切换题型会清除旧配置，检查单位、侧别和选项时需覆盖这个入口。
             for (final key in [
               'unit',
               'side',

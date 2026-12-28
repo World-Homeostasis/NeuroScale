@@ -1,3 +1,4 @@
+// 开屏验证控制访问。SQLCipher 使用设备记录内的随机密钥，便携备份另设口令。
 import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
@@ -78,6 +79,7 @@ class AppLock {
     if (file.existsSync()) _record = await _read(file);
   }
 
+  // 先回读临时文件再替换。未确认能解封的记录不能成为唯一的开库凭据。
   Future<void> _write(Json data) async {
     final tmp = File('${file.path}.new');
     final sealed = await vault.transform(
@@ -127,6 +129,7 @@ class AppLock {
     }
   }
 
+  // 改密、关锁和切换生物识别均保留 key，只有旧库迁移需要 rekey。
   Future<void> configure(String current, String? next, bool bio) async {
     await verify(current);
     if (bio && !biometric && !await vault.authenticate()) {
@@ -180,6 +183,7 @@ class AppLock {
           await old.close();
         }
       }
+      // 探测新密钥或用旧口令换密成功后才能清标志，中断重启仍可判断进度。
       await _write({..._record!, 'migrating': false});
     }
     return unlockDatabase(dir, key, demo);

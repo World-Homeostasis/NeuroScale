@@ -1,3 +1,4 @@
+// 订阅目录与单表安装协议。appVersion 的声明格式由发布脚本精确匹配。
 import 'dart:async';
 import 'dart:io';
 import 'dart:convert';
@@ -120,6 +121,7 @@ class Registry {
   final Future<List<int>> Function(String, int) fetch;
   final prefs = <String, String>{};
   List<Json> sources = [];
+  // 仅装载本地来源和偏好。新增、预览与手动同步各自显式请求网络。
   Future<void> load() async {
     prefs.clear();
     for (final a in await db.rows(
@@ -185,6 +187,7 @@ class Registry {
     for (final s in active) {
       if (!await refresh(s)) allOk = false;
     }
+    // 没有启用源或只成功了一部分时，不能把这次操作记为全量成功。
     if (allOk) {
       await put('net.last', now());
     }
@@ -202,6 +205,7 @@ class Registry {
     );
     final x = parseDefinition(utf8.decode(bytes));
     check(versionId(x) == versionId(d) && titleOf(x) == d['name'], '目录信息不匹配');
+    // 核对原始版本和摘要后才改为来源隔离的本地 ID。依赖原 ID 的特判需另行核对。
     x['scale_id'] = key(s, d);
     return x;
   }
@@ -209,6 +213,7 @@ class Registry {
   Future<void> install(Json s, Json d) async {
     final x = await preview(s, d);
     final id = key(s, d);
+    // 定义、活动版与安装凭据一起落库。提交成功后才更新内存状态。
     await db.transaction(() async {
       await db.publish(x);
       await db.activate(id, versionId(x));

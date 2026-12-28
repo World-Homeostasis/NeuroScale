@@ -1,3 +1,4 @@
+// 同一入口处理首次开库和后台返回，后者保留页面与数据库连接。
 part of 'main.dart';
 
 class PasswordGate extends StatefulWidget {
@@ -82,6 +83,7 @@ class _PasswordGateState extends State<PasswordGate>
     super.dispose();
   }
 
+  // 遮住已有界面时只需重新认证，不能重复迁移或重建路由。
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (widget.content == null || locked || !access.enabled) return;
@@ -115,6 +117,7 @@ class _PasswordGateState extends State<PasswordGate>
     try {
       await Future<void>.delayed(const Duration(milliseconds: 60));
       if (widget.content == null) {
+        // 练习定义参与旧库兼容，其他预置在开库成功后补齐。
         db = await access.open(
           jsonDecode(await rootBundle.loadString('assets/demo.scale.json')),
           skip || bio ? null : pass,

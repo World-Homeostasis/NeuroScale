@@ -1,3 +1,4 @@
+// 可移植 NSB 备份使用独立口令。设备密钥与开屏认证不随备份迁移。
 package org.neuroscale.neuroscale;
 import java.security.SecureRandom;
 import java.util.Arrays;
@@ -22,6 +23,7 @@ public final class Vault {
     try {
       Cipher cipher=Cipher.getInstance("AES/GCM/NoPadding");
       cipher.init(seal?Cipher.ENCRYPT_MODE:Cipher.DECRYPT_MODE,new SecretKeySpec(key,"AES"),new GCMParameterSpec(128,header,20,12));
+      // 头部也参与认证，读写时必须保持相同布局。
       cipher.updateAAD(header);
       if (!seal) return cipher.doFinal(input,32,input.length-32);
       byte[] result=Arrays.copyOf(header,48+input.length);

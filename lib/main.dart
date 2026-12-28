@@ -1,3 +1,4 @@
+// 入口先展示设备解锁页。数据库、偏好和路由由本库与五个 part 共享。
 import 'catalog.dart';
 import 'registry.dart';
 import 'update.dart';
@@ -52,6 +53,7 @@ Future<void> main() async {
 }
 
 final prefs = <String, String>{};
+// 冷启动完成开库和预置后才读取外观，避免路由在 db 初始化前访问记录。
 Future<void> launch() async {
   for (final row in await db.rows('SELECT * FROM prefs')) {
     prefs[row['k']] = row['v'];
@@ -394,6 +396,7 @@ class Home extends StatefulWidget {
 
 class _HomeState extends State<Home> {
   late final Registry registry = Registry(db);
+  // 这里只读缓存。即使旧库留有定时同步偏好，也由用户主动刷新。
   Future<void> startRegistry() async {
     try {
       await registry.load();
