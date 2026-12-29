@@ -147,7 +147,7 @@ class App:
         self.load()
         with tempfile.TemporaryDirectory() as folder:
             tmp=Path(folder)/'draft'
-            shutil.copytree(ROOT,tmp,ignore=shutil.ignore_patterns('.git','_site','__pycache__'))
+            shutil.copytree(ROOT,tmp,ignore=shutil.ignore_patterns('.git','.local','_site','__pycache__'))
             paths=stage(tmp,self.pending)
             summary='\n'.join(f"{op} {d['metadata']['name']} v{d['version']} · {m['changelog']}" for op,d,m in self.pending)
             if not messagebox.askyesno('确认公开至 GitHub',summary+'\n\n'+'\n'.join(paths)+'\n\n已核对预览，拥有分发授权，不含患者资料、密钥或私人信息？'):self.msg.set('已取消，尚未提交');return

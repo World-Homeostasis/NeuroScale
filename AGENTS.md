@@ -1,6 +1,8 @@
 # NeuroScale 开工入口
 
-先读 [AGENT_CONTEXT.md](AGENT_CONTEXT.md)，按用户动作找到入口、下游和测试。
+接手时先读 [HANDOFF.md](HANDOFF.md)，确认仓库、版本和发布边界。本机已有工作区若存在 `.local/LOCAL.md`，可查看本地材料清单，勿将其提交。
+
+再读 [AGENT_CONTEXT.md](AGENT_CONTEXT.md)，按用户动作找到入口、下游和测试。
 
 1. 先查分支、提交、工作树差异和未跟踪文件。保护在途工作，确认改动和构建使用同一份源码。
 2. 复用已有组件、方法和业务规则。独立职责先评估边界，避免一律塞进 main.dart、workflow.dart 或 survey.dart，也不按行数拆文件。

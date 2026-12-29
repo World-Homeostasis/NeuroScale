@@ -1,5 +1,7 @@
 # NeuroScale
 
+[项目交接与验证](HANDOFF.md) · [Agent 工作约定](AGENTS.md)
+
 NeuroScale 是一款可以离线使用的 Android 量表评分与随访记录工具。你可以直接打开量表完成一次评分，也可以把多次评估保存在同一份档案里，查看分数趋势，逐题比较两次作答的差异。
 
 [下载安装包](https://github.com/World-Homeostasis/NeuroScale/releases) · [使用与维护手册](docs/维护手册.md) · [更新日志](CHANGELOG.md)
@@ -55,7 +57,7 @@ flutter test --no-pub -r expanded
 flutter build apk --release --target-platform android-arm64 --no-pub
 ~~~
 
-本地输出为 `build/app/outputs/flutter-apk/app-release.apk`，仅 ARM64，最低 Android 10。当前 release 配置使用本机调试证书。覆盖安装前核对包名和原签名，避免因卸载丢失数据。以上命令不会提交或发布。自动发布应用与发布量表是两个独立操作，涉及联网和仓库写入，详见[工具与风险](tools/README.md)。
+本地输出为 `build/app/outputs/flutter-apk/app-release.apk`，仅 ARM64，最低 Android 10。自 1.0.1+20 起，release 构建使用独立 Release 证书，签名材料由发布者在仓库外配置。1.0.0+19 及以前的调试签名包无法直接覆盖升级。覆盖安装前核对包名和原签名，避免因卸载丢失数据。以上命令不会提交或发布。自动发布应用与发布量表是两个独立操作，涉及联网和仓库写入，详见[工具与风险](tools/README.md)。
 
 ### 从哪里开始读
 

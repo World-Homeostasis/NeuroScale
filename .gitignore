@@ -73,3 +73,9 @@ __pycache__/
 
 .kotlin/
 *.sha256
+
+# Machine-specific handoff files and signing material
+/.local/
+password.txt
+*.nsb
+*.nsd

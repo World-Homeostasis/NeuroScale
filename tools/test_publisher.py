@@ -1,7 +1,7 @@
 from publisher import *
 with tempfile.TemporaryDirectory() as temp:
     p=Path(temp)/'draft'
-    shutil.copytree(ROOT,p,ignore=shutil.ignore_patterns('.git','_site','__pycache__'))
+    shutil.copytree(ROOT,p,ignore=shutil.ignore_patterns('.git','.local','_site','__pycache__'))
     d=read(p/'examples/demo.json')
     d['scale_id']='fiction'
     def change(mode,n):

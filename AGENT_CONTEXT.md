@@ -6,7 +6,7 @@
 2. 先查下方动作索引、相关实现与测试，再查 [维护手册](docs/维护手册.md) 和 [已知风险](docs/TECH_DEBT.md)。旧版资料见 [历史交接](docs/AGENT_HANDOFF.md)。代码描述现状，新的业务要求需单独确认。
 3. 保护设备密钥、迁移中间态、版本定义、提交时快照、冻结触发器、修订关系和导出字段。禁止清库绕过错误、用新表重算旧报告或在仓库留下真实数据与签名材料。
 4. 已装依赖时跑 `flutter analyze --no-pub`、`dart analyze`、`flutter test --no-pub -r expanded`。详见[验证入口](#验证入口)。打包、推送、发布分开确认。
-5. 1.0.0+19 从空库启动，0.9.x 已落库的定义、偏好及组合原样使用。先核对 [量表库规范](https://github.com/World-Homeostasis/NeuroScale-Library/blob/main/docs/FORMAT_SPEC.md)。本地私有定义和备份不得提交。跨设备签名连续性仍需独立处理。
+5. 1.0.0+19 从空库启动，0.9.x 已落库的定义、偏好及组合原样使用。先核对 [量表库规范](https://github.com/World-Homeostasis/NeuroScale-Library/blob/main/docs/FORMAT_SPEC.md)。本地私有定义和备份不得提交。1.0.1+20 起采用独立 Release 证书，换机发布须沿用原密钥，见[当前交接](HANDOFF.md)。
 
 ## 目录与数据流
 
@@ -35,7 +35,7 @@ Home → library → quick → Survey ↔ Session → 内存报告 → 可选 st
 |---|---|---|---|
 | 冷启动、开屏密码、指纹 | main.dart main/launch、lock.dart initialize/enter、starter.dart editPassword | app_lock.dart open/verify/configure → DeviceKey.kt transform、protected.dart keyed/changePassword。后台满 60 秒返回仅重新验证 | lock、app_lock、starter、v04 |
 | 加表、升级或固定版本 | library_entry.dart acquisition/importSelected、store.dart installCollection/publish/active/activate、rounds.dart selectVersion | 资源声明、旧版本、active.*、pack.ns_mg、停用偏好和目录顺序 | empty_library、starter、guided、core、v04 |
-| 搜索、置顶、分类、参考文献 | workflow.dart library/scaleCard、catalog.dart catalogView/matchesScale/shelves、references.dart relatedReading | main.dart reload 和 ui.advanced，theme.dart categoryAccent 管颜色，components.dart 提供公共卡、标签和空态 | catalog、whole_view、references、ui |
+| 搜索、置顶、分类、参考文献 | workflow.dart library/scaleCard、catalog.dart catalogView/matchesScale/shelves、references.dart showReferences | main.dart reload 和 ui.advanced，theme.dart categoryAccent 管颜色，components.dart 提供公共卡、标签和空态 | catalog、whole_view、references、ui |
 | 直接评估、取消关联 | rounds.dart quick、survey.dart finish/report → workflow.dart pickPatient/start | 取消后可带回原会话，确认后在同一事务创建和提交。view.single 仅影响新会话 | whole_view、v04、ui |
 | 题型、条件、缺失和得分 | definition.dart、capabilities.dart → session.dart visible/conflict/canSubmit/calculate | survey.dart entry、Reading、manualForm、manualBody、报告、对比、字典和导出 | core、platform、common、guided、midas_completion、platform_v2、source_contract |
 | 导入、自建、复制、分部 | library_entry.dart importSelected、exchange.dart parseCollection、editor.dart | capabilities.dart 统一校验 rating_form，验证 rating_form_test、content_ui_test |
@@ -50,7 +50,7 @@ Home → library → quick → Survey ↔ Session → 内存报告 → 可选 st
 
 | 版本轴 | 现状与约束 |
 |---|---|
-| 应用与 Android | pubspec.yaml 的 1.0.0 为 versionName，+19 为 versionCode。registry.dart 的 appVersion 用于 min_app 比较，tools/release.py 依赖精确声明。更新按构建号比较 |
+| 应用与 Android | 交接时 pubspec.yaml 的 1.0.2 为 versionName，+21 为 versionCode。registry.dart 的 appVersion 用于 min_app 比较，tools/release.py 依赖精确声明。更新按构建号比较 |
 | 量表与目录 | schema_version=1 或 2 表示格式。内容 version 是每个 scale_id 的独立正整数。registry_version=1 是订阅目录协议。来源 ID 与地址参与本地映射，版本不参与本地 ID 派生 |
 | 引擎与交换 | Session.start 和修订按定义格式 1 或 2 写 engine=3 或 4。结构化研究导出 format=1。二者与数据库版本无联动 |
 | 本机和可移植数据 | Store.schemaVersion 与 snapshot.schema 均为 3。AppLock 的设备记录 v=1，Vault 的 NSB 头版本 1，应用补丁 NSD1 各有独立协议 |
@@ -59,7 +59,7 @@ Home → library → quick → Survey ↔ Session → 内存报告 → 可选 st
 
 - 旧库 v1 迁移按定义中的标识和版本复原版本关联并比对历史定义，v2 直接进入 upgrade3。freeze 阻止更新已提交记录，frozen_definition 阻止更新定义，keep_definition 防删除定义。restore 在事务内临时移除后重建删除保护，核查外键、完整性、定义和结果存在性。见 store.dart、platform、core、followup。
 - correct 为修订保留原评估时间和版本，one_revision 限制同一父记录的子记录。普通修订提交才建立替代关系，补录修订即时提交。作废记 changes。历史按 body.scale、body.result 读取。manualBody 要求来源与至少一个实际值，结果标记不完整，手填总分与维度独立保存。见 05ca4bb、3c5305c。
-- 可见条件只能依赖前置单选。隐藏时保留旧答案但不计分，重新显示时核对恢复提示。缺失维度可为空，0 是有效值。grade 使用等级文字，dimensions_only 不产生总分。失效条件及旧草稿见 platform、core。旧版例外和历史范围见[历史交接](docs/AGENT_HANDOFF.md#必须保留的具体行为)，疑点见[技术债](docs/TECH_DEBT.md)。
+- 可见条件只能依赖前置单选。隐藏时保留旧答案但不计分，重新显示时核对恢复提示。缺失维度可为空，0 是有效值。grade 使用等级文字，dimensions_only 不产生总分。失效条件及旧草稿见 platform、core。旧版行为只作[历史查证](docs/AGENT_HANDOFF.md)，不要恢复已移除的专属分支，疑点见[技术债](docs/TECH_DEBT.md)。
 - 388b601 引入加密与组合。d88228a 将开屏认证与随机库密钥分离。迁移时先校验旧口令，写入并回读设备记录，再以 migrating 支持中断重试。旧明文库、内部副本与可移植备份走不同路径。设备记录不在七表内。不可用密码失败作为重建依据。
 - d61bd12 引入订阅，3a11dd5 的定期同步已由 fdfa096 改为手动。load 不联网，有旧目录和安装摘要时可补齐 net.origin 映射。refreshAll 有启用源且全部成功才更新 net.last。改 URL 影响来源隔离。仅在本地 ID、版本、来源及安装摘要匹配时恢复原始 ID。缺少来源证据时继续使用原有本地键。
 - aa5011b 引入断点和增量。网络中断与补丁不适用分别处理。补丁合成后还要检查完整包，再由原生端校验包名、版本和签名。发布标签与更新清单可处在不同提交，见 74c8f82。
