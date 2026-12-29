@@ -5,7 +5,7 @@ from tkinter import Tk,simpledialog,messagebox
 root=Path(__file__).resolve().parents[1]
 os.chdir(root)
 repo='World-Homeostasis/NeuroScale'
-expected='2ae800649cc84f3e16c867375bfcc3f46fca2f3e18e101ede8d2e5002234e267'
+expected='f4bd75118f6516ba0187622a71ac77d03f510198fb207063fd7c7b21c13cc960'
 def run(*args,read=False):
     p=subprocess.run([shutil.which(str(args[0])) or args[0],*args[1:]],check=True,stdout=subprocess.PIPE if read else None)
     return p.stdout.decode('utf8','replace').strip() if read else ''
@@ -39,7 +39,7 @@ def publish(version,notes,files):
     tag='v'+version
     run('git','tag',tag)
     run('git','push','--atomic','origin','main','refs/tags/'+tag)
-    run('gh','release','create',tag,apk,*patches,'--repo',repo,'--verify-tag','--prerelease','--title','NeuroScale '+version+' · ARM64 内测','--notes',notes+'\nAndroid 10+ ARM64 · 调试签名 · 仅限虚构数据验证，不用于临床。\n\n**APK SHA-256**\n\n    '+digest)
+    run('gh','release','create',tag,apk,*patches,'--repo',repo,'--verify-tag','--prerelease','--title','NeuroScale '+version+' · ARM64 内测','--notes',notes+'\nAndroid 10+ ARM64 · Release 签名 · 仅限虚构数据验证，不用于临床。\n\n**APK SHA-256**\n\n    '+digest)
     # Publish the small anonymous feed only after the APK upload succeeds.
     remote=json.loads(run('gh','release','view',tag,'--repo',repo,'--json','assets,isDraft',read=True))
     if remote['isDraft']:raise ValueError('发布仍是草稿')

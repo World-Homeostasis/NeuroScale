@@ -29,15 +29,24 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        create("release") {
+            val dir = file(System.getProperty("user.home")).resolve(".android/neuroscale-release")
+            storeFile = dir.resolve("release.p12")
+            storeType = "PKCS12"
+            keyAlias = "neuroscale"
+            storePassword = dir.resolve("password.txt").takeIf { it.isFile }?.readText()?.trim()
+            keyPassword = storePassword
+        }
+    }
+
     buildTypes {
         release {
             ndk {
                 abiFilters.clear()
                 abiFilters.add("arm64-v8a")
             }
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("release")
         }
     }
 }

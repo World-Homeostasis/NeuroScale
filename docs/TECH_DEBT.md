@@ -8,7 +8,7 @@
 | 06 · 已修复 | MIDAS v3 两个附加测量值曾允许 93 和 11 | 两条路径均复现。历史已提交结果不重算 | 1.0.0 的 accepts 和 Reading 检查上限。source_contract 覆盖 92/93、10/11、结果及导出。旧草稿越界要核对后再提交 |
 | 04 · 持续回归 | net_ 本地键继续隔离来源，安装另存 net.origin 映射 | 旧目录及摘要齐全才能补齐。已删源又无映射时，不猜原 ID | registry 和 source_contract 验证多来源、旧库补齐、移除来源、活动版本、偏好和冲突。改地址仍视作新源 |
 | 03 · 持续回归 | 旧定义依赖特定分组和 UN 提示，新格式 2 显式声明 | 旧内容通过规范化摘要匹配，复制编辑时将相应规则写入新定义。外部手改格式 1 不自动继承 | guided、platform_v2、midas_completion 验证分支清分、原因、编辑保留和伪造 ID。新定义请使用声明式规则 |
-| 09 · P1 | android/app/build.gradle.kts 的 release 使用 debug 签名。tools/release.py 的 package 检验证书，MainActivity.kt 的 install 比较安装包和当前签名及构建号 | 配置已核实。换机重建可能无法覆盖。跨设备故障未复现，本机同证书不证明能跨机 | 发布前比对公开证书指纹、包名和构建号。在专用 ARM64 设备验证升级。单独规划签名连续性，禁止复制密钥到仓库或用卸载绕过 |
+| 09 · P1 | 1.0.0+19 使用 Debug 证书，后续 Release 使用独立证书 | 旧版不能直接覆盖升级，应用内校验也会拒绝异签名包 | 发布前验证备份恢复和迁移流程，保留旧版与原数据 |
 | 11 · 已修复 | 旧库依赖默认种子。移除后曾出现延迟开库导致临时文件句柄未释放 | 1.0.0 在临时库执行一次真实查询。空库、全部停用和缺失组合成员有独立入口或提示 | empty_library 覆盖 SQLCipher 空库重开、目录恢复、损坏引用回滚、批量导入冲突和全部停用。组合成员丢失时仍需恢复或编辑 |
 | 07 · P2 | tools/release.py 的 main 按精确文本替换 lib/registry.dart 的 appVersion。引号或空格改变即可失配 | 文本依赖已核实，脚本有写后检查。未试跑发布。test/fixes_070_test.dart 核对当前值 | 在临时字符串样例验证匹配次数和目标值，未来让版本来源单一。不要用真实发布来测试替换 |
 | 08 · P2 | android/.gitignore 排除了 gradlew、gradlew.bat、gradle/wrapper/gradle-wrapper.jar，仅跟踪 wrapper 属性。可用 git check-ignore 和 git ls-files 核实 | 本地现成启动文件可用，全新克隆能否自动补齐未验证 | 在无缓存的隔离环境按锁文件构建，对照 Gradle 9.5.0 与校验值，确认 Flutter 工具生成行为后决定是否纳入版本管理 |
