@@ -3,6 +3,8 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:neuroscale/catalog.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:neuroscale/survey.dart';
 import 'package:neuroscale/store.dart';
 import 'package:neuroscale/registry.dart';
 import 'package:drift/native.dart';
@@ -14,6 +16,23 @@ import '../tools/check_vectors.dart';
 
 void main() {
   final file = File('../NeuroScale-Library/examples/paper.json');
+  testWidgets('报告明确区分均分、条目数量及只记录的边长', (t) async {
+    final db = Store(NativeDatabase.memory());
+    addTearDown(db.close);
+    final d = parseDefinition(file.readAsStringSync());
+    final s = Session.start(d)
+      ..answers.addAll({'pattern': 'yes', 'red': 6, 'blue': 4, 'size': 20});
+    s.data['result'] = s.calculate();
+    await t.pumpWidget(
+      MaterialApp(
+        home: Survey(db, '', temporary: d, resume: {'session': s}),
+      ),
+    );
+    await t.pumpAndSettle();
+    expect(find.text('评估报告 · 每题均分 3.67'), findsOneWidget);
+    expect(find.text('量表条目'), findsOneWidget);
+    expect(find.text('仅记录'), findsOneWidget);
+  }, skip: !file.existsSync());
   test('格式 2 从订阅安装到提交、备份、修订全程保持声明与分数', () async {
     final db = Store(NativeDatabase.memory());
     addTearDown(db.close);
