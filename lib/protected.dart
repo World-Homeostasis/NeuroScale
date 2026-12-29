@@ -30,7 +30,7 @@ Store keyed(File file, String pass) {
   }
 }
 
-Future<Store> unlockDatabase(Directory dir, String pass, Json demo) async {
+Future<Store> unlockDatabase(Directory dir, String pass, Json? demo) async {
   final secure = File('${dir.path}/neuroscale.secure');
   final plain = File('${dir.path}/neuroscale.db');
   final staging = File('${secure.path}.staging');
@@ -47,15 +47,11 @@ Future<Store> unlockDatabase(Directory dir, String pass, Json demo) async {
     if (staging.existsSync()) staging.deleteSync();
     final tmp = keyed(staging, pass);
     try {
-      if (original != null && (original['versions'] as List).isNotEmpty) {
-        await tmp.restore(original);
-      }
-      await tmp.publish(demo);
-      if (original != null &&
-          (original['versions'] as List).isEmpty &&
-          (original['patients'] as List).isNotEmpty) {
-        throw StateError('原库缺少定义');
-      }
+      // A patient-only snapshot is valid. Restore still checks every version reference.
+      // Drift 延迟初始化。没有种子表时也要在关闭临时库前实际建表并接管句柄。
+      await tmp.rows('SELECT 1 FROM versions LIMIT 1');
+      if (original != null) await tmp.restore(original);
+      if (demo != null) await tmp.publish(demo);
     } finally {
       await tmp.close();
     }
@@ -101,7 +97,7 @@ Future<Store> unlockDatabase(Directory dir, String pass, Json demo) async {
   }
   final opened = keyed(secure, pass);
   try {
-    await opened.publish(demo);
+    if (demo != null) await opened.publish(demo);
     if (prior != null) {
       final next = await opened.snapshot();
       for (final t in Store.tables) {

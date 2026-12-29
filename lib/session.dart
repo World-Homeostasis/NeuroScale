@@ -9,7 +9,7 @@ class Session {
   Session(this.data);
   factory Session.start(Json d, {bool whole = true}) => Session({
     'scale': d,
-    'engine': 3,
+    'engine': d['schema_version'] == 2 ? 4 : 3,
     'answers': <String, dynamic>{},
     'notes': <String, dynamic>{},
     'index': 0,
@@ -34,24 +34,42 @@ class Session {
 
   List<Json> get missing =>
       visible.where((q) => !accepts(q, answers[q['id']])).toList();
-  // 当前按本地 ID 检查两对天数。订阅映射后的覆盖范围待验证。
-  String? get conflict {
-    if (scale['scale_id'] != 'ns_midas') return null;
-    for (final i in [1, 3]) {
-      final a = answers['d$i'], b = answers['d${i + 1}'];
-      if (a is int && b is int && a + b > 92) {
-        return i == 1 ? '工作或上学两项合计超过 92 天，请核对重复计日' : '家务两项合计超过 92 天，请核对重复计日';
+  String? get conflict => constraintConflict(scale, visible, answers);
+  String? group(Json q) {
+    final value = answers[q['id']];
+    if (value != null) {
+      for (final g in optionGroups(scale, q)) {
+        if (g['options'].contains(value)) return g['id'];
       }
     }
-    return null;
+    return legacyMeal(scale, q) ? data['mealBranch'] : data['groups']?[q['id']];
   }
 
-  bool get canSubmit =>
-      conflict == null &&
-      (missing.isEmpty ||
-          (scale['missing_value_policy'] == 'allow_incomplete' &&
-              missing.length < visible.length &&
-              missing.every((q) => reasons.contains(omissions[q['id']]))));
+  void switchGroup(Json q, String next) {
+    if (group(q) == next) return;
+    check(optionGroups(scale, q).any((g) => g['id'] == next), '未知分支');
+    answers.remove(q['id']);
+    omissions.remove(q['id']);
+    if (legacyMeal(scale, q)) {
+      data['mealBranch'] = next;
+    } else {
+      (data['groups'] ??= <String, dynamic>{})[q['id']] = next;
+    }
+  }
+
+  bool get canSubmit {
+    final unanswered = missing;
+    return conflict == null &&
+        (unanswered.isEmpty ||
+            (scale['missing_value_policy'] == 'allow_incomplete' &&
+                unanswered.length < visible.length &&
+                unanswered.every(
+                  (q) =>
+                      answers[q['id']] == null &&
+                      allowedReasons(q).contains(omissions[q['id']]),
+                )));
+  }
+
   Json calculate() {
     if (!rules.containsKey(scale['scoring_rules']) ||
         !policies.containsKey(scale['missing_value_policy'])) {
@@ -73,9 +91,11 @@ class Session {
           raw = choice;
           label = "$choice ${q['unit']}";
         } else if (measured(q)) {
-          raw = (q['bands'] as List).lastWhere(
-            (r) => choice >= r['min'],
-          )['score'];
+          if (q['scored'] != false) {
+            raw = (q['bands'] as List).lastWhere(
+              (r) => choice >= r['min'],
+            )['score'];
+          }
           label = "$choice ${q['unit']}";
         } else if (k == 'multi') {
           final picked = os.where((o) => choice.contains(o['id'])).toList();
@@ -123,7 +143,8 @@ class Session {
             : null,
       });
     }
-    final complete = blocked.isEmpty && conflict == null;
+    final valid = conflict == null;
+    final complete = blocked.isEmpty && valid;
     final sum = points.fold<int>(0, (a, b) => a + b);
     // 分级和仅维度不产生数值总分，均值分母只计入实际有分值的题。
     final num? total = !complete || points.isEmpty
@@ -140,7 +161,7 @@ class Session {
       'dimensions': {
         if (!isGrade(scale))
           for (final d in scale['dimensions'])
-            d: blocked.contains(d) || conflict != null ? null : sums[d],
+            d: blocked.contains(d) || !valid ? null : sums[d],
       },
       'total': total,
     };

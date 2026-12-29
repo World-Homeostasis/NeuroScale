@@ -320,7 +320,7 @@ class _SurveyState extends State<Survey> {
   void locateMissing() {
     final next =
         s.missing
-            .where((q) => !reasons.contains(s.omissions[q['id']]))
+            .where((q) => !allowedReasons(q).contains(s.omissions[q['id']]))
             .firstOrNull ??
         s.missing.firstOrNull;
     final target = anchors[next?['id']]?.currentContext;
@@ -407,25 +407,16 @@ class _SurveyState extends State<Survey> {
       }
     }
 
-    // 旧版 NIHSS 的 UN 是特定题目的缺失提示。ALS 第五题两组选项共用一个答案位置。
     final guided = isGuided(s.scale);
-    final un =
-        guided &&
-        s.scale['scale_id'] == 'ns_nihss' &&
-        const {
-          'arm_l',
-          'arm_r',
-          'leg_l',
-          'leg_r',
-          'ataxia',
-          'dysarthria',
-        }.contains(id);
-    final meals = guided && s.scale['scale_id'] == 'ns_als' && id == 'meals';
-    final branch = meals && answered ? value[0] : s.data['mealBranch'];
-    final options = choices(
-      s.scale,
-      q,
-    ).where((o) => !meals || (branch != null && o['id'].startsWith(branch)));
+    final groups = optionGroups(s.scale, q);
+    final branch = groups.isEmpty ? null : s.group(q);
+    final options = choices(s.scale, q).where(
+      (o) =>
+          groups.isEmpty ||
+          groups.any(
+            (g) => g['id'] == branch && g['options'].contains(o['id']),
+          ),
+    );
     final detail = guided ? q['help'] as String : explain(s.scale, q);
     final accentColor = answered
         ? pal.success
@@ -573,13 +564,11 @@ class _SurveyState extends State<Survey> {
                                 isExpanded: true,
                                 value: s.omissions[id],
                                 items: [
-                                  for (final reason in reasons)
+                                  for (final reason in allowedReasons(q))
                                     DropdownMenuItem(
                                       value: reason,
                                       child: Text(
-                                        un && reason == '无法评估'
-                                            ? 'UN · 无法评估'
-                                            : reason,
+                                        reasonText(s.scale, q, reason),
                                       ),
                                     ),
                                 ],
@@ -638,7 +627,9 @@ class _SurveyState extends State<Survey> {
                       const SizedBox(height: 14),
                     ],
                     if (compact &&
-                        (guided || isParkinsonPart(s.scale)) &&
+                        (guided ||
+                            isParkinsonPart(s.scale) ||
+                            s.scale['schema_version'] == 2) &&
                         q['help'] != null)
                       Padding(
                         padding: const EdgeInsets.only(bottom: 8),
@@ -646,7 +637,9 @@ class _SurveyState extends State<Survey> {
                       ),
                     if (compact && measured(q)) ...[
                       Text(
-                        "单位 · ${q['unit']}",
+                        kindOf(q) == 'count'
+                            ? "单位 · ${q['unit']}"
+                            : "${measurementHint(q)}${q['scored'] == false ? ' · 仅记录' : ''}",
                         style: TextStyle(
                           fontSize: 12.5,
                           color: cs.onSurfaceVariant,
@@ -654,27 +647,18 @@ class _SurveyState extends State<Survey> {
                       ),
                       const SizedBox(height: 6),
                     ],
-                    if (meals) ...[
+                    if (groups.isNotEmpty) ...[
                       Wrap(
                         spacing: 8,
+                        runSpacing: 8,
                         children: [
-                          for (final key in ['a', 'b'])
+                          for (final g in groups)
                             ChoiceChip(
-                              label: Text(
-                                key == 'a' ? '5a · 餐具操作' : '5b · 胃造瘘操作',
-                              ),
-                              selected: branch == key,
+                              label: Text(g['label']),
+                              selected: branch == g['id'],
                               showCheckmark: false,
-                              onSelected: (_) {
-                                if (branch != key) {
-                                  change(() {
-                                    // 分支互斥，旧答案与缺失原因都不能带入另一组。
-                                    s.answers.remove(id);
-                                    s.omissions.remove(id);
-                                    s.data['mealBranch'] = key;
-                                  });
-                                }
-                              },
+                              onSelected: (_) =>
+                                  change(() => s.switchGroup(q, g['id'])),
                             ),
                         ],
                       ),
@@ -809,12 +793,10 @@ class _SurveyState extends State<Survey> {
                         isExpanded: true,
                         value: s.omissions[id],
                         items: [
-                          for (final reason in reasons)
+                          for (final reason in allowedReasons(q))
                             DropdownMenuItem(
                               value: reason,
-                              child: Text(
-                                un && reason == '无法评估' ? 'UN · 无法评估' : reason,
-                              ),
+                              child: Text(reasonText(s.scale, q, reason)),
                             ),
                         ],
                         onChanged: (v) => change(() => s.omissions[id] = v),
@@ -1002,7 +984,7 @@ class _SurveyState extends State<Survey> {
                                 ),
                               )
                             else if (s.conflict != null)
-                              const MetaPill('请核对天数')
+                              const MetaPill('请核对输入')
                             else if (missing == 0)
                               MetaPill(
                                 isGrade(s.scale)
@@ -1135,19 +1117,12 @@ class _SurveyState extends State<Survey> {
                             ),
                           ],
                         ),
-                        if (isStarter(s.scale)) ...[
+                        if (isStarter(s.scale) ||
+                            s.conflict != null ||
+                            s.scale['metadata']['warning'] != null) ...[
                           const SizedBox(height: 3),
                           Text(
-                            s.conflict ??
-                                (isCommon(s.scale)
-                                    ? (s.scale['metadata']['warning'] ==
-                                              '个人练习，非正式译本。仅限虚构数据。'
-                                          ? '选择符合的等级'
-                                          : s.scale['metadata']['warning'] ??
-                                                '按条目说明录入')
-                                    : scoreSheet(s.scale)
-                                    ? '请按院内原表录入各项分数，不可评项请留缺失'
-                                    : '2019 中国共识表 1 · 仅计算分数'),
+                            s.conflict ?? ratingHint(s.scale),
                             style: TextStyle(
                               fontSize: 11.5,
                               color: cs.onSurfaceVariant,
@@ -1281,7 +1256,9 @@ class _ReadingState extends State<Reading> {
                     )
                 ? k == 'count'
                       ? '请输入 0 至 ${q["maximum"]} 的整数'
-                      : '请检查格式及下限'
+                      : measured(q)
+                      ? measurementHint(q)
+                      : '请检查格式'
                 : null,
           ),
           onChanged: update,
@@ -1305,7 +1282,7 @@ class _ReadingState extends State<Reading> {
                 tick?.cancel();
                 watch.stop();
                 ctrl.text = (watch.elapsedMilliseconds / 1000).toStringAsFixed(
-                  2,
+                  q['integer_only'] == true ? 0 : q['precision'] ?? 2,
                 );
                 update(ctrl.text);
               } else {

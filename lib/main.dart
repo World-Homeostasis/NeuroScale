@@ -1,4 +1,4 @@
-// 入口先展示设备解锁页。数据库、偏好和路由由本库与五个 part 共享。
+// 入口先展示设备解锁页。数据库、偏好和路由由本库与各 part 共享。
 import 'catalog.dart';
 import 'registry.dart';
 import 'update.dart';
@@ -29,6 +29,7 @@ import 'package:drift/native.dart';
 import 'app_lock.dart';
 
 part 'lock.dart';
+part 'library_entry.dart';
 part 'starter.dart';
 part 'workflow.dart';
 part 'rounds.dart';
@@ -424,6 +425,7 @@ class _HomeState extends State<Home> {
   }
 
   List<Json> patients = [], records = [];
+  bool catalogReady = false;
   Json? scale;
   List<Json> scales = [];
   Future<void> guard(Future<void> Function() action) async {
@@ -453,7 +455,7 @@ class _HomeState extends State<Home> {
     Json? draft,
   }) async {
     final Json? d = load
-        ? await readPackage()
+        ? await importSelected()
         : await Navigator.push<Json>(
             context,
             MaterialPageRoute(
@@ -535,6 +537,7 @@ class _HomeState extends State<Home> {
   }
 
   Future<void> exportScale(Json d) async {
+    d = registry.portable(d);
     final saved = await writeFile(
       '${d["scale_id"]}-v${d["version"]}.scale.json',
       packageText(d),
@@ -586,10 +589,10 @@ class _HomeState extends State<Home> {
     selected = patients.where((p) => p['id'] == selected?['id']).firstOrNull;
     records = await db.records();
     scales = await db.catalog();
-    scale = scales.firstWhere(
-      (d) => d['scale_id'] == scale?['scale_id'],
-      orElse: () => scales.first,
-    );
+    scale =
+        scales.where((d) => d['scale_id'] == scale?['scale_id']).firstOrNull ??
+        scales.firstOrNull;
+    catalogReady = true;
     if (mounted) setState(() {});
   }
 
@@ -784,7 +787,11 @@ class _HomeState extends State<Home> {
             ),
           ),
         ],
-        if (tab == 1 && scale != null) library(),
+        if (tab == 1 && catalogReady)
+          if (scales.isEmpty || available.isEmpty && group != '已停用')
+            acquisition()
+          else
+            library(),
         if (tab == 0) ...[
           const SizedBox(height: 12),
           Row(
@@ -1094,7 +1101,7 @@ class _HomeState extends State<Home> {
           titleSpacing: 8,
           title: Text(['患者', '量表库', '评估记录'][tab]),
           actions: [
-            if (tab == 1 && advanced)
+            if (tab == 1 && advanced && available.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(right: 4),
                 child: FilledButton.tonalIcon(
@@ -1110,18 +1117,13 @@ class _HomeState extends State<Home> {
                   ),
                   label: const Text('量表中心', style: TextStyle(fontSize: 13)),
                   icon: const Icon(Icons.cloud_download_outlined, size: 18),
-                  onPressed: () async {
-                    await Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => CenterPage(registry)),
-                    );
-                    await reload();
-                  },
+                  onPressed: () => guard(openCenter),
                 ),
               ),
             IconButton(
               onPressed: () async {
                 await context.push('/settings');
+                await registry.load();
                 if (!advanced) group = '全部';
                 currentVisit = null;
                 disease = null;

@@ -105,14 +105,21 @@ extension _Rounds on _HomeState {
             if (e.key.startsWith('run.')) jsonDecode(e.value) as Json,
         ].where((r) => p == null || r['patient'] == p['id']).toList()
         ..sort((a, b) => b['time'].compareTo(a['time']));
+  String memberLabel(String id) {
+    final d = scales.where((s) => s['scale_id'] == id).firstOrNull;
+    if (d == null) return '缺少量表 · $id';
+    return titleOf(d) + (prefs['off.$id'] == '1' ? '（已停用）' : '');
+  }
+
   List<Json> members(Json pack) => [
     for (final id in pack['ids'])
       available.firstWhere(
         (d) => d['scale_id'] == id,
-        orElse: () => throw StateError('组合中有已停用的量表，请先恢复或编辑组合'),
+        orElse: () => throw StateError('组合成员缺失或已停用，请先导入、恢复或编辑组合'),
       ),
   ];
   Future<void> repeat(Json? p, Json pack) async {
+    check(pack['ids'] is List && pack['ids'].isNotEmpty, '请先为组合添加量表');
     final d = members(pack).first;
     if (p == null) {
       await pickPatient(d, pack: pack);
@@ -144,10 +151,7 @@ extension _Rounds on _HomeState {
             ListTile(
               title: Text(pack['name']),
               subtitle: Text(
-                [
-                  for (final i in pack['ids'])
-                    titleOf(scales.firstWhere((s) => s['scale_id'] == i)),
-                ].join(' → '),
+                [for (final i in pack['ids']) memberLabel(i)].join(' → '),
               ),
               leading: const Icon(Icons.play_circle),
               onTap: () => Navigator.pop(c, ('use', pack)),
@@ -194,9 +198,7 @@ extension _Rounds on _HomeState {
                 for (final (n, id) in ids.indexed)
                   ListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: Text(
-                      "${n + 1}. ${titleOf(scales.firstWhere((d) => d['scale_id'] == id))}",
-                    ),
+                    title: Text("${n + 1}. ${memberLabel(id)}"),
                     leading: IconButton(
                       icon: const Icon(Icons.arrow_upward),
                       onPressed: n == 0

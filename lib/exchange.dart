@@ -8,6 +8,20 @@ import 'session.dart';
 import 'store.dart';
 
 const files = MethodChannel('neuroscale/files');
+List<Json> parseCollection(List<int> bytes) {
+  check(bytes.length <= maxBytes, '量表包超过 512 KiB');
+  final value = jsonDecode(utf8.decode(bytes));
+  final items = value is List ? value : [value];
+  check(items.isNotEmpty && items.length <= 100, '一次可导入 1 至 100 份定义');
+  final keys = <String>{};
+  for (final item in items) {
+    check(item is Json, '量表须为对象');
+    validate(item);
+    check(keys.add(versionId(item)), '量表版本重复');
+  }
+  return items.cast<Json>();
+}
+
 Future<Json?> readPackage() async {
   final bytes = await files.invokeMethod<Uint8List>('open');
   if (bytes == null) return null;
@@ -365,7 +379,7 @@ String dictionary(List<Json> records) {
         q['unit'],
         q['dimension'],
         description,
-        '空值非零分，见长表 missing_reason：条件跳过、未记录、${reasons.join('、')}',
+        '空值非零分，见长表 missing_reason：条件跳过、未记录、${allowedReasons(q).join('、')}',
         d['metadata']['direction'],
         rules[d['scoring_rules']],
       ]);

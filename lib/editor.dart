@@ -58,7 +58,7 @@ class _EditorState extends State<Editor> {
       d = widget.draft!;
       return;
     }
-    d = widget.source == null ? blank() : jsonDecode(jsonEncode(widget.source));
+    d = widget.source == null ? blank() : editableDefinition(widget.source!);
     if (widget.copy) {
       d['scale_id'] = 's_${uid()}';
       d['version'] = 1;
@@ -96,6 +96,7 @@ class _EditorState extends State<Editor> {
   );
   // 维度按题目首次出现顺序重建，也会影响高级 JSON 和后续报告顺序。
   void syncDims() {
+    if (d['schema_version'] == 2) return;
     d['dimensions'] = {for (final q in d['items']) q['dimension']}.toList();
   }
 
@@ -343,6 +344,29 @@ class _EditorState extends State<Editor> {
 
   @override
   Widget build(BuildContext context) {
+    // Advanced definitions must round-trip intact. The basic form clears
+    // type-specific fields, so only the lossless JSON editor can edit v2.
+    if (d['schema_version'] == 2) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('高级量表编辑')),
+        body: SafeArea(
+          child: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              Text(titleOf(d), style: Theme.of(context).textTheme.titleLarge),
+              const SizedBox(height: 12),
+              const Text('此表使用格式 2。请在高级 JSON 中编辑，保留分支、约束和维度顺序。'),
+              OutlinedButton(
+                onPressed: advanced,
+                child: const Text('编辑高级 JSON'),
+              ),
+              FilledButton(onPressed: submit, child: const Text('预览发布')),
+              Text(error),
+            ],
+          ),
+        ),
+      );
+    }
     final List items = d['items'], opts = d['response_options'];
     return Scaffold(
       appBar: AppBar(

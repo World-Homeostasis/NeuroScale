@@ -18,7 +18,7 @@ const _ich = ('ICH-APS · 自发性脑出血后院内肺炎风险预测（2014�
 
 // 七张预置的补充引文按版本限定。分部资料按独立 ID 匹配。
 List<String> relatedReading(Json d) {
-  final id = d['scale_id'] as String;
+  final id = legacyId(d) ?? '';
   final paper = _papers[id];
   if (paper != null && (d['version'] == 1 || isGuided(d))) {
     return [

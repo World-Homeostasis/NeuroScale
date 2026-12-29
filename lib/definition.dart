@@ -1,6 +1,10 @@
 // 量表格式入口供本地导入、订阅、编辑和历史恢复共用。变更校验会影响旧定义。
 import 'dart:convert';
 
+import 'package:crypto/crypto.dart';
+part 'legacy_rules.dart';
+part 'capabilities.dart';
+
 typedef Json = Map<String, dynamic>;
 const maxBytes = 524288;
 String versionId(Json d) => "${d['scale_id']}@${d['version']}";
@@ -55,11 +59,15 @@ void validate(Json d) {
       s is String && RegExp(r'^[A-Za-z][A-Za-z0-9_-]{0,63}$').hasMatch(s);
   bool list(dynamic x, int min, int max) =>
       x is List && x.length >= min && x.length <= max;
+  final extended = d['schema_version'] == 2;
   fields(
     d,
-    'schema_version scale_id version metadata language license author references disease_category dimensions response_options items scoring_rules missing_value_policy',
+    'schema_version scale_id version metadata language license author references disease_category dimensions response_options items scoring_rules missing_value_policy${extended ? ' constraints aliases' : ''}',
   );
-  check(d['schema_version'] is int && d['schema_version'] == 1, '仅支持格式版本 1');
+  check(
+    d['schema_version'] is int && (d['schema_version'] == 1 || extended),
+    '不支持的量表格式或必要能力',
+  );
   check(id(d['scale_id']), '量表 ID 须以字母开头，仅支持字母、数字、下划线和连字符，最长 64');
   final v = d['version'];
   check(v is int && v > 0 && v <= 2147483647, '版本必须是正整数');
@@ -121,7 +129,7 @@ void validate(Json d) {
     check(q is Json, '题目格式错误');
     fields(
       q,
-      'id variable title dimension required when reverse options type unit bands side help maximum',
+      'id variable title dimension required when reverse options type unit bands side help maximum${extended ? ' minimum precision integer_only scored option_groups on_group_change allowed_omissions' : ''}',
     );
     final k = q['id'];
     check(id(k) && !seen.containsKey(k), '重复或无效题号 $k');
@@ -164,19 +172,26 @@ void validate(Json d) {
         label(q['unit']) && (kind != 'timer' || q['unit'] == '秒'),
         '需填写单位，计时使用秒',
       );
-      final b = q['bands'];
-      check(list(b, 1, 100), '必须设置数值区间');
-      num? prev;
-      for (final band in b) {
-        check(band is Json, '区间无效');
-        fields(band, 'min score');
-        final low = band['min'];
+      if (extended && q['scored'] == false) {
         check(
-          low is num && low.isFinite && (prev == null || low > prev),
-          '区间下限必须递增',
+          !q.containsKey('bands') && q['minimum'] is num,
+          '仅记录数值需要下限，不应设置计分区间',
         );
-        check(band['score'] is int && band['score'].abs() <= 10000, '区间分值无效');
-        prev = low;
+      } else {
+        final b = q['bands'];
+        check(list(b, 1, 100), '必须设置数值区间');
+        num? prev;
+        for (final band in b) {
+          check(band is Json, '区间无效');
+          fields(band, 'min score');
+          final low = band['min'];
+          check(
+            low is num && low.isFinite && (prev == null || low > prev),
+            '区间下限必须递增',
+          );
+          check(band['score'] is int && band['score'].abs() <= 10000, '区间分值无效');
+          prev = low;
+        }
       }
     }
     final ids = q.containsKey('options') ? options(q['options']) : shared;
@@ -193,6 +208,7 @@ void validate(Json d) {
     );
   }
   check(used.length == dims.length, '存在未使用的维度');
+  if (extended) validateCapabilities(d);
 }
 
 const kinds = {
@@ -216,8 +232,10 @@ String explain(Json d, Json q) {
       choices(d, q).map((o) => o['label']).join('\n')
     else if (k == 'count')
       "填写 0 至 ${q['maximum']} 的整数，单位为${q['unit']}，按实际数量计分"
+    else if (q['scored'] == false)
+      '仅记录，不计分 · ${measurementHint(q)}'
     else if (measured(q))
-      "单位 ${q['unit']} · 按达到的最高下限计分。${(q['bands'] as List).map((b) => "≥${b['min']} → ${b['score']} 分").join('，')}"
+      "${measurementHint(q)} · 按达到的最高下限计分。${(q['bands'] as List).map((b) => "≥${b['min']} → ${b['score']} 分").join('，')}"
     else if (['text', 'date'].contains(k))
       '仅记录，不计分'
     else
@@ -229,17 +247,30 @@ String explain(Json d, Json q) {
   ].join('\n');
 }
 
+String measurementHint(Json q) => [
+  '单位 ${q["unit"]}',
+  '下限 ${q["minimum"] ?? q["bands"]?[0]?["min"] ?? 0}',
+  if (q['maximum'] != null) '上限 ${q["maximum"]}',
+  if (q['integer_only'] == true) '仅整数',
+  if (q['precision'] != null) '最多 ${q["precision"]} 位小数',
+].join(' · ');
+
 bool accepts(Json q, dynamic value) {
   if (value == null) return false;
   if (kindOf(q) == 'count') {
     return value is int && value >= 0 && value <= q['maximum'];
   }
-  // 当前 number 和 timer 仅检查下限等条件。声明的 maximum 是否应生效待验证。
   if (measured(q)) {
-    return value is num &&
-        value.isFinite &&
-        value >= q['bands'][0]['min'] &&
-        (kindOf(q) != 'timer' || value >= 0);
+    if (value is! num ||
+        !value.isFinite ||
+        value < (q['minimum'] ?? q['bands'][0]['min']) ||
+        (kindOf(q) == 'timer' && value < 0) ||
+        (q['maximum'] is num && value > q['maximum']) ||
+        (q['integer_only'] == true && value != value.truncateToDouble())) {
+      return false;
+    }
+    final p = q['precision'];
+    return p == null || value == num.tryParse(value.toStringAsFixed(p));
   }
   if (kindOf(q) == 'multi') {
     return value is List &&
@@ -260,50 +291,3 @@ String? gradeLabel(Json result) {
   final label = result['items'].first['label'] as String?;
   return label?.split(' · ').first;
 }
-
-const commonIds = {
-  'ns_midas',
-  'ns_hy',
-  'ns_mas',
-  'ns_mrs',
-  'ns_gcs',
-  'ns_four',
-  'ns_abcd2',
-  'ns_ich',
-  'ns_aspects',
-  'ns_vasc',
-  'ns_hasbled',
-  'ns_hh',
-  'ns_wfns',
-  'ns_fisher',
-  'ns_mfisher',
-  'ns_hb',
-  'ns_engel',
-};
-// 历史识别依赖 ID、版本及许可前缀。改文案或复制为新 ID 会影响分支、提示和文献。
-bool isGuided(Json d) =>
-    d['version'] == 2 &&
-    const {
-      'ns_als',
-      'ns_mgadl',
-      'ns_qmg',
-      'ns_nihss',
-    }.contains(d['scale_id']) &&
-    d['license'].toString().startsWith('自编中文录分提示');
-bool isCommon(Json d) =>
-    isGuided(d) || d['version'] == 1 && commonIds.contains(d['scale_id']);
-bool isStarter(Json d) =>
-    isGuided(d) ||
-    d['version'] == 1 &&
-        const {
-          ...commonIds,
-          'ns_mgadl',
-          'ns_qmg',
-          'ns_als',
-          'ns_nihss',
-          'ns_ais_aps',
-          'ns_ich_aps_a',
-          'ns_ich_aps_b',
-        }.contains(d['scale_id']);
-bool scoreSheet(Json d) =>
-    isStarter(d) && !isCommon(d) && !d['scale_id'].toString().contains('_aps');

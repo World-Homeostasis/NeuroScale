@@ -495,7 +495,7 @@ class _CenterState extends State<CenterPage> {
               tooltip: '复制为个人量表',
               icon: const Icon(Icons.copy_rounded, size: 20),
               onPressed: () => run(() async {
-                final Json y = jsonDecode(jsonEncode(x));
+                final y = editableDefinition(x);
                 y['scale_id'] = 'copy_${uid()}';
                 y['version'] = 1;
                 y['metadata']['name'] = '${titleOf(x)}（副本）';

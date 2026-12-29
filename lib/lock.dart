@@ -117,15 +117,14 @@ class _PasswordGateState extends State<PasswordGate>
     try {
       await Future<void>.delayed(const Duration(milliseconds: 60));
       if (widget.content == null) {
-        // 练习定义参与旧库兼容，其他预置在开库成功后补齐。
+        // 新库允许为空。旧库的量表定义继续来自数据库快照。
         db = await access.open(
-          jsonDecode(await rootBundle.loadString('assets/demo.scale.json')),
+          null,
           skip || bio ? null : pass,
           useBio: bio,
           enroll: setup && !skip && enroll,
         );
         try {
-          await seedScales(db);
           appDir = widget.dir;
           deviceLock = access;
           await launch();

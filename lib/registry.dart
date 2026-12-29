@@ -10,7 +10,7 @@ import 'store.dart';
 
 const official =
     'https://world-homeostasis.github.io/NeuroScale-Library/index.json';
-const appVersion = '0.9.1';
+const appVersion = '1.0.0';
 const maxIndex = 4194304;
 Uri safeUrl(String raw) {
   final u = Uri.parse(raw);
@@ -25,7 +25,7 @@ Uri safeUrl(String raw) {
 }
 
 bool compatible(Json item) {
-  if (item['schema_version'] != 1) return false;
+  if (![1, 2].contains(item['schema_version'])) return false;
   final min = item['min_app'];
   if (min is! String || !RegExp(r'^\d{1,8}\.\d{1,8}\.\d{1,8}$').hasMatch(min)) {
     return false;
@@ -134,6 +134,7 @@ class Registry {
         : [
             {'url': official, 'enabled': true},
           ];
+    await _backfill();
   }
 
   Future<void> put(String k, String v) async {
@@ -178,6 +179,7 @@ class Registry {
       s['status'] = '连接失败 · 保留缓存 · ${e.runtimeType}';
     }
     await save();
+    if (success) await _backfill();
     return success;
   }
 
@@ -195,6 +197,52 @@ class Registry {
 
   String key(Json s, Json d) =>
       localId(jsonEncode([s['url'], cache(s)?['source_id']]), d);
+  // Preserve the historical local key. Only an installed, hash-matched version
+  // can inherit a source mapping. Local edits and copies remain independent.
+  String _origin(Json s, Json d) => jsonEncode({
+    'source_id': cache(s)!['source_id'],
+    'url': s['url'],
+    'scale_id': d['scale_id'],
+    'version': d['version'],
+    'local_id': key(s, d),
+    'sha256': d['sha256'],
+  });
+
+  Json portable(Json local) {
+    final id = versionId(local);
+    final raw = prefs['net.origin.$id'];
+    if (raw == null) return local;
+    final Json origin = jsonDecode(raw);
+    if (origin['local_id'] != local['scale_id'] ||
+        origin['version'] != local['version'] ||
+        origin['sha256'] != prefs['net.hash.$id'] ||
+        localId(jsonEncode([origin['url'], origin['source_id']]), origin) !=
+            local['scale_id']) {
+      return local;
+    }
+    return {...local, 'scale_id': origin['scale_id']};
+  }
+
+  Future<void> _backfill() async {
+    final missing = prefs.keys
+        .where(
+          (k) =>
+              k.startsWith('net.hash.') &&
+              !prefs.containsKey('net.origin.${k.substring(9)}'),
+        )
+        .toSet();
+    if (missing.isEmpty) return;
+    for (final source in sources) {
+      for (final Json d in cache(source)?['scales'] ?? []) {
+        final local = '${key(source, d)}@${d["version"]}';
+        if (missing.contains('net.hash.$local') &&
+            prefs['net.hash.$local'] == d['sha256']) {
+          await put('net.origin.$local', _origin(source, d));
+        }
+      }
+    }
+  }
+
   Future<Json> preview(Json s, Json d) async {
     check(compatible(d) && d['withdrawn'] == false, '版本不兼容或已下架');
     final bytes = await fetch(d['url'], maxBytes);
@@ -204,8 +252,13 @@ class Registry {
       '文件损坏',
     );
     final x = parseDefinition(utf8.decode(bytes));
-    check(versionId(x) == versionId(d) && titleOf(x) == d['name'], '目录信息不匹配');
-    // 核对原始版本和摘要后才改为来源隔离的本地 ID。依赖原 ID 的特判需另行核对。
+    check(
+      x['schema_version'] == d['schema_version'] &&
+          versionId(x) == versionId(d) &&
+          titleOf(x) == d['name'],
+      '目录信息不匹配',
+    );
+    // 核对原始版本和摘要后才改为来源隔离的本地 ID。旧版规则按定义内容识别。
     x['scale_id'] = key(s, d);
     return x;
   }
@@ -214,13 +267,22 @@ class Registry {
     final x = await preview(s, d);
     final id = key(s, d);
     // 定义、活动版与安装凭据一起落库。提交成功后才更新内存状态。
+    final origin = _origin(s, d);
+    final v = versionId(x);
     await db.transaction(() async {
+      final saved = await db.rows('SELECT v FROM prefs WHERE k=?', [
+        'net.hash.$v',
+      ]);
+      check(saved.isEmpty || saved.single['v'] == d['sha256'], '历史版本被改写');
       await db.publish(x);
+      await db.pref('net.origin.$v', origin);
       await db.activate(id, versionId(x));
       await db.pref('off.$id', '0');
       await db.pref('net.inst.$id', '${d['version']}');
       await db.pref('net.hash.${versionId(x)}', d['sha256']);
     });
+    prefs['net.origin.$v'] = origin;
+    prefs['net.hash.$v'] = d['sha256'];
     prefs['net.inst.$id'] = '${d['version']}';
     prefs['off.$id'] = '0';
   }

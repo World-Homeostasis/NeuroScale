@@ -165,6 +165,15 @@ class Store extends GeneratedDatabase {
     });
   }
 
+  Future<int> installCollection(Iterable<Json> selected) =>
+      transaction(() async {
+        var added = 0;
+        for (final d in selected) {
+          if (await publish(d)) added++;
+        }
+        return added;
+      });
+
   Future<List<Json>> catalog() async => [
     for (final r in await rows('SELECT scale_id FROM scales ORDER BY rowid'))
       await active(r['scale_id']),
@@ -340,7 +349,7 @@ class Store extends GeneratedDatabase {
     check((b['manual'] == true) == (manual != null), '修订类型不一致');
     b.remove('result');
     b['index'] = 0;
-    b['engine'] = 3;
+    b['engine'] = b['scale']['schema_version'] == 2 ? 4 : 3;
     await customStatement(
       'INSERT INTO assessments VALUES(?,?,?,?,?,?,?,?,?,?,?,?)',
       [
@@ -426,7 +435,13 @@ class Store extends GeneratedDatabase {
         '量表版本错误',
       );
     }
-    check((await catalog()).isNotEmpty, '缺少量表');
+    // Zero scales is valid, but every catalog row and assessment must resolve.
+    check(
+      (await rows(
+        'SELECT scale_id FROM scales WHERE NOT EXISTS (SELECT 1 FROM versions v WHERE v.scale_id=scales.scale_id)',
+      )).isEmpty,
+      '量表缺少定义',
+    );
     for (final r in await rows(
       'SELECT a.*,v.definition FROM assessments a JOIN versions v USING(version_id)',
     )) {
@@ -451,12 +466,25 @@ String manualBody(Json d, Json m) {
   final result = s.calculate();
   check(s.conflict == null, s.conflict ?? '');
   final dims = m['dimensions'] ?? {};
+  if (d['schema_version'] == 2) {
+    check(dims.keys.every((key) => d['dimensions'].contains(key)), '未知维度');
+    check(
+      m['total'] == null ||
+          d['scoring_rules'] != 'dimensions_only' &&
+              (d['items'] as List).any(
+                (q) =>
+                    q['scored'] != false &&
+                    !['text', 'date'].contains(kindOf(q)),
+              ),
+      '此量表不生成总分',
+    );
+  }
   if (isGrade(d)) {
     check(
       m['total'] == null && dims.values.every((x) => x == null),
       '分级请直接选择等级',
     );
-  } else if (isCommon(d)) {
+  } else if (isCommon(d) || legacyDays(d)) {
     void checkRange(dynamic v, Iterable<Json> questions) {
       if (v == null) return;
       int low = 0, high = 0;
@@ -465,12 +493,13 @@ String manualBody(Json d, Json m) {
           high += q['maximum'] as int;
           continue;
         }
+        if (legacyDays(d) && kindOf(q) == 'number') continue;
         final scores = choices(d, q).map((o) => o['score'] as int).toList()
           ..sort();
         low += scores.first;
         high += scores.last;
       }
-      if (d['scale_id'] == 'ns_midas') high = 276;
+      if (legacyDays(d)) high = 276;
       check(v is int && v >= low && v <= high, '请输入 $low 至 $high 范围内的整数');
     }
 
@@ -480,6 +509,8 @@ String manualBody(Json d, Json m) {
       check(d['dimensions'].contains(name), '未知维度');
       checkRange(dims[name], questions.where((q) => q['dimension'] == name));
     }
+  }
+  if (isCommon(d) || legacyDays(d) || d['schema_version'] == 2) {
     check(
       result['total'] == null ||
           m['total'] == null ||

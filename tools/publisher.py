@@ -117,7 +117,7 @@ class App:
         vals={}
         fields={'更新说明':mode if mode!='更新' else ''}
         if mode!='下架':
-            fields.update({'版本':max(old.get('version',0)+1,d['version']),'名称':d['metadata']['name'],'作者':d['author'],'分类':d['disease_category'],'出处':d['metadata']['source'],'授权声明':d['license'],'标签':','.join(old.get('tags',[])),'简介':old.get('description',''),'英文名':old.get('english_name',''),'最低版本':old.get('min_app','0.6.0')})
+            fields.update({'版本':max(old.get('version',0)+1,d['version']),'名称':d['metadata']['name'],'作者':d['author'],'分类':d['disease_category'],'出处':d['metadata']['source'],'授权声明':d['license'],'标签':','.join(old.get('tags',[])),'简介':old.get('description',''),'英文名':old.get('english_name',''),'最低版本':max([old.get('min_app','0.6.0'),'1.0.0'],key=lambda x:tuple(map(int,x.split('.')))) if d['schema_version']==2 else old.get('min_app','0.6.0')})
         for k,val in fields.items():
             ttk.Label(w,text=k).pack(anchor='w',padx=15);e=ttk.Entry(w,width=54);e.insert(0,str(val));e.pack(padx=15);vals[k]=e
         def save():

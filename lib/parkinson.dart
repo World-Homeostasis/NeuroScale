@@ -58,5 +58,17 @@ const parkinsonParts = [
   ParkinsonPart('UPDRS', 3, '运动检查', 27),
   ParkinsonPart('UPDRS', 4, '治疗并发症', 11),
 ];
-bool isParkinsonPart(Json d) =>
-    parkinsonParts.any((p) => p.id == d['scale_id']);
+bool isParkinsonPart(Json d) {
+  final known = legacyId(d);
+  if (known != null) return parkinsonParts.any((p) => p.id == known);
+  for (final p in parkinsonParts) {
+    if (p.id != d['scale_id']) continue;
+    try {
+      p.verify(d);
+      return true;
+    } on FormatException {
+      return false;
+    }
+  }
+  return false;
+}

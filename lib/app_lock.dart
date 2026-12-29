@@ -139,7 +139,7 @@ class AppLock {
   }
 
   Future<Store> open(
-    Json demo,
+    Json? demo,
     String? pass, {
     bool useBio = false,
     bool enroll = false,

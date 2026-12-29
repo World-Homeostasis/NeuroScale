@@ -130,7 +130,7 @@ Future<void> backup(BuildContext context, WidgetRef ref, bool restore) async {
       }
     } else {
       final Json data = jsonDecode(utf8.decode(output));
-      // 先在内存库演练整库恢复，用户确认后才替换本机数据并补齐预置。
+      // 先在内存库演练恢复，确认后按原样替换，合法空库也不自动补表。
       final temp = Store(NativeDatabase.memory());
       try {
         await temp.restore(data);
@@ -159,7 +159,6 @@ Future<void> backup(BuildContext context, WidgetRef ref, bool restore) async {
       );
       if (yes != true) return;
       await db.restore(data);
-      await seedScales(db);
       prefs.clear();
       for (final r in await db.rows('SELECT * FROM prefs')) {
         prefs[r['k']] = r['v'];
@@ -182,50 +181,22 @@ Future<void> backup(BuildContext context, WidgetRef ref, bool restore) async {
 }
 
 extension _Workflow on _HomeState {
-  // 最近使用沿用记录查询次序去重。普通列表同优先级按原目录排列，置顶区只在默认视图分出。
   Widget library() {
-    final recentScaleIds = records.map((r) => r['scale_id']).toSet().toList();
-    final matchingScales = scales.where((d) {
-      final id = d['scale_id'];
-      return (group == '已停用') == (prefs['off.$id'] == '1') &&
-          (group != '收藏' || prefs['star.$id'] == '1') &&
-          (group != '最近使用' || recentScaleIds.contains(id)) &&
-          (group != '自定义' || !isStarter(d) && id != 'tiles') &&
-          matchesScale(d, query);
-    }).toList();
-    if (group != '最近使用') {
-      final originalPositions = {for (final (n, d) in scales.indexed) d['scale_id']: n};
-      matchingScales.sort((a, b) {
-        int priority(Json d) => prefs['star.${d['scale_id']}'] == '1'
-            ? 0
-            : isStarter(d)
-            ? 1
-            : d['scale_id'] == 'tiles'
-            ? 3
-            : 2;
-        final rank = priority(a).compareTo(priority(b));
-        return rank != 0
-            ? rank
-            : originalPositions[a['scale_id']]!.compareTo(originalPositions[b['scale_id']]!);
-      });
-    }
-    if (group == '最近使用') {
-      matchingScales.sort(
-        (a, b) => recentScaleIds
-            .indexOf(a['scale_id'])
-            .compareTo(recentScaleIds.indexOf(b['scale_id'])),
-      );
-    }
-    final sections = shelves(matchingScales);
-    final filter = disease != null && sections.containsKey(disease)
-        ? disease
-        : null;
-    if (filter != null) matchingScales.removeWhere((d) => shelfOf(d) != filter);
-    final pinned = group == '全部' && filter == null && query.isEmpty
-        ? matchingScales.where((d) => prefs['star.${d["scale_id"]}'] == '1').toList()
-        : <Json>[];
-    final unpinnedScales = matchingScales.where((d) => !pinned.contains(d)).toList();
-    final categories = shelves(unpinnedScales);
+    final (
+      :matchingScales,
+      :sections,
+      :filter,
+      :pinned,
+      :unpinnedScales,
+      :categories,
+    ) = catalogView(
+      scales,
+      records,
+      prefs,
+      group,
+      disease,
+      query,
+    );
     final pal = NeuroPalette.of(context);
     final cs = Theme.of(context).colorScheme;
     return Column(
@@ -591,7 +562,9 @@ extension _Workflow on _HomeState {
                                 if (k == '分享量表') {
                                   await files.invokeMethod('share', {
                                     'name': '$id-v${d["version"]}.scale.json',
-                                    'bytes': utf8.encode(packageText(d)),
+                                    'bytes': utf8.encode(
+                                      packageText(registry.portable(d)),
+                                    ),
                                   });
                                   return;
                                 }
