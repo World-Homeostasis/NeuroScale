@@ -114,6 +114,15 @@ class _SurveyState extends State<Survey> {
     }
   }
 
+  // 格式 1 保留历史报告的标题。新声明区分均分、单题最高分与求和。
+  String get scoreLabel => s.scale['schema_version'] != 2
+      ? '总分'
+      : switch (s.scale['scoring_rules']) {
+          'mean' => '每题均分',
+          'max' => '最高单题分',
+          _ => '总分',
+        };
+
   Widget report(Json result) {
     final pal = NeuroPalette.of(context);
     final cs = Theme.of(context).colorScheme;
@@ -122,7 +131,7 @@ class _SurveyState extends State<Survey> {
     final hasTotal = result['total'] != null;
     final headline = isGrade(s.scale)
         ? "评估报告 · ${gradeLabel(result) ?? '未记录'}"
-        : "评估报告 · ${hasTotal ? "总分 ${result['total']}" : (result["complete"] == false ? "未完整 · 无总分" : "仅维度分")}";
+        : "评估报告 · ${hasTotal ? "$scoreLabel ${result['total']}" : (result["complete"] == false ? "未完整 · 无总分" : "仅维度分")}";
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -140,7 +149,7 @@ class _SurveyState extends State<Survey> {
               value: row!['assessed_at'].toString().substring(5, 10),
               onHero: true,
             ),
-            StatBox(label: '计分项', value: '${items.length}', onHero: true),
+            StatBox(label: '量表条目', value: '${items.length}', onHero: true),
             StatBox(
               label: '状态',
               value: row!['state'] == 'void'
@@ -293,7 +302,11 @@ class _SurveyState extends State<Survey> {
                     const SizedBox(width: 10),
                     if (!isGrade(s.scale))
                       MetaPill(
-                        item['score'] == null ? '—' : "${item['score']} 分",
+                        item['score'] != null
+                            ? "${item['score']} 分"
+                            : item['option'] != null
+                            ? '仅记录'
+                            : '—',
                         fg: item['score'] == null
                             ? cs.onSurfaceVariant
                             : cs.primary,
@@ -991,7 +1004,7 @@ class _SurveyState extends State<Survey> {
                                     ? (gradeLabel(current!) ?? '未记录')
                                     : total == null
                                     ? '仅报告维度分'
-                                    : '总分 $total',
+                                    : '$scoreLabel $total',
                                 fg: pal.success,
                                 bg: pal.successBg,
                                 icon: Icons.check_circle_outline_rounded,
