@@ -1,35 +1,14 @@
 [
   {
-    "tag_name": "v1.0.0+19",
+    "tag_name": "v1.0.1+20",
     "draft": false,
     "assets": [
       {
-        "name": "NeuroScale-1.0.0-arm64-test.apk",
+        "name": "NeuroScale-1.0.1-arm64-test.apk",
         "state": "uploaded",
-        "size": 34888093,
-        "digest": "sha256:01e1fd5929de83fef993395620ba65b7b6cf852137561a190a10c057e5ab3058",
-        "browser_download_url": "https://github.com/World-Homeostasis/NeuroScale/releases/download/v1.0.0%2B19/NeuroScale-1.0.0-arm64-test.apk"
-      },
-      {
-        "name": "NeuroScale-1.0.0-from-18.nsd",
-        "state": "uploaded",
-        "size": 1435600,
-        "digest": "sha256:56aa9ad754869eca9f84a47a51e074d3337cf9a6c3c43dd319d2b00501d7ec9d",
-        "browser_download_url": "https://github.com/World-Homeostasis/NeuroScale/releases/download/v1.0.0%2B19/NeuroScale-1.0.0-from-18.nsd"
-      },
-      {
-        "name": "NeuroScale-1.0.0-from-17.nsd",
-        "state": "uploaded",
-        "size": 2248135,
-        "digest": "sha256:17ad7197b38a1c234c5829ef0e609503e3d6b4f2b405aae83c47776bafb55a1a",
-        "browser_download_url": "https://github.com/World-Homeostasis/NeuroScale/releases/download/v1.0.0%2B19/NeuroScale-1.0.0-from-17.nsd"
-      },
-      {
-        "name": "NeuroScale-1.0.0-from-16.nsd",
-        "state": "uploaded",
-        "size": 3073079,
-        "digest": "sha256:f6d8c7d2ddb46f5f034eb3141f17d2741beecf3ff603ccc0b2f929d5e21f90ce",
-        "browser_download_url": "https://github.com/World-Homeostasis/NeuroScale/releases/download/v1.0.0%2B19/NeuroScale-1.0.0-from-16.nsd"
+        "size": 34888097,
+        "digest": "sha256:b893e9d774841de6cae77622a66df539f09e550ff72c7f77d45e07ede35f15b9",
+        "browser_download_url": "https://github.com/World-Homeostasis/NeuroScale/releases/download/v1.0.1%2B20/NeuroScale-1.0.1-arm64-test.apk"
       }
     ]
   }
