@@ -22,6 +22,7 @@
 | 文件与状态 | 目录、依赖和输入 | 输出与副作用 |
 |---|---|---|
 | verify.ps1 · 日常检查 | 应用根，PowerShell、Flutter/Dart。可选 -BuildApk 或 -EmulatorId | pub get 可能联网、更新锁文件或缓存。分析、测试，选配构建 APK。指定模拟器还会用 adb 安装、启动，限专用 ARM64 环境 |
+| tools/check_vectors.dart · 计分样例 | 在应用根目录运行 dart tools/check_vectors.dart 定义路径 样例路径。样例见相邻量表库 examples/paper.vectors.json | 只读，使用真实 Session 比较独立预期，失败时返回非零退出码 |
 | tools/test_publisher.py · 发布台回归 | tools 下用 Python，依赖发布台模块及同级量表库 examples/demo.json 等 | 复制量表库到临时目录模拟新增、更新、冲突、下架和恢复，写临时目录并输出断言结果，无推送 |
 | test/VaultCheck.java · 备份往返 | 应用根用 JDK 与 Vault.java 一起编译到临时目录，运行 VaultCheck，参数为含 snapshot.json 的合成目录 | 写 test.nsb、restored.json，核对原文一致、错密和篡改拒绝。固定测试口令仅供合成样例 |
 | test/verify_export.py · 手动回归 | 应用根，Python 标准库，参数为上述目录，另需 results.json、long.csv、wide.csv | 只读，核对 2 个合成档案、5 份有效评估、51 行条目、字段关联和还原结果。依赖固定样例，不能当任意导出的通用校验 |
