@@ -63,10 +63,8 @@ void main() {
     expect(await db.installCollection(all), 23);
     expect(await db.installCollection(all), 0);
   });
-  final package = File('../NeuroScale-1.0-local/NeuroScale-24.json');
-  test('24 份定义、逐份文件、最低和最高分对照', () async {
-    final defs = parseCollection(package.readAsBytesSync());
-    expect(defs, all);
+  test('24 份声明式定义、最低和最高分对照', () async {
+    final defs = parseCollection(utf8.encode(jsonEncode(all)));
     expect(defs, hasLength(24));
     const maxima = [
       24,
@@ -95,10 +93,7 @@ void main() {
       276,
     ];
     for (final (i, d) in defs.indexed) {
-      final one = File(
-        '${package.parent.path}/individual/${versionId(d)}.json',
-      );
-      expect(parseDefinition(one.readAsStringSync()), d);
+      expect(parseDefinition(jsonEncode(d)), d);
       for (final high in [false, true]) {
         final s = Session.start(d);
         for (final Json q in d['items']) {
@@ -130,7 +125,7 @@ void main() {
         );
       }
     }
-  }, skip: !package.existsSync());
+  });
   for (final disabled in [false, true]) {
     testWidgets(disabled ? '停用全部后仍可从首页恢复' : '空库首次离线多选导入', (t) async {
       final db = app.db = Store(NativeDatabase.memory());

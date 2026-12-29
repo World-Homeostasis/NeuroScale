@@ -59,37 +59,20 @@ class NeuroPalette {
   }
 }
 
-// 这里按关键词选色，目录实际归类由 catalog.dart 决定。
+// 分类名称由文件声明，稳定映射到主题色。
 Color categoryAccent(String category, bool dark) {
-  final c = category.toLowerCase();
-  if (c.contains('运动障碍') || c.contains('肌张力')) {
-    return Color(dark ? 0xffa7adff : 0xff5542ae);
-  }
-  if (c.contains('意识') || c.contains('周围神经')) {
-    return Color(dark ? 0xff6ddbcc : 0xff09736a);
-  }
-  if (c.contains('房颤') || c.contains('蛛网膜')) {
-    return Color(dark ? 0xfff3b36b : 0xff995018);
-  }
-  if (c.contains('肌无力') || c.contains('神经肌肉') || c.contains('mg')) {
-    return Color(dark ? 0xff6cd9bd : 0xff0f6d59);
-  }
-  if (c.contains('卒中') ||
-      c.contains('脑出血') ||
-      c.contains('ais') ||
-      c.contains('ich')) {
-    return Color(dark ? 0xfff49a8e : 0xffb44c3e);
-  }
-  if (c.contains('运动神经元') || c.contains('als')) {
-    return Color(dark ? 0xffc6aeff : 0xff5e3fa3);
-  }
-  if (c.contains('认知') || c.contains('记忆')) {
-    return Color(dark ? 0xff78b7ff : 0xff0e5a9e);
-  }
-  if (c.contains('练习') || c.contains('演示') || c.contains('自定义')) {
-    return Color(dark ? 0xfff8c95b : 0xff9a6700);
-  }
-  return Color(dark ? 0xff8bb4dc : 0xff3b648a);
+  const colors = [
+    (0xffa7adff, 0xff5542ae),
+    (0xff6ddbcc, 0xff09736a),
+    (0xfff3b36b, 0xff995018),
+    (0xfff49a8e, 0xffb44c3e),
+    (0xff78b7ff, 0xff0e5a9e),
+    (0xfff8c95b, 0xff9a6700),
+  ];
+  final pair =
+      colors[category.runes.fold<int>(0, (h, c) => (31 * h + c) & 0xffff) %
+          colors.length];
+  return Color(dark ? pair.$1 : pair.$2);
 }
 
 ThemeData buildNeuroTheme(String? colorKey, Brightness b) {

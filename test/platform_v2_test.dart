@@ -178,7 +178,8 @@ void main() {
         validate(x);
         if (['ns_midas', 'ns_als', 'ns_nihss'].contains(d['scale_id'])) {
           expect(x['schema_version'], 2);
-          expect(d['schema_version'], 1);
+          expect(d['schema_version'], 2);
+          expect(identical(x['items'], d['items']), isFalse);
           expect(limits(x), limits(d));
           for (final Json q in x['items']) {
             expect(optionGroups(x, q), optionGroups(d, q));

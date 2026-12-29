@@ -207,7 +207,7 @@ extension _Workflow on _HomeState {
           initialValue: query,
           decoration: const InputDecoration(
             prefixIcon: Icon(Icons.search_rounded, size: 20),
-            hintText: '搜索名称、缩写或疾病，如帕金森、GCS',
+            hintText: '搜索名称、缩写或疾病或别名',
           ),
           onChanged: (v) => refresh(() {
             query = v.trim();
@@ -528,6 +528,7 @@ extension _Workflow on _HomeState {
                           ),
                           if (advanced)
                             PopupMenuButton<String>(
+                              key: ValueKey('manage.${d["scale_id"]}'),
                               tooltip: '量表管理',
                               icon: Icon(
                                 Icons.more_vert_rounded,
@@ -625,9 +626,7 @@ extension _Workflow on _HomeState {
                           ),
                           MetaPill(range(d)),
                           MetaPill(
-                            isStarter(d) && !isCommon(d)
-                                ? (scoreSheet(d) ? '按原表录分' : '分项计分 · 共识版')
-                                : cat,
+                            cat,
                             fg: accent,
                             bg: accent.withValues(alpha: pal.dark ? .14 : .08),
                           ),
@@ -772,7 +771,7 @@ extension _Workflow on _HomeState {
                               DropdownMenuItem(
                                 value: o['id'],
                                 child: Text(
-                                  isGuided(d)
+                                  !isGrade(d)
                                       ? "${o['score']} 分 · ${o['label']}"
                                       : o['label'],
                                 ),

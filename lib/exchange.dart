@@ -22,12 +22,6 @@ List<Json> parseCollection(List<int> bytes) {
   return items.cast<Json>();
 }
 
-Future<Json?> readPackage() async {
-  final bytes = await files.invokeMethod<Uint8List>('open');
-  if (bytes == null) return null;
-  return parseDefinition(utf8.decode(bytes));
-}
-
 Future<bool> writeFile(String name, String text) async =>
     await files.invokeMethod<bool>('save', {
       'name': name,

@@ -2,13 +2,12 @@
 part of 'definition.dart';
 
 List<Json> optionGroups(Json d, Json q) => q['option_groups'] == null
-    ? legacyGroups(d, q)
+    ? const <Json>[]
     : (q['option_groups'] as List).cast<Json>();
 List<String> allowedReasons(Json q) => q['allowed_omissions'] == null
     ? reasons
     : [for (final r in q['allowed_omissions']) r['reason'] as String];
 String reasonText(Json d, Json q, String reason) {
-  if (legacyUN(d, q) && reason == '无法评估') return 'UN · 无法评估';
   for (final r in q['allowed_omissions'] ?? []) {
     if (r['reason'] == reason) return r['label'];
   }
@@ -16,7 +15,7 @@ String reasonText(Json d, Json q, String reason) {
 }
 
 List<Json> limits(Json d) => d['constraints'] == null
-    ? legacyLimits(d)
+    ? const <Json>[]
     : (d['constraints'] as List).cast<Json>();
 
 void validateCapabilities(Json d) {
@@ -27,6 +26,53 @@ void validateCapabilities(Json d) {
       x is List && x.length >= min && x.length <= 100;
   bool keys(dynamic x, String fields) =>
       x is Json && x.keys.every(fields.split(' ').contains);
+  if (d.containsKey('rating_form')) {
+    final form = d['rating_form'];
+    check(
+      keys(form, 'item_count scores') &&
+          form['item_count'] is int &&
+          form['item_count'] == d['items'].length,
+      '评分项数量不符',
+    );
+    check(
+      d['scoring_rules'] == 'sum' &&
+          d['missing_value_policy'] == 'require_visible',
+      '需完整求和',
+    );
+    final scores = form['scores'];
+    if (form.containsKey('scores')) {
+      check(
+        list(scores, 2) &&
+            scores.every((x) => x is int) &&
+            scores.toSet().length == scores.length,
+        '分档必须为不同整数',
+      );
+    }
+    for (final Json q in d['items']) {
+      check(
+        kindOf(q) == 'single' && q['reverse'] != true && q['when'] == null,
+        '需独立单选',
+      );
+      final options = choices(d, q);
+      final labels = options.map((o) => (o['label'] as String).trim()).toSet();
+      check(
+        labels.length == options.length &&
+            labels.every(
+              (x) =>
+                  RegExp('[a-zA-Z一-鿿]').hasMatch(x) &&
+                  !RegExp(r'^[0-9]+\s*分$').hasMatch(x),
+            ),
+        '选项需不同文字说明',
+      );
+      if (scores != null) {
+        check(
+          options.length == scores.length &&
+              options.map((o) => o['score']).toSet().containsAll(scores),
+          '分档不符',
+        );
+      }
+    }
+  }
   if (d.containsKey('aliases')) {
     check(list(d['aliases'], 0) && d['aliases'].every(text), '搜索别名无效');
   }

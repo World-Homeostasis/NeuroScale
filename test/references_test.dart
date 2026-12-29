@@ -2,20 +2,21 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:neuroscale/references.dart';
+import 'package:neuroscale/definition.dart';
 
 void main() {
-  test('内置量表可离线查阅文献，编辑新版不自动套用内置引文', () {
+  test('文献随文件复制，修改副本不影响来源', () {
     final scales = jsonDecode(File('assets/starter.json').readAsStringSync());
     for (final scale in scales) {
+      final d = editableDefinition(scale);
+      d['scale_id'] = 'renamed';
       expect(
-        relatedReading(scale).single,
+        d['references'].last,
         contains('https://pubmed.ncbi.nlm.nih.gov/'),
       );
-      expect(
-        relatedReading({...scale as Map<String, dynamic>, 'version': 3}),
-        isEmpty,
-      );
+      d['references'].clear();
+      validate(d);
+      expect(scale['references'], isNotEmpty);
     }
   });
 }

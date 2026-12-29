@@ -20,15 +20,7 @@ void main() {
     });
     await tester.pumpWidget(MaterialApp(home: CenterPage(r)));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('帕金森病分部量表'));
-    await tester.pumpAndSettle();
-    expect(find.text('Ⅲ · 运动检查'), findsNWidgets(2));
-    await tester.tap(find.text('Ⅲ · 运动检查').first);
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
-    expect(find.textContaining('mds_updrs_p3'), findsOneWidget);
-    await tester.tap(find.text('取消'));
-    await tester.pumpAndSettle();
+    expect(find.text('帕金森病分部量表'), findsNothing);
     await tester.tap(find.text('在线量表'));
     await tester.pumpAndSettle();
     expect(find.text('灯笼配色练习'), findsOneWidget);

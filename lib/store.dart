@@ -79,7 +79,6 @@ class Store extends GeneratedDatabase {
         await upgrade3();
         return;
       }
-      // v1 只有 tiles。重建复合版本关联后还要逐条比对历史定义。
       if (from != 1 || to != 3) throw StateError('未支持的迁移');
       for (final sql in [
         'DROP TRIGGER IF EXISTS freeze',
@@ -93,13 +92,13 @@ class Store extends GeneratedDatabase {
       for (final r in await rows('SELECT * FROM old_v ORDER BY version')) {
         final Json d = jsonDecode(r['definition']);
         validate(d);
-        if (d['version'] != r['version'] || d['scale_id'] != 'tiles') {
+        if (d['version'] != r['version']) {
           throw StateError('旧量表不匹配');
         }
         await _insert(d, r['definition']);
       }
       await customStatement(
-        "INSERT INTO assessments SELECT id,visit,'tiles','tiles@'||version,version,started,submitted,body FROM old_a ORDER BY rowid",
+        "INSERT INTO assessments SELECT a.id,a.visit,v.scale_id,v.version_id,a.version,a.started,a.submitted,a.body FROM old_a a LEFT JOIN versions v ON v.version=a.version ORDER BY a.rowid",
       );
       for (final r in await rows(
         'SELECT a.body,v.definition FROM assessments a LEFT JOIN versions v USING(version_id)',
@@ -178,7 +177,7 @@ class Store extends GeneratedDatabase {
     for (final r in await rows('SELECT scale_id FROM scales ORDER BY rowid'))
       await active(r['scale_id']),
   ];
-  Future<Json> active([String id = 'tiles']) async => jsonDecode(
+  Future<Json> active(String id) async => jsonDecode(
     (await rows(
       "SELECT definition FROM versions WHERE scale_id=? ORDER BY (version_id=(SELECT v FROM prefs WHERE k='active.'||scale_id)) DESC,version DESC LIMIT 1",
       [id],
@@ -207,7 +206,7 @@ class Store extends GeneratedDatabase {
     String patient,
     String kind, {
     String? visit,
-    String scaleId = 'tiles',
+    required String scaleId,
     int? expected,
     String? assessed,
     String? encounterDate,
@@ -485,23 +484,53 @@ String manualBody(Json d, Json m) {
       m['total'] == null && dims.values.every((x) => x == null),
       '分级请直接选择等级',
     );
-  } else if (isCommon(d) || legacyDays(d)) {
+  } else if (d['scoring_rules'] == 'sum') {
     void checkRange(dynamic v, Iterable<Json> questions) {
       if (v == null) return;
       int low = 0, high = 0;
+      final counts = <String, int>{};
       for (final q in questions) {
+        if (q['scored'] == false || ['date', 'text'].contains(kindOf(q))) {
+          continue;
+        }
         if (kindOf(q) == 'count') {
+          counts[q['id']] = q['maximum'];
           high += q['maximum'] as int;
           continue;
         }
-        if (legacyDays(d) && kindOf(q) == 'number') continue;
-        final scores = choices(d, q).map((o) => o['score'] as int).toList()
-          ..sort();
-        low += scores.first;
-        high += scores.last;
+        final scores =
+            (measured(q) ? (q['bands'] as List).cast<Json>() : choices(d, q))
+                .map((o) => o['score'] as int)
+                .toList()
+              ..sort();
+        if (kindOf(q) == 'multi') {
+          for (final score in scores) {
+            if (score < 0) {
+              low += score;
+            } else {
+              high += score;
+            }
+          }
+        } else {
+          if (q['when'] == null || scores.first < 0) low += scores.first;
+          if (q['when'] == null || scores.last > 0) high += scores.last;
+        }
       }
-      if (legacyDays(d)) high = 276;
-      check(v is int && v >= low && v <= high, '请输入 $low 至 $high 范围内的整数');
+      // 同一计数项只能扣减一次，避免交叉约束重复收紧上限。
+      for (final c in limits(d)) {
+        final ids = (c['items'] as List).cast<String>();
+        if (!ids.every(counts.containsKey)) continue;
+        final sum = ids.fold<int>(0, (a, id) => a + counts[id]!);
+        final cap = (c['maximum'] as num).floor();
+        if (cap < sum) {
+          high -= sum - cap;
+          ids.forEach(counts.remove);
+        }
+      }
+      check(
+        v is num && v >= low && v <= high && v == v.truncate(),
+        '请输入 $low 至 $high 范围内的整数',
+      );
     }
 
     final questions = (d['items'] as List).cast<Json>();
@@ -511,7 +540,7 @@ String manualBody(Json d, Json m) {
       checkRange(dims[name], questions.where((q) => q['dimension'] == name));
     }
   }
-  if (isCommon(d) || legacyDays(d) || d['schema_version'] == 2) {
+  if (d['schema_version'] == 2) {
     check(
       result['total'] == null ||
           m['total'] == null ||

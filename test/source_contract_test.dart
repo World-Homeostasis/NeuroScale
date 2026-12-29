@@ -13,8 +13,8 @@ import 'package:neuroscale/store.dart';
 
 void main() {
   // Cross-repository check uses the immutable upstream version, never a network fetch.
-  final file = File('../NeuroScale-Library/scales/ns_midas/3.json');
-  testWidgets('MIDAS v3 数值框在边界保留值，越界显示上限并撤销答案', (t) async {
+  final file = File('../NeuroScale-Library/scales/ns_midas/4.json');
+  testWidgets('MIDAS v4 数值框在边界保留值，越界显示上限并撤销答案', (t) async {
     final d = parseDefinition(file.readAsStringSync());
     for (final (index, upper) in [(5, 92), (6, 10)]) {
       final Json q = d['items'][index];
@@ -41,7 +41,7 @@ void main() {
     }
   }, skip: !file.existsSync());
   for (final online in [false, true]) {
-    test('MIDAS v3 入口 ${online ? "订阅" : "本地"}', () async {
+    test('MIDAS v4 入口 ${online ? "订阅" : "本地"}', () async {
       final db = Store(NativeDatabase.memory());
       addTearDown(db.close);
       final bytes = file.readAsBytesSync();
@@ -54,11 +54,11 @@ void main() {
       final row = <String, dynamic>{
         ...d,
         'name': titleOf(d),
-        'min_app': '0.8.0',
+        'min_app': '1.0.0',
         'withdrawn': false,
         'size': bytes.length,
         'sha256': sha256.convert(bytes).toString(),
-        'url': 'https://example.org/3.json',
+        'url': 'https://example.org/4.json',
       };
       if (online) {
         await r.install(source, row);
@@ -87,7 +87,7 @@ void main() {
         await next.save();
         await next.load();
         expect(next.portable(scale), d);
-        expect(next.portable({...scale, 'version': 4})['scale_id'], id);
+        expect(next.portable({...scale, 'version': 5})['scale_id'], id);
         expect(next.prefs['off.$id'], '1');
         expect((await db.active(id)), scale);
         expect(

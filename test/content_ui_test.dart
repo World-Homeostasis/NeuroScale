@@ -46,7 +46,10 @@ void main() {
     await tap('导入量表');
     await tap('确认发布');
     Future<void> menu() async {
-      await t.tap(find.byTooltip('量表管理').first);
+      final button = find.byKey(const ValueKey('manage.sorting'));
+      await t.ensureVisible(button);
+      await t.pumpAndSettle();
+      await t.tap(button);
       await t.pumpAndSettle();
     }
 

@@ -17,7 +17,7 @@ void main() {
   ) as List).cast<Json>().take(4);
   test('每项均有提示和分档说明', () {
     for (final d in scales) {
-      expect(isGuided(d), isTrue);
+      validate(d);
       for (final q in d['items']) {
         expect(q['help'], isNotEmpty);
         for (final o in choices(d, q)) {
@@ -32,7 +32,10 @@ void main() {
     final old = {...scales.first, 'version': 1};
     await db.publish(old);
     await seedScales(db);
-    expect((await db.active(old['scale_id']))['version'], 2);
+    expect(
+      (await db.active(old['scale_id']))['version'],
+      scales.first['version'],
+    );
     expect(
       await db.rows('SELECT 1 FROM versions WHERE scale_id=?', [
         old['scale_id'],
@@ -40,13 +43,26 @@ void main() {
       hasLength(2),
     );
   });
+  test('缺失原因与标签只由题目定义决定', () {
+    final d = editableDefinition(
+      scales.firstWhere((d) => d['scale_id'] == 'ns_nihss'),
+    );
+    d['scale_id'] = 'anonymous';
+    final Json q = d['items'].firstWhere((x) => x['allowed_omissions'] != null);
+    expect(reasonText(d, q, '无法评估'), 'UN · 无法评估');
+    q.remove('allowed_omissions');
+    validate(d);
+    expect(reasonText(d, q, '无法评估'), '无法评估');
+  });
   testWidgets('ALS 第五题切换后清除旧分', (t) async {
     t.view.devicePixelRatio = 1;
     t.view.physicalSize = const Size(360, 740);
     addTearDown(t.view.reset);
     final db = Store(NativeDatabase.memory());
     addTearDown(db.close);
-    final d = scales.firstWhere((d) => d['scale_id'] == 'ns_als');
+    final d = editableDefinition(
+      scales.firstWhere((d) => d['scale_id'] == 'ns_als'),
+    )..['scale_id'] = 'anonymous';
     await t.pumpWidget(MaterialApp(home: Survey(db, '', temporary: d)));
     await t.pumpAndSettle();
     Future<void> select(String label) async {

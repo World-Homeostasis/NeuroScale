@@ -1,8 +1,8 @@
 [
   {
-    "schema_version": 1,
+    "schema_version": 2,
     "scale_id": "ns_hy",
-    "version": 1,
+    "version": 2,
     "metadata": {
       "name": "改良 Hoehn–Yahr 分期",
       "abbreviation": "H&Y",
@@ -85,12 +85,19 @@
       }
     ],
     "scoring_rules": "grade",
-    "missing_value_policy": "require_visible"
+    "missing_value_policy": "require_visible",
+    "aliases": [
+      "帕金森病",
+      "Parkinson",
+      "HY",
+      "Hoehn",
+      "Yahr"
+    ]
   },
   {
-    "schema_version": 1,
+    "schema_version": 2,
     "scale_id": "ns_mas",
-    "version": 1,
+    "version": 2,
     "metadata": {
       "name": "改良 Ashworth 肌张力分级",
       "abbreviation": "MAS",
@@ -163,12 +170,16 @@
       }
     ],
     "scoring_rules": "grade",
-    "missing_value_policy": "require_visible"
+    "missing_value_policy": "require_visible",
+    "aliases": [
+      "痉挛",
+      "Ashworth"
+    ]
   },
   {
-    "schema_version": 1,
+    "schema_version": 2,
     "scale_id": "ns_mrs",
-    "version": 1,
+    "version": 2,
     "metadata": {
       "name": "改良 Rankin 量表",
       "abbreviation": "mRS",
@@ -249,9 +260,9 @@
     "missing_value_policy": "require_visible"
   },
   {
-    "schema_version": 1,
+    "schema_version": 2,
     "scale_id": "ns_gcs",
-    "version": 1,
+    "version": 2,
     "metadata": {
       "name": "格拉斯哥昏迷评分",
       "abbreviation": "GCS",
@@ -389,12 +400,17 @@
       }
     ],
     "scoring_rules": "sum",
-    "missing_value_policy": "allow_incomplete"
+    "missing_value_policy": "allow_incomplete",
+    "aliases": [
+      "意识",
+      "Glasgow",
+      "昏迷"
+    ]
   },
   {
-    "schema_version": 1,
+    "schema_version": 2,
     "scale_id": "ns_four",
-    "version": 1,
+    "version": 2,
     "metadata": {
       "name": "全面无反应性量表",
       "abbreviation": "FOUR",
@@ -570,9 +586,9 @@
     "missing_value_policy": "allow_incomplete"
   },
   {
-    "schema_version": 1,
+    "schema_version": 2,
     "scale_id": "ns_abcd2",
-    "version": 1,
+    "version": 2,
     "metadata": {
       "name": "短暂性脑缺血发作风险评分",
       "abbreviation": "ABCD²",
@@ -711,12 +727,15 @@
       }
     ],
     "scoring_rules": "sum",
-    "missing_value_policy": "require_visible"
+    "missing_value_policy": "require_visible",
+    "aliases": [
+      "TIA"
+    ]
   },
   {
-    "schema_version": 1,
+    "schema_version": 2,
     "scale_id": "ns_ich",
-    "version": 1,
+    "version": 2,
     "metadata": {
       "name": "自发性脑出血评分",
       "abbreviation": "ICH Score",
@@ -850,12 +869,16 @@
       }
     ],
     "scoring_rules": "sum",
-    "missing_value_policy": "require_visible"
+    "missing_value_policy": "require_visible",
+    "aliases": [
+      "ICH",
+      "脑出血"
+    ]
   },
   {
-    "schema_version": 1,
+    "schema_version": 2,
     "scale_id": "ns_aspects",
-    "version": 1,
+    "version": 2,
     "metadata": {
       "name": "大脑中动脉区早期 CT 评分",
       "abbreviation": "ASPECTS",
@@ -1082,9 +1105,9 @@
     "missing_value_policy": "require_visible"
   },
   {
-    "schema_version": 1,
+    "schema_version": 2,
     "scale_id": "ns_vasc",
-    "version": 1,
+    "version": 2,
     "metadata": {
       "name": "房颤血栓栓塞风险",
       "abbreviation": "CHA₂DS₂-VASc",
@@ -1256,12 +1279,15 @@
       }
     ],
     "scoring_rules": "sum",
-    "missing_value_policy": "require_visible"
+    "missing_value_policy": "require_visible",
+    "aliases": [
+      "心房颤动"
+    ]
   },
   {
-    "schema_version": 1,
+    "schema_version": 2,
     "scale_id": "ns_hasbled",
-    "version": 1,
+    "version": 2,
     "metadata": {
       "name": "房颤出血风险",
       "abbreviation": "HAS-BLED",
@@ -1469,9 +1495,9 @@
     "missing_value_policy": "require_visible"
   },
   {
-    "schema_version": 1,
+    "schema_version": 2,
     "scale_id": "ns_hh",
-    "version": 1,
+    "version": 2,
     "metadata": {
       "name": "蛛网膜下腔出血临床分级",
       "abbreviation": "Hunt–Hess",
@@ -1542,9 +1568,9 @@
     "missing_value_policy": "require_visible"
   },
   {
-    "schema_version": 1,
+    "schema_version": 2,
     "scale_id": "ns_wfns",
-    "version": 1,
+    "version": 2,
     "metadata": {
       "name": "世界神经外科联盟分级",
       "abbreviation": "WFNS",
@@ -1615,9 +1641,9 @@
     "missing_value_policy": "require_visible"
   },
   {
-    "schema_version": 1,
+    "schema_version": 2,
     "scale_id": "ns_fisher",
-    "version": 1,
+    "version": 2,
     "metadata": {
       "name": "原版 Fisher 出血分组",
       "abbreviation": "Fisher",
@@ -1683,9 +1709,9 @@
     "missing_value_policy": "require_visible"
   },
   {
-    "schema_version": 1,
+    "schema_version": 2,
     "scale_id": "ns_mfisher",
-    "version": 1,
+    "version": 2,
     "metadata": {
       "name": "改良 Fisher 出血分级",
       "abbreviation": "mFisher",
@@ -1756,9 +1782,9 @@
     "missing_value_policy": "require_visible"
   },
   {
-    "schema_version": 1,
+    "schema_version": 2,
     "scale_id": "ns_hb",
-    "version": 1,
+    "version": 2,
     "metadata": {
       "name": "面神经功能分级",
       "abbreviation": "House–Brackmann",
@@ -1831,12 +1857,16 @@
       }
     ],
     "scoring_rules": "grade",
-    "missing_value_policy": "require_visible"
+    "missing_value_policy": "require_visible",
+    "aliases": [
+      "面瘫",
+      "HB"
+    ]
   },
   {
-    "schema_version": 1,
+    "schema_version": 2,
     "scale_id": "ns_engel",
-    "version": 1,
+    "version": 3,
     "metadata": {
       "name": "癫痫术后发作结局",
       "abbreviation": "Engel",
@@ -1902,9 +1932,9 @@
     "missing_value_policy": "require_visible"
   },
   {
-    "schema_version": 1,
+    "schema_version": 2,
     "scale_id": "ns_midas",
-    "version": 1,
+    "version": 5,
     "metadata": {
       "name": "偏头痛失能天数合计",
       "abbreviation": "MIDAS",
@@ -1988,6 +2018,26 @@
       }
     ],
     "scoring_rules": "sum",
-    "missing_value_policy": "require_visible"
+    "missing_value_policy": "require_visible",
+    "constraints": [
+      {
+        "type": "sum_max",
+        "items": [
+          "d1",
+          "d2"
+        ],
+        "maximum": 92,
+        "message": "工作或上学两项合计超过 92 天，请核对重复计日"
+      },
+      {
+        "type": "sum_max",
+        "items": [
+          "d3",
+          "d4"
+        ],
+        "maximum": 92,
+        "message": "家务两项合计超过 92 天，请核对重复计日"
+      }
+    ]
   }
 ]

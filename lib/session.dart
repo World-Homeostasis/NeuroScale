@@ -42,7 +42,7 @@ class Session {
         if (g['options'].contains(value)) return g['id'];
       }
     }
-    return legacyMeal(scale, q) ? data['mealBranch'] : data['groups']?[q['id']];
+    return data['groups']?[q['id']];
   }
 
   void switchGroup(Json q, String next) {
@@ -50,11 +50,7 @@ class Session {
     check(optionGroups(scale, q).any((g) => g['id'] == next), '未知分支');
     answers.remove(q['id']);
     omissions.remove(q['id']);
-    if (legacyMeal(scale, q)) {
-      data['mealBranch'] = next;
-    } else {
-      (data['groups'] ??= <String, dynamic>{})[q['id']] = next;
-    }
+    (data['groups'] ??= <String, dynamic>{})[q['id']] = next;
   }
 
   bool get canSubmit {

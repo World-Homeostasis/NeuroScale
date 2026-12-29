@@ -38,21 +38,21 @@ void main() {
   };
 
   test('ID alone does not grant legacy scoring behavior', () {
-    expect(legacyDays(midas(2)), isFalse);
+    expect(limits(midas(2)), isEmpty);
   });
-  test('completed MIDAS v1 and v2 still check paired day conflicts', () {
-    final v2 = File('../NeuroScale-Library/scales/ns_midas/2.json');
+  test('constraints follow the definition across identities', () {
+    final v2 = File('../NeuroScale-Library/scales/ns_midas/4.json');
     final Json v1 = (jsonDecode(
       File('assets/common.json').readAsStringSync(),
     ) as List).singleWhere((e) => e['scale_id'] == 'ns_midas');
     for (final d in [
-      v1,
+      {...v1, 'scale_id': 'anonymous'},
       if (v2.existsSync()) parseDefinition(v2.readAsStringSync()),
     ]) {
       validate(d);
       final s = Session.start(d)
         ..answers.addAll({
-          if (d['version'] == 2) ...{'d6': 1, 'd7': 1},
+          if (d['items'].length == 7) ...{'d6': 1, 'd7': 1},
           'd1': 60,
           'd2': 40,
           'd3': 1,

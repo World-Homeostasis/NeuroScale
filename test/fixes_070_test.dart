@@ -38,7 +38,7 @@ void main() {
     await db.patient('P-070', '虚拟');
     final pid =
         (await db.rows('SELECT id FROM patients')).single['id'] as String;
-    final id = await db.start(pid, '初诊');
+    final id = await db.start(pid, '初诊', scaleId: 'tiles');
     final s = Session.start(d)..answers.addAll({'q0': 'none', 'q2': 'one'});
     await db.save(id, s, submit: true);
 

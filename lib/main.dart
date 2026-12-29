@@ -54,7 +54,7 @@ Future<void> main() async {
 }
 
 final prefs = <String, String>{};
-// 冷启动完成开库和预置后才读取外观，避免路由在 db 初始化前访问记录。
+// 冷启动完成开库后才读取外观，避免路由在 db 初始化前访问记录。
 Future<void> launch() async {
   for (final row in await db.rows('SELECT * FROM prefs')) {
     prefs[row['k']] = row['v'];

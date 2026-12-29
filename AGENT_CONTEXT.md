@@ -23,7 +23,7 @@ Home → library → quick → Survey ↔ Session → 内存报告 → 可选 st
 
 - lib 是 Dart 业务与界面。main.dart 与 lock、starter、library_entry、workflow、rounds、compare 六个 part 共享库私有成员和全局 db、prefs、deviceLock、surveyOpen。Riverpod 提供外观状态，GoRouter 管理首页、记录与设置，部分流程走 Navigator。
 - android/app/src/main 下 Kotlin 与 Java 均在 org/neuroscale/neuroscale。下表省略这段目录。AndroidManifest.xml 和 res/xml/scale_paths.xml 约束权限和文件共享，res 还包含启动与图标资源。android 下 Gradle 配置控制构建。
-- assets 的三个旧定义文件仅作测试夹具，pubspec.yaml 只打包 THIRD_PARTY.txt。examples 是本地格式样例，test/fixtures 是订阅样例。test 的 Dart 测试、Java、R、Python 验证工具不属于正式运行路径。
+- assets 的三个定义文件仅作测试夹具，pubspec.yaml 只打包 THIRD_PARTY.txt。examples 是本地格式样例，test/fixtures 是订阅样例。test 的 Dart 测试、Java、R、Python 验证工具不属于正式运行路径。
 - docs 面向用户、维护者及历史查证。tools 是桌面发布工具，见 [脚本清单](tools/README.md)。update.json 供应用更新使用。独立 [NeuroScale-Library](https://github.com/World-Homeostasis/NeuroScale-Library) 用 Pages 分发量表目录 index.json。
 - build、.dart_tool、Gradle 缓存与 GeneratedPluginRegistrant.java 是本地产物，勿手改。pubspec.lock 是受控依赖快照。当前应用仓库未见 iOS、FVM 或 CI 工作流。
 
@@ -37,8 +37,8 @@ Home → library → quick → Survey ↔ Session → 内存报告 → 可选 st
 | 加表、升级或固定版本 | library_entry.dart acquisition/importSelected、store.dart installCollection/publish/active/activate、rounds.dart selectVersion | 资源声明、旧版本、active.*、pack.ns_mg、停用偏好和目录顺序 | empty_library、starter、guided、core、v04 |
 | 搜索、置顶、分类、参考文献 | workflow.dart library/scaleCard、catalog.dart catalogView/matchesScale/shelves、references.dart relatedReading | main.dart reload 和 ui.advanced，theme.dart categoryAccent 管颜色，components.dart 提供公共卡、标签和空态 | catalog、whole_view、references、ui |
 | 直接评估、取消关联 | rounds.dart quick、survey.dart finish/report → workflow.dart pickPatient/start | 取消后可带回原会话，确认后在同一事务创建和提交。view.single 仅影响新会话 | whole_view、v04、ui |
-| 题型、条件、缺失和得分 | definition.dart、capabilities.dart、legacy_rules.dart → session.dart visible/conflict/canSubmit/calculate | survey.dart entry、Reading、manualForm、manualBody、报告、对比、字典和导出 | core、platform、common、guided、midas_completion、platform_v2、source_contract |
-| 导入、自建、复制、分部 | main.dart manage、exchange.dart readPackage/packageText、editor.dart advanced/types/submit、center.dart importPart | parkinson.dart verify 检查专用导入与旧分部展示。检查 ID、活动版、维度顺序和题目字段往返 | content_ui、parkinson、platform |
+| 题型、条件、缺失和得分 | definition.dart、capabilities.dart → session.dart visible/conflict/canSubmit/calculate | survey.dart entry、Reading、manualForm、manualBody、报告、对比、字典和导出 | core、platform、common、guided、midas_completion、platform_v2、source_contract |
+| 导入、自建、复制、分部 | library_entry.dart importSelected、exchange.dart parseCollection、editor.dart | capabilities.dart 统一校验 rating_form，验证 rating_form_test、content_ui_test |
 | 档案、就诊、草稿 | main.dart add/open、workflow.dart start、store.dart start/save、survey.dart change | PID 与患者主键不同，就诊归属、评估时间和日期分别存储。草稿按原版续填 | core、ui、followup |
 | 补录、修订、作废 | workflow.dart manualForm/correction → store.dart manualBody/correct/replaceParent/discardRevisionDraft | changes、有效记录筛选、审计、组合进度和导出。放弃仅限未提交子草稿 | followup、fixes_070、common |
 | 组合和趋势 | rounds.dart members/progress/linked、store.dart beginRound、workflow.dart detail/groupView、compare.dart compare | pack.*、run.*、跳过标记与替代链。按患者和 version_id 分组，空分不能补零 | v04、followup、ui |
@@ -57,7 +57,7 @@ Home → library → quick → Survey ↔ Session → 内存报告 → 可选 st
 
 **七表与事务**　patients → encounters → assessments，scales → versions → assessments，changes 保存作废和替代，prefs 保存外观、活动版本、收藏、组合和订阅等。Store.publish 按规范化 JSON 比较同键内容，冲突拒绝。active 优先固定版本，否则取最高版本。save 限未提交行且版本和序列化定义文本必须匹配。restore 用规范化比较核对快照，不能把三种检查混用。
 
-- 旧库 v1 迁移按 tiles 复原版本关联并比对历史定义，v2 直接进入 upgrade3。freeze 阻止更新已提交记录，frozen_definition 阻止更新定义，keep_definition 防删除定义。restore 在事务内临时移除后重建删除保护，核查外键、完整性、定义和结果存在性。见 store.dart、platform、core、followup。
+- 旧库 v1 迁移按定义中的标识和版本复原版本关联并比对历史定义，v2 直接进入 upgrade3。freeze 阻止更新已提交记录，frozen_definition 阻止更新定义，keep_definition 防删除定义。restore 在事务内临时移除后重建删除保护，核查外键、完整性、定义和结果存在性。见 store.dart、platform、core、followup。
 - correct 为修订保留原评估时间和版本，one_revision 限制同一父记录的子记录。普通修订提交才建立替代关系，补录修订即时提交。作废记 changes。历史按 body.scale、body.result 读取。manualBody 要求来源与至少一个实际值，结果标记不完整，手填总分与维度独立保存。见 05ca4bb、3c5305c。
 - 可见条件只能依赖前置单选。隐藏时保留旧答案但不计分，重新显示时核对恢复提示。缺失维度可为空，0 是有效值。grade 使用等级文字，dimensions_only 不产生总分。失效条件及旧草稿见 platform、core。旧版例外和历史范围见[历史交接](docs/AGENT_HANDOFF.md#必须保留的具体行为)，疑点见[技术债](docs/TECH_DEBT.md)。
 - 388b601 引入加密与组合。d88228a 将开屏认证与随机库密钥分离。迁移时先校验旧口令，写入并回读设备记录，再以 migrating 支持中断重试。旧明文库、内部副本与可移植备份走不同路径。设备记录不在七表内。不可用密码失败作为重建依据。
@@ -66,9 +66,9 @@ Home → library → quick → Survey ↔ Session → 内存报告 → 可选 st
 
 ## 量表演进与回归
 
-- 格式 1 的有限兼容逻辑在 legacy_rules.dart，摘要包含除 scale_id 外的规范化完整内容。不要用标题、声明 ID 或许可文案授予特殊行为。编辑已识别的 ALS、NIHSS、MIDAS 时将对应的分组、原因或合计限制显式带到格式 2。历史提交只读原快照。
+- 量表规则仅来自文件。禁止按 ID、摘要、题号、标题或来源补充计分与界面逻辑。格式 1 不补齐隐式规则，旧包需重新提供完整定义。
 - 格式 2 的规则校验、分支、原因与约束见 capabilities.dart。Session 执行计分。编号、标签和参考文献属于定义。新增同类量表只改独立量表库，无需发布 APK。
-- 将量表库放在同级 NeuroScale-Library 可启用真实 MIDAS、校验器一致性和标准向量测试。tools/check_vectors.dart 直接调用 Session。外置旧定义核对读相邻 NeuroScale-1.0-local/NeuroScale-24.json 与 individual/，缺少相应材料的测试会跳过。test/legacy_seed.dart 仅重现旧版安装，不得在应用中调用。
+- 将量表库放在同级 NeuroScale-Library 可启用真实 MIDAS、校验器一致性和标准向量测试。tools/check_vectors.dart 直接调用 Session。24 份离线测试定义通过数组与单表解析并验证边界。test/legacy_seed.dart 仅重现旧版安装，不得在应用中调用。
 - 使用 --dart-define=RESTORED=true 和 --dart-define=LEGACY_SNAPSHOT=合成快照路径 验证旧备份，--dart-define=LIVE=true 允许测试访问实际 Pages。不传 LIVE 时不进行线上安装测试。
 
 ## 验证入口

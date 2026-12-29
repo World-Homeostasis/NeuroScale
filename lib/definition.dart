@@ -1,9 +1,9 @@
 // 量表格式入口供本地导入、订阅、编辑和历史恢复共用。变更校验会影响旧定义。
 import 'dart:convert';
 
-import 'package:crypto/crypto.dart';
-part 'legacy_rules.dart';
 part 'capabilities.dart';
+
+Json editableDefinition(Json original) => jsonDecode(jsonEncode(original));
 
 typedef Json = Map<String, dynamic>;
 const maxBytes = 524288;
@@ -62,7 +62,7 @@ void validate(Json d) {
   final extended = d['schema_version'] == 2;
   fields(
     d,
-    'schema_version scale_id version metadata language license author references disease_category dimensions response_options items scoring_rules missing_value_policy${extended ? ' constraints aliases' : ''}',
+    'schema_version scale_id version metadata language license author references disease_category dimensions response_options items scoring_rules missing_value_policy${extended ? ' constraints aliases rating_form' : ''}',
   );
   check(
     d['schema_version'] is int && (d['schema_version'] == 1 || extended),

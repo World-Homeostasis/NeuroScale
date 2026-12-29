@@ -6,8 +6,6 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 
 import 'catalog.dart';
 import 'registry.dart';
-import 'parkinson.dart';
-import 'exchange.dart' show readPackage;
 import 'definition.dart';
 import 'store.dart';
 import 'components.dart';
@@ -406,56 +404,6 @@ class _CenterState extends State<CenterPage> {
     );
   }
 
-  Future<void> importPart(ParkinsonPart part) async {
-    if (!await confirm(
-      '导入 ${part.name}',
-      '请选择获授权的中文量表 JSON 文件。分部编号 ${part.id}，共 ${part.count} 个评分项。请逐项核对评分说明，文件格式检查不能代替专业审核。',
-    )) {
-      return;
-    }
-    final d = await readPackage();
-    if (d == null || !mounted) return;
-    // 分部专用入口还需核对所选部分，不能仅凭文件名决定。
-    part.verify(d);
-    if (!await confirm(
-      '核对分部与来源',
-      '${titleOf(d)} · v${d["version"]}\n${d["metadata"]["source"]}\n\n${d["license"]}\n\n仅保存到本机。确认内容与所选分部一致？',
-    )) {
-      return;
-    }
-    await r.db.publish(d);
-    await r.put('off.${part.id}', '0');
-    message = '已导入 ${part.name}，可在量表页单独开始评估。';
-  }
-
-  Widget parkinsonGroup() => SurfaceGroup(
-    children: [
-      ExpansionTile(
-        title: const Text('帕金森病分部量表'),
-        subtitle: const Text('MDS-UPDRS / UPDRS · 可单独导入第Ⅲ部分'),
-        children: [
-          for (final series in ['MDS-UPDRS', 'UPDRS']) ...[
-            ListTile(
-              title: Text(
-                series,
-                style: const TextStyle(fontWeight: FontWeight.bold),
-              ),
-            ),
-            for (final p in parkinsonParts.where((p) => p.series == series))
-              ListTile(
-                title: Text(p.label),
-                subtitle: Text(
-                  '${p.count} 个评分项 · ${mine.any((d) => d["scale_id"] == p.id) ? "已导入" : "待导入授权文件"}',
-                ),
-                trailing: const Icon(Icons.file_open_outlined),
-                onTap: busy ? null : () => run(() => importPart(p)),
-              ),
-          ],
-        ],
-      ),
-    ],
-  );
-
   Widget local(Json x) {
     final pal = NeuroPalette.of(context);
     final cs = Theme.of(context).colorScheme;
@@ -621,7 +569,6 @@ class _CenterState extends State<CenterPage> {
                   ListView(
                     padding: const EdgeInsets.all(14),
                     children: [
-                      parkinsonGroup(),
                       const SizedBox(height: 10),
                       if (mine.isEmpty)
                         const Empty(

@@ -1,8 +1,8 @@
 [
   {
-    "schema_version": 1,
+    "schema_version": 2,
     "scale_id": "ns_mgadl",
-    "version": 2,
+    "version": 3,
     "metadata": {
       "name": "重症肌无力日常活动",
       "abbreviation": "MG-ADL",
@@ -15,7 +15,8 @@
     "author": "NeuroScale",
     "references": [
       "MGFA · MG-ADL Profile（8 项）",
-      "https://myasthenia.org/wp-content/uploads/Portals/0/Files/MG%20ADL%20Profile.pdf?ver=YQFk2umcz59cIOttpxZ-3w%3D%3D"
+      "https://myasthenia.org/wp-content/uploads/Portals/0/Files/MG%20ADL%20Profile.pdf?ver=YQFk2umcz59cIOttpxZ-3w%3D%3D",
+      "MG-ADL · 日常活动量表介绍（1999）\nPMID 10227640\nhttps://pubmed.ncbi.nlm.nih.gov/10227640/"
     ],
     "disease_category": "重症肌无力",
     "dimensions": [
@@ -279,9 +280,9 @@
     "missing_value_policy": "allow_incomplete"
   },
   {
-    "schema_version": 1,
+    "schema_version": 2,
     "scale_id": "ns_qmg",
-    "version": 2,
+    "version": 3,
     "metadata": {
       "name": "重症肌无力定量评分",
       "abbreviation": "QMG",
@@ -295,7 +296,8 @@
     "references": [
       "QMG · Malaysian Consensus Statement 2025，附录 4",
       "https://www.neuro.org.my/assets/guideline/Myasthenia%20Gravis%20%28MG%29%20Physician%20Booklet_A5_68pp_VER3_3mm_REV2.pdf#page=56",
-      "https://myasthenia.org/wp-content/uploads/Portals/0/QMG.pdf"
+      "https://myasthenia.org/wp-content/uploads/Portals/0/QMG.pdf",
+      "QMG · 与临床、电生理及实验室指标的比较研究（2012）\nPMID 22622164\nhttps://pubmed.ncbi.nlm.nih.gov/22622164/"
     ],
     "disease_category": "重症肌无力",
     "dimensions": [
@@ -715,9 +717,9 @@
     "missing_value_policy": "allow_incomplete"
   },
   {
-    "schema_version": 1,
+    "schema_version": 2,
     "scale_id": "ns_als",
-    "version": 2,
+    "version": 3,
     "metadata": {
       "name": "肌萎缩侧索硬化功能",
       "abbreviation": "ALSFRS-R",
@@ -731,7 +733,8 @@
     "references": [
       "ALSFRS-R · May 2015 计分表及 CAPTURE ALS SOP（2022）",
       "https://endals.altervista.org/downloads/ALS_FunctionalRatingScale2015.pdf",
-      "https://captureals.ca/wp-content/uploads/2025/03/SOP02EN01-ALSFRS-R-22Feb2022-CAPTURE-ALS.pdf#page=5"
+      "https://captureals.ca/wp-content/uploads/2025/03/SOP02EN01-ALSFRS-R-22Feb2022-CAPTURE-ALS.pdf#page=5",
+      "ALSFRS-R · 纳入呼吸功能评估的修订版（1999）\nPMID 10540002\nhttps://pubmed.ncbi.nlm.nih.gov/10540002/"
     ],
     "disease_category": "运动神经元病",
     "dimensions": [
@@ -948,7 +951,32 @@
             "label": "5b · 处理管饲装置如常"
           }
         ],
-        "help": "本版按营养来源分支。胃造瘘供给超过一半营养选 5b，其余选 5a。此项评估手部操作，不重复评吞咽。"
+        "help": "本版按营养来源分支。胃造瘘供给超过一半营养选 5b，其余选 5a。此项评估手部操作，不重复评吞咽。",
+        "option_groups": [
+          {
+            "id": "a",
+            "label": "5a · 餐具操作",
+            "options": [
+              "a0",
+              "a1",
+              "a2",
+              "a3",
+              "a4"
+            ]
+          },
+          {
+            "id": "b",
+            "label": "5b · 胃造瘘操作",
+            "options": [
+              "b0",
+              "b1",
+              "b2",
+              "b3",
+              "b4"
+            ]
+          }
+        ],
+        "on_group_change": "clear"
       },
       {
         "id": "dress",
@@ -1200,9 +1228,9 @@
     "missing_value_policy": "allow_incomplete"
   },
   {
-    "schema_version": 1,
+    "schema_version": 2,
     "scale_id": "ns_nihss",
-    "version": 2,
+    "version": 3,
     "metadata": {
       "name": "卒中神经功能评分",
       "abbreviation": "NIHSS",
@@ -1216,7 +1244,8 @@
     "references": [
       "NIH Stroke Scale · NINDS / American Stroke Association",
       "https://www.ninds.nih.gov/health-information/stroke/assess-and-treat/nih-stroke-scale",
-      "https://www.stroke.org/-/media/Data-Import/downloadables/5/2/3/NIH-Stroke-Scale-UCM_490144.pdf"
+      "https://www.stroke.org/-/media/Data-Import/downloadables/5/2/3/NIH-Stroke-Scale-UCM_490144.pdf",
+      "NIHSS · 急性脑梗死神经功能检查量表（1989）\nPMID 2749846\nhttps://pubmed.ncbi.nlm.nih.gov/2749846/"
     ],
     "disease_category": "脑卒中",
     "dimensions": [
@@ -1434,7 +1463,34 @@
           }
         ],
         "help": "坐位 90° 或卧位 45°，观察 10 秒。因截肢或关节融合确实无法测评时可记录 UN 并说明。",
-        "side": "左"
+        "side": "左",
+        "allowed_omissions": [
+          {
+            "reason": "未答",
+            "label": "未答",
+            "effect": "missing"
+          },
+          {
+            "reason": "不适用",
+            "label": "不适用",
+            "effect": "missing"
+          },
+          {
+            "reason": "无法评估",
+            "label": "UN · 无法评估",
+            "effect": "missing"
+          },
+          {
+            "reason": "拒答",
+            "label": "拒答",
+            "effect": "missing"
+          },
+          {
+            "reason": "未进行",
+            "label": "未进行",
+            "effect": "missing"
+          }
+        ]
       },
       {
         "id": "arm_r",
@@ -1470,7 +1526,34 @@
           }
         ],
         "help": "坐位 90° 或卧位 45°，观察 10 秒。因截肢或关节融合确实无法测评时可记录 UN 并说明。",
-        "side": "右"
+        "side": "右",
+        "allowed_omissions": [
+          {
+            "reason": "未答",
+            "label": "未答",
+            "effect": "missing"
+          },
+          {
+            "reason": "不适用",
+            "label": "不适用",
+            "effect": "missing"
+          },
+          {
+            "reason": "无法评估",
+            "label": "UN · 无法评估",
+            "effect": "missing"
+          },
+          {
+            "reason": "拒答",
+            "label": "拒答",
+            "effect": "missing"
+          },
+          {
+            "reason": "未进行",
+            "label": "未进行",
+            "effect": "missing"
+          }
+        ]
       },
       {
         "id": "leg_l",
@@ -1506,7 +1589,34 @@
           }
         ],
         "help": "仰卧抬腿 30°，观察 5 秒。因截肢或关节融合确实无法测评时可记录 UN 并说明。",
-        "side": "左"
+        "side": "左",
+        "allowed_omissions": [
+          {
+            "reason": "未答",
+            "label": "未答",
+            "effect": "missing"
+          },
+          {
+            "reason": "不适用",
+            "label": "不适用",
+            "effect": "missing"
+          },
+          {
+            "reason": "无法评估",
+            "label": "UN · 无法评估",
+            "effect": "missing"
+          },
+          {
+            "reason": "拒答",
+            "label": "拒答",
+            "effect": "missing"
+          },
+          {
+            "reason": "未进行",
+            "label": "未进行",
+            "effect": "missing"
+          }
+        ]
       },
       {
         "id": "leg_r",
@@ -1542,7 +1652,34 @@
           }
         ],
         "help": "仰卧抬腿 30°，观察 5 秒。因截肢或关节融合确实无法测评时可记录 UN 并说明。",
-        "side": "右"
+        "side": "右",
+        "allowed_omissions": [
+          {
+            "reason": "未答",
+            "label": "未答",
+            "effect": "missing"
+          },
+          {
+            "reason": "不适用",
+            "label": "不适用",
+            "effect": "missing"
+          },
+          {
+            "reason": "无法评估",
+            "label": "UN · 无法评估",
+            "effect": "missing"
+          },
+          {
+            "reason": "拒答",
+            "label": "拒答",
+            "effect": "missing"
+          },
+          {
+            "reason": "未进行",
+            "label": "未进行",
+            "effect": "missing"
+          }
+        ]
       },
       {
         "id": "ataxia",
@@ -1567,7 +1704,34 @@
             "score": 2
           }
         ],
-        "help": "综合两侧指鼻和跟膝胫表现，只计超出无力所能解释的失调。因瘫痪或不能理解而不能显示失调记 0；截肢或关节融合无法检查可记 UN。"
+        "help": "综合两侧指鼻和跟膝胫表现，只计超出无力所能解释的失调。因瘫痪或不能理解而不能显示失调记 0；截肢或关节融合无法检查可记 UN。",
+        "allowed_omissions": [
+          {
+            "reason": "未答",
+            "label": "未答",
+            "effect": "missing"
+          },
+          {
+            "reason": "不适用",
+            "label": "不适用",
+            "effect": "missing"
+          },
+          {
+            "reason": "无法评估",
+            "label": "UN · 无法评估",
+            "effect": "missing"
+          },
+          {
+            "reason": "拒答",
+            "label": "拒答",
+            "effect": "missing"
+          },
+          {
+            "reason": "未进行",
+            "label": "未进行",
+            "effect": "missing"
+          }
+        ]
       },
       {
         "id": "sensory",
@@ -1647,7 +1811,34 @@
             "score": 2
           }
         ],
-        "help": "评价发音清晰度，与语言理解分开。仅在插管或其他物理障碍妨碍测评时用 UN 并注明原因。"
+        "help": "评价发音清晰度，与语言理解分开。仅在插管或其他物理障碍妨碍测评时用 UN 并注明原因。",
+        "allowed_omissions": [
+          {
+            "reason": "未答",
+            "label": "未答",
+            "effect": "missing"
+          },
+          {
+            "reason": "不适用",
+            "label": "不适用",
+            "effect": "missing"
+          },
+          {
+            "reason": "无法评估",
+            "label": "UN · 无法评估",
+            "effect": "missing"
+          },
+          {
+            "reason": "拒答",
+            "label": "拒答",
+            "effect": "missing"
+          },
+          {
+            "reason": "未进行",
+            "label": "未进行",
+            "effect": "missing"
+          }
+        ]
       },
       {
         "id": "neglect",
@@ -1679,9 +1870,9 @@
     "missing_value_policy": "allow_incomplete"
   },
   {
-    "schema_version": 1,
+    "schema_version": 2,
     "scale_id": "ns_ais_aps",
-    "version": 1,
+    "version": 2,
     "metadata": {
       "name": "缺血性卒中相关肺炎",
       "abbreviation": "AIS-APS",
@@ -1693,7 +1884,8 @@
     "license": "自制分项记录模板。未核验院内授权，不含授权版问卷原文。",
     "author": "NeuroScale",
     "references": [
-      "https://cmab.yiigle.com/uploads/guide_html/%E5%8D%92%E4%B8%AD%E7%9B%B8%E5%85%B3%E6%80%A7%E8%82%BA%E7%82%8E%E8%AF%8A%E6%B2%BB%E4%B8%AD%E5%9B%BD%E4%B8%93%E5%AE%B6%E5%85%B1%E8%AF%86%EF%BC%882019%E6%9B%B4%E6%96%B0%E7%89%88%EF%BC%89.html"
+      "https://cmab.yiigle.com/uploads/guide_html/%E5%8D%92%E4%B8%AD%E7%9B%B8%E5%85%B3%E6%80%A7%E8%82%BA%E7%82%8E%E8%AF%8A%E6%B2%BB%E4%B8%AD%E5%9B%BD%E4%B8%93%E5%AE%B6%E5%85%B1%E8%AF%86%EF%BC%882019%E6%9B%B4%E6%96%B0%E7%89%88%EF%BC%89.html",
+      "AIS-APS · 急性缺血性卒中后肺炎风险预测（2013）\nPMID 23482598\nhttps://pubmed.ncbi.nlm.nih.gov/23482598/"
     ],
     "disease_category": "卒中相关性肺炎",
     "dimensions": [
@@ -1961,9 +2153,9 @@
     "missing_value_policy": "allow_incomplete"
   },
   {
-    "schema_version": 1,
+    "schema_version": 2,
     "scale_id": "ns_ich_aps_a",
-    "version": 1,
+    "version": 2,
     "metadata": {
       "name": "脑出血肺炎 · 不含体积",
       "abbreviation": "ICH-APS-A",
@@ -1975,7 +2167,8 @@
     "license": "自制分项记录模板。未核验院内授权，不含授权版问卷原文。",
     "author": "NeuroScale",
     "references": [
-      "https://cmab.yiigle.com/uploads/guide_html/%E5%8D%92%E4%B8%AD%E7%9B%B8%E5%85%B3%E6%80%A7%E8%82%BA%E7%82%8E%E8%AF%8A%E6%B2%BB%E4%B8%AD%E5%9B%BD%E4%B8%93%E5%AE%B6%E5%85%B1%E8%AF%86%EF%BC%882019%E6%9B%B4%E6%96%B0%E7%89%88%EF%BC%89.html"
+      "https://cmab.yiigle.com/uploads/guide_html/%E5%8D%92%E4%B8%AD%E7%9B%B8%E5%85%B3%E6%80%A7%E8%82%BA%E7%82%8E%E8%AF%8A%E6%B2%BB%E4%B8%AD%E5%9B%BD%E4%B8%93%E5%AE%B6%E5%85%B1%E8%AF%86%EF%BC%882019%E6%9B%B4%E6%96%B0%E7%89%88%EF%BC%89.html",
+      "ICH-APS · 自发性脑出血后院内肺炎风险预测（2014）\nPMID 25028448\nhttps://pubmed.ncbi.nlm.nih.gov/25028448/"
     ],
     "disease_category": "卒中相关性肺炎",
     "dimensions": [
@@ -2219,9 +2412,9 @@
     "missing_value_policy": "allow_incomplete"
   },
   {
-    "schema_version": 1,
+    "schema_version": 2,
     "scale_id": "ns_ich_aps_b",
-    "version": 1,
+    "version": 2,
     "metadata": {
       "name": "脑出血肺炎 · 含体积",
       "abbreviation": "ICH-APS-B",
@@ -2233,7 +2426,8 @@
     "license": "自制分项记录模板。未核验院内授权，不含授权版问卷原文。",
     "author": "NeuroScale",
     "references": [
-      "https://cmab.yiigle.com/uploads/guide_html/%E5%8D%92%E4%B8%AD%E7%9B%B8%E5%85%B3%E6%80%A7%E8%82%BA%E7%82%8E%E8%AF%8A%E6%B2%BB%E4%B8%AD%E5%9B%BD%E4%B8%93%E5%AE%B6%E5%85%B1%E8%AF%86%EF%BC%882019%E6%9B%B4%E6%96%B0%E7%89%88%EF%BC%89.html"
+      "https://cmab.yiigle.com/uploads/guide_html/%E5%8D%92%E4%B8%AD%E7%9B%B8%E5%85%B3%E6%80%A7%E8%82%BA%E7%82%8E%E8%AF%8A%E6%B2%BB%E4%B8%AD%E5%9B%BD%E4%B8%93%E5%AE%B6%E5%85%B1%E8%AF%86%EF%BC%882019%E6%9B%B4%E6%96%B0%E7%89%88%EF%BC%89.html",
+      "ICH-APS · 自发性脑出血后院内肺炎风险预测（2014）\nPMID 25028448\nhttps://pubmed.ncbi.nlm.nih.gov/25028448/"
     ],
     "disease_category": "卒中相关性肺炎",
     "dimensions": [

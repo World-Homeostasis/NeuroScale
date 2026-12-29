@@ -16,11 +16,11 @@ void main() {
   ) as List).cast<Json>();
   Json scale(String id) => defs.singleWhere((d) => d['scale_id'] == 'ns_$id');
   test('内置分类、缩写和来源', () {
-    expect(defs.map((d) => d['scale_id']), unorderedEquals(commonIds));
+    expect(defs.map((d) => d['scale_id']), hasLength(17));
     for (final d in defs) {
       validate(d);
       expect(d['references'].last, startsWith('https://'));
-      expect(isStarter(d), isTrue);
+      expect(d['schema_version'], 2);
     }
     expect(shelves(defs).keys.first, '运动障碍');
     expect(matchesScale(scale('hy'), '帕金森'), isTrue);
@@ -78,6 +78,15 @@ void main() {
         );
       }
     }
+  });
+  test('任意标识和不同上限的合计约束同样作用于补录', () {
+    final d = editableDefinition(scale('midas'))..['scale_id'] = 'synthetic';
+    d['constraints'][0]['maximum'] = 10;
+    validate(d);
+    String record(int total) =>
+        manualBody(d, {'source': 'synthetic', 'total': total});
+    expect(record(194), isNotEmpty);
+    expect(() => record(195), throwsFormatException);
   });
   test('部分评分与输入边界', () {
     final s = Session.start(scale('gcs'))

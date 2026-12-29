@@ -1,5 +1,4 @@
 // 整表、逐题和临时评分复用同一会话。历史报告从记录取结果，避免套用新版规则。
-import 'parkinson.dart';
 
 import 'dart:async';
 import 'dart:convert';
@@ -420,7 +419,6 @@ class _SurveyState extends State<Survey> {
       }
     }
 
-    final guided = isGuided(s.scale);
     final groups = optionGroups(s.scale, q);
     final branch = groups.isEmpty ? null : s.group(q);
     final options = choices(s.scale, q).where(
@@ -430,7 +428,9 @@ class _SurveyState extends State<Survey> {
             (g) => g['id'] == branch && g['options'].contains(o['id']),
           ),
     );
-    final detail = guided ? q['help'] as String : explain(s.scale, q);
+    final detail = k == 'single' && q['reverse'] != true && q['help'] != null
+        ? q['help'] as String
+        : explain(s.scale, q);
     final accentColor = answered
         ? pal.success
         : omitted
@@ -639,11 +639,7 @@ class _SurveyState extends State<Survey> {
                       ],
                       const SizedBox(height: 14),
                     ],
-                    if (compact &&
-                        (guided ||
-                            isParkinsonPart(s.scale) ||
-                            s.scale['schema_version'] == 2) &&
-                        q['help'] != null)
+                    if (compact && q['help'] != null)
                       Padding(
                         padding: const EdgeInsets.only(bottom: 8),
                         child: Text(q['help']),
@@ -680,8 +676,9 @@ class _SurveyState extends State<Survey> {
                     ],
                     if (k == 'multi' || k == 'single')
                       (compact &&
-                                  !isParkinsonPart(s.scale) &&
-                                  !isCommon(s.scale) &&
+                                  s.scale['rating_form'] == null &&
+                                  q['help'] == null &&
+                                  groups.isEmpty &&
                                   !isGrade(s.scale)) ||
                               k == 'multi'
                           ? Padding(
@@ -1130,12 +1127,11 @@ class _SurveyState extends State<Survey> {
                             ),
                           ],
                         ),
-                        if (isStarter(s.scale) ||
-                            s.conflict != null ||
+                        if (s.conflict != null ||
                             s.scale['metadata']['warning'] != null) ...[
                           const SizedBox(height: 3),
                           Text(
-                            s.conflict ?? ratingHint(s.scale),
+                            s.conflict ?? s.scale['metadata']['warning'],
                             style: TextStyle(
                               fontSize: 11.5,
                               color: cs.onSurfaceVariant,
