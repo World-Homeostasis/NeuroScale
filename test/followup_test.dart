@@ -11,7 +11,12 @@ void main() {
   test('外部解密后的独立恢复', () async {
     if (!const bool.fromEnvironment('RESTORED')) return;
     final source = jsonDecode(
-      File('../../work/accept03/restored.json').readAsStringSync(),
+      File(
+        const String.fromEnvironment(
+          'LEGACY_SNAPSHOT',
+          defaultValue: '../../work/accept03/restored.json',
+        ),
+      ).readAsStringSync(),
     );
     final dir = Directory.systemTemp.createTempSync();
     final f = File('${dir.path}/restore.db');

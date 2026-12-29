@@ -2,7 +2,9 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:neuroscale/main.dart' show seedScales;
+
+import 'legacy_seed.dart';
+
 import 'package:neuroscale/session.dart';
 import 'package:neuroscale/protected.dart';
 

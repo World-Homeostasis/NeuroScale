@@ -4,7 +4,8 @@ import 'dart:io';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:neuroscale/main.dart' show seedScales;
+
+import 'legacy_seed.dart';
 
 import 'package:neuroscale/session.dart';
 import 'package:neuroscale/store.dart';

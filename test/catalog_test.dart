@@ -8,6 +8,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:neuroscale/main.dart' as app;
 import 'package:neuroscale/store.dart';
 
+import 'legacy_seed.dart';
+
 void main() {
   testWidgets('完整离线目录小屏分类、切换、检索与临时评分', (t) async {
     t.view.devicePixelRatio = 1;
@@ -18,7 +20,7 @@ void main() {
       await db.publish(
         jsonDecode(File('assets/demo.scale.json').readAsStringSync()),
       );
-      await app.seedScales(db);
+      await seedScales(db);
     });
     await t.pumpWidget(const ProviderScope(child: app.App()));
     await t.pumpAndSettle();

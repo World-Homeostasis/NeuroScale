@@ -467,7 +467,8 @@ String manualBody(Json d, Json m) {
   check(s.conflict == null, s.conflict ?? '');
   final dims = m['dimensions'] ?? {};
   if (d['schema_version'] == 2) {
-    check(dims.keys.every((key) => d['dimensions'].contains(key)), '未知维度');
+    final names = (d['dimensions'] as List).cast<String>();
+    check((dims as Map).keys.every(names.contains), '未知维度');
     check(
       m['total'] == null ||
           d['scoring_rules'] != 'dimensions_only' &&
