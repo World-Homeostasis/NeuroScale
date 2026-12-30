@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 
 import 'references.dart';
 import 'store.dart';
+import 'exchange.dart';
 import 'session.dart';
 import 'components.dart';
 import 'theme.dart';
@@ -58,7 +59,7 @@ class _SurveyState extends State<Survey> {
 
   Future<void> load() async {
     final r = (await widget.db.rows(
-      'SELECT a.*,p.pid,x.state FROM assessments a LEFT JOIN changes x ON x.original=a.id JOIN encounters e ON e.id=a.visit JOIN patients p ON p.id=e.patient WHERE a.id=?',
+      'SELECT a.*,p.pid,p.name,p.info,e.kind,e.patient,e.encounter_date,x.state FROM assessments a LEFT JOIN changes x ON x.original=a.id JOIN encounters e ON e.id=a.visit JOIN patients p ON p.id=e.patient WHERE a.id=?',
       [widget.id],
     )).single;
     if (!mounted) return;
@@ -122,6 +123,23 @@ class _SurveyState extends State<Survey> {
           _ => '总分',
         };
 
+  Future<void> exportResult() async {
+    try {
+      final r = widget.temporary == null
+          ? row!
+          : temporaryRecord(s, row!['assessed_at']);
+      await exportData(context, [r]);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(e is StateError ? e.message : '导出失败，请检查保存位置和可用空间'),
+          ),
+        );
+      }
+    }
+  }
+
   Widget report(Json result) {
     final pal = NeuroPalette.of(context);
     final cs = Theme.of(context).colorScheme;
@@ -156,8 +174,8 @@ class _SurveyState extends State<Survey> {
                   : row!['state'] != null
                   ? '已替代'
                   : widget.temporary != null
-                  ? '待关联'
-                  : '已归档',
+                  ? '未关联患者'
+                  : '已关联患者',
               onHero: true,
             ),
           ],
@@ -210,6 +228,34 @@ class _SurveyState extends State<Survey> {
           ),
         ),
         const SizedBox(height: 12),
+        if (widget.temporary == null)
+          Text("关联患者 · ${row!['pid']}  ${row!['name'] ?? ''}"),
+        if (row!['state'] == null)
+          Wrap(
+            spacing: 8,
+            children: [
+              if (!widget.batch)
+                OutlinedButton.icon(
+                  icon: const Icon(Icons.edit_outlined),
+                  label: Text(widget.temporary == null ? '修改评估' : '修改评分'),
+                  onPressed: () {
+                    if (widget.temporary == null) {
+                      context.pop(true);
+                    } else {
+                      setState(() {
+                        s.data.remove('result');
+                        s.data['index'] = 0;
+                      });
+                    }
+                  },
+                ),
+              OutlinedButton.icon(
+                icon: const Icon(Icons.download_rounded),
+                label: const Text('导出本次结果'),
+                onPressed: exportResult,
+              ),
+            ],
+          ),
         if (widget.temporary == null)
           OutlinedButton.icon(
             icon: const Icon(Icons.arrow_back_rounded, size: 18),
@@ -932,18 +978,18 @@ class _SurveyState extends State<Survey> {
                         mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          FilledButton(
+                          TextButton(
                             onPressed: () => Navigator.pop(context),
-                            child: const Text('完成'),
+                            child: const Text('不保存退出'),
                           ),
-                          OutlinedButton.icon(
+                          FilledButton.icon(
                             icon: const Icon(Icons.folder_outlined),
                             onPressed: () => Navigator.pop(context, {
                               'action': '关联已有患者',
                               'session': s,
                               'time': row!['assessed_at'],
                             }),
-                            label: const Text('关联/保存到档案（可选）'),
+                            label: const Text('关联患者并保存'),
                           ),
                         ],
                       ),

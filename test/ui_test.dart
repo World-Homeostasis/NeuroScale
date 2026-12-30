@@ -79,7 +79,12 @@ void main() {
     Future<void> tap(String s) => hit(find.text(s));
     await tap('患者');
     await snap('patients');
+    await tap('导出全部患者资料');
+    expect(find.text('包含完整资料'), findsOneWidget);
+    await tap('取消');
     await tap('001  虚拟甲');
+    expect(find.text('基本资料'), findsOneWidget);
+    expect(find.text('PID'), findsWidgets);
     await tap('评估 · 图块整理练习');
     await tap('新建初诊');
     expect(find.text('下一题'), findsNothing);

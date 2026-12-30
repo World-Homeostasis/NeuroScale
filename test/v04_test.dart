@@ -187,7 +187,7 @@ void main() {
     await tap('已完成 · 2');
     await tap('查看结果');
     expect(find.text('评估报告 · 总分 2.67'), findsOneWidget);
-    await tap('完成');
+    await tap('不保存退出');
     await t.runAsync(() async {
       expect(await db.records(), isEmpty);
       await db.close();

@@ -710,9 +710,17 @@ extension _Workflow on _HomeState {
     }
   }
 
-  Future<Json?> manualForm(Json d) async {
-    final a = <String, dynamic>{}, values = <String, String>{};
-    String error = '', source = '';
+  Future<Json?> manualForm(Json d, {Json? previous}) async {
+    final a = Map<String, dynamic>.from(previous?['answers'] ?? {}),
+        values = <String, String>{};
+    if (previous != null) {
+      final res = previous['result'];
+      values['总分'] = res['total']?.toString() ?? '';
+      for (final dim in d['dimensions']) {
+        values['维度 · $dim'] = res['dimensions'][dim]?.toString() ?? '';
+      }
+    }
+    String error = '', source = previous?['source'] ?? '';
     return showDialog<Json>(
       context: context,
       builder: (c) => StatefulBuilder(
@@ -723,7 +731,8 @@ extension _Workflow on _HomeState {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text('${titleOf(d)} · 只填已知结果，未填不推算'),
-                TextField(
+                TextFormField(
+                  initialValue: source,
                   decoration: const InputDecoration(labelText: '来源（必填）'),
                   onChanged: (v) => source = v.trim(),
                 ),
@@ -732,7 +741,8 @@ extension _Workflow on _HomeState {
                     '总分',
                     for (final dim in d['dimensions']) '维度 · $dim',
                   ])
-                    TextField(
+                    TextFormField(
+                      initialValue: values[k],
                       decoration: InputDecoration(labelText: k),
                       onChanged: (v) => values[k] = v.trim(),
                     ),
@@ -748,7 +758,7 @@ extension _Workflow on _HomeState {
                         else
                           Reading(
                             q: q,
-                            initial: null,
+                            initial: a[q['id']],
                             onInput: (v) {
                               if (v == null) {
                                 a.remove(q['id']);
@@ -759,6 +769,7 @@ extension _Workflow on _HomeState {
                           ),
                       ] else
                         DropdownButtonFormField<String>(
+                          initialValue: a[q['id']],
                           itemHeight: null,
                           isExpanded: true,
                           decoration: InputDecoration(labelText: prompt(q)),
@@ -1019,15 +1030,21 @@ extension _Workflow on _HomeState {
 
   // 修订按原记录类型和定义录入，避免套用当前活动版本。
   Future<void> correction(Json r, bool voidIt) async {
+    if (!voidIt) {
+      final pending = records
+          .where((x) => x['parent'] == r['id'] && x['status'] == 'draft')
+          .firstOrNull;
+      if (pending != null) return open(pending['id']);
+    }
     final why = await ask(
       context,
-      voidIt ? '作废评估 · 保留原始记录' : '修订评估 · 提交新版后替代原记录',
+      voidIt ? '作废评估 · 保留原始记录' : '填写修改原因 · 保存后保留原记录',
     );
     if (why == null || !mounted) return;
     final b = bodyOf(r);
     Json? m;
     if (!voidIt && b['manual'] == true) {
-      m = await manualForm(b['scale']);
+      m = await manualForm(b['scale'], previous: b);
       if (m == null) return;
     }
     final id = await db.correct(r['id'], why, voidIt: voidIt, manual: m);
@@ -1152,7 +1169,7 @@ extension _Workflow on _HomeState {
                               ),
                               itemBuilder: (_) => [
                                 for (final k in [
-                                  if (validRecord(r)) ...['修订', '作废'],
+                                  if (validRecord(r)) ...['修改评估', '作废'],
                                   '修订历史',
                                 ])
                                   PopupMenuItem(value: k, child: Text(k)),
@@ -1266,7 +1283,7 @@ extension _Workflow on _HomeState {
     final Json info = jsonDecode(p['info']);
     final archived = p['archived'] == 1;
     return ListView(
-      key: PageStorageKey('detail${p['id']}'),
+      key: ValueKey('detail${p['id']}'),
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
       children: [
         Row(
@@ -1290,16 +1307,24 @@ extension _Workflow on _HomeState {
               child: const Text('编辑'),
             ),
             const SizedBox(width: 6),
-            TextButton(
-              onPressed: () => guard(() async {
+            PopupMenuButton<String>(
+              tooltip: '患者管理',
+              itemBuilder: (_) => [
+                PopupMenuItem(
+                  value: 'toggle',
+                  child: Text(archived ? '启用患者' : '停用患者'),
+                ),
+              ],
+              onSelected: (_) => guard(() async {
                 await db.customStatement(
                   'UPDATE patients SET archived=? WHERE id=?',
                   [archived ? 0 : 1, p['id']],
                 );
                 selected = null;
+                archivedOnly = !archived;
+                currentVisit = null;
                 await reload();
               }),
-              child: Text(archived ? '恢复' : '归档'),
             ),
           ],
         ),
@@ -1307,7 +1332,7 @@ extension _Workflow on _HomeState {
         Summary(
           person(p),
           "${h.map((r) => r['visit']).toSet().length} 次就诊",
-          badge: info['主要诊断'] ?? (archived ? '已归档' : '在档患者'),
+          badge: archived ? '已停用' : info['主要诊断'] ?? '在用患者',
           icon: Icons.person_outline_rounded,
           stats: [
             StatBox(label: '有效评估', value: '${v.length}', onHero: true),
@@ -1347,61 +1372,56 @@ extension _Workflow on _HomeState {
                   onPressed: () => guard(() => repeat(p, runs(p).first)),
                   child: Text("复用上次组合 · ${runs(p).first['name']}"),
                 ),
-              if (v.isNotEmpty)
-                OutlinedButton.icon(
-                  onPressed: () => guard(() => exportData(context, v)),
-                  icon: const Icon(Icons.download_rounded, size: 17),
-                  label: const Text('导出该患者数据'),
-                ),
-            ],
-          ),
-        ] else if (v.isNotEmpty)
-          OutlinedButton.icon(
-            onPressed: () => guard(() => exportData(context, v)),
-            icon: const Icon(Icons.download_rounded, size: 17),
-            label: const Text('导出该患者数据'),
-          ),
-        if (info.isNotEmpty) ...[
-          const SizedBox(height: 10),
-          SurfaceGroup(
-            children: [
-              Theme(
-                data: Theme.of(context)
-                    .copyWith(dividerColor: Colors.transparent),
-                child: ExpansionTile(
-                  dense: true,
-                  leading: Icon(
-                    Icons.badge_outlined,
-                    size: 20,
-                    color: cs.primary,
-                  ),
-                  title: const Text(
-                    '基本资料',
-                    style: TextStyle(
-                      fontSize: 14.5,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  children: [
-                    for (final e in info.entries)
-                      ListTile(
-                        dense: true,
-                        title: Text(e.key),
-                        trailing: Text(
-                          '${e.value}',
-                          style: TextStyle(color: cs.onSurfaceVariant),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
             ],
           ),
         ],
+        OutlinedButton.icon(
+          onPressed: v.isEmpty
+              ? null
+              : () => guard(() => exportData(context, v)),
+          icon: const Icon(Icons.download_rounded, size: 17),
+          label: Text(v.isEmpty ? '导出该患者数据（暂无有效评估）' : '导出该患者数据'),
+        ),
         if (draft.isNotEmpty) ...[
           const Section('未完成草稿'),
           for (final a in draft) record(a),
         ],
+        const Section('基本资料'),
+        SurfaceGroup(
+          children: [
+            for (final e in <String, dynamic>{
+              'PID': p['pid'],
+              '姓名': p['name'],
+              for (final k in patientFields) k: info[k],
+            }.entries)
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 6,
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      flex: 2,
+                      child: Text(
+                        e.key,
+                        style: TextStyle(color: cs.onSurfaceVariant),
+                      ),
+                    ),
+                    Expanded(
+                      flex: 3,
+                      child: Text(
+                        (e.value ?? '').toString().isEmpty
+                            ? '—'
+                            : e.value.toString(),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
         const SizedBox(height: 10),
         Wrap(
           spacing: 8,

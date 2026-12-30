@@ -5,6 +5,10 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'session.dart';
+import 'workbook.dart';
+
+import 'dart:isolate';
+
 import 'store.dart';
 
 const files = MethodChannel('neuroscale/files');
@@ -41,19 +45,50 @@ String cell(Object? value) {
   return '"${text.replaceAll('"', '""')}"';
 }
 
-const exportFormats = ['逐题长表 CSV', '评估宽表 CSV', '结构化 JSON', '数据字典 CSV'];
+const exportFormats = [
+  '逐题长表 CSV',
+  '评估宽表 CSV',
+  '结构化 JSON',
+  '数据字典 CSV',
+  '评估宽表 Excel (.xlsx)',
+  '逐题长表 Excel (.xlsx)',
+];
+
+Future<bool> saveExcel(String name, List<List<dynamic>> rows) async {
+  final bytes = await Isolate.run(() => workbook(rows));
+  return await files.invokeMethod<bool>('save', {
+        'name': '$name.xlsx',
+        'mime':
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        'bytes': bytes,
+      }) ??
+      false;
+}
+
+bool _exportable(Json r) => validRecord(r) || r['status'] == 'temporary';
+
+Json temporaryRecord(Session session, String time) => {
+  'status': 'temporary',
+  'body': jsonEncode(session.data),
+  'assessed_at': time,
+  'scale_id': session.scale['scale_id'],
+  'version_id': versionId(session.scale),
+  'version': session.scale['version'],
+};
+
 String research(
   List<Json> records,
   int format, {
   bool pid = false,
   bool name = false,
   bool note = false,
+  List<List<dynamic>>? table,
 }) {
   if (format == 3) return dictionary(records);
   final data = <Json>[];
   final columns = <String>{};
   for (final r in records) {
-    if (!validRecord(r)) continue;
+    if (!_exportable(r)) continue;
     // 按提交快照生成列名和条目解释。当前活动版可能已经改变题目或单位。
     final Json body = jsonDecode(r['body']),
         d = body['scale'],
@@ -108,7 +143,11 @@ String research(
       'created_at': r['started'],
       'submitted_at': r['submitted'],
       'updated_at': r['updated_at'],
-      'entry_type': body['manual'] == true ? 'historical' : 'questionnaire',
+      'entry_type': r['status'] == 'temporary'
+          ? 'temporary'
+          : body['manual'] == true
+          ? 'historical'
+          : 'questionnaire',
       'revision_of': r['parent'],
       if (note) 'source': body['source'],
       'started': r['started'],
@@ -122,7 +161,14 @@ String research(
   if (data.isEmpty) throw StateError('没有已提交记录');
   if (format == 2) return jsonEncode({'format': 1, 'assessments': data});
   final csv = StringBuffer('\uFEFF');
-  void line(Iterable values) => csv.write('${values.map(cell).join(",")}\r\n');
+  void line(Iterable values) {
+    if (table != null) {
+      table.add(values.toList());
+      return;
+    }
+    csv.write('${values.map(cell).join(",")}\r\n');
+  }
+
   final head = data.first.keys.where((k) => k != 'items');
   line([
     ...head,
@@ -156,7 +202,8 @@ String research(
 }
 
 Future<void> exportData(BuildContext context, List<Json> rows) async {
-  final all = rows.where(validRecord).toList();
+  final all = rows.where(_exportable).toList();
+  final temporary = all.length == 1 && all.single['status'] == 'temporary';
   String series = '', condition = '';
   DateTimeRange? dates;
   final labels = {
@@ -178,56 +225,64 @@ Future<void> exportData(BuildContext context, List<Json> rows) async {
       builder: (ctx, update) {
         final submitted = filtered();
         return AlertDialog(
-          title: const Text('导出当前筛选结果'),
+          title: Text(temporary ? '导出未关联评估' : '导出当前筛选结果'),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '${submitted.map((r) => r["patient"]).toSet().length} 位患者 · ${submitted.length} 次已提交评估，排除草稿',
+                  temporary
+                      ? '仅导出本次结果，不创建患者或就诊记录。'
+                      : '${submitted.map((r) => r["patient"]).toSet().length} 位患者 · ${submitted.length} 次已提交评估，排除草稿',
                 ),
-                ExpansionTile(
-                  title: const Text('筛选量表、疾病和日期'),
-                  children: [
-                    DropdownButton<String>(
-                      value: series,
-                      isExpanded: true,
-                      items: [
-                        const DropdownMenuItem(value: '', child: Text('全部量表')),
-                        for (final k in labels.keys)
-                          DropdownMenuItem(value: k, child: Text(labels[k]!)),
-                      ],
-                      onChanged: (v) => update(() => series = v!),
-                    ),
-                    TextFormField(
-                      initialValue: condition,
-                      decoration: const InputDecoration(labelText: '主要或其他诊断包含'),
-                      onChanged: (v) => update(() => condition = v.trim()),
-                    ),
-                    TextButton(
-                      onPressed: () async {
-                        final r = await showDateRangePicker(
-                          context: ctx,
-                          firstDate: DateTime(1900),
-                          lastDate: DateTime.now(),
-                          initialDateRange: dates,
-                        );
-                        if (r != null && ctx.mounted) update(() => dates = r);
-                      },
-                      child: Text(
-                        dates == null
-                            ? '选择实际评估日期范围'
-                            : "${dates!.start.toString().substring(0, 10)} 至 ${dates!.end.toString().substring(0, 10)}",
+                if (all.length > 1)
+                  ExpansionTile(
+                    title: const Text('筛选量表、疾病和日期'),
+                    children: [
+                      DropdownButton<String>(
+                        value: series,
+                        isExpanded: true,
+                        items: [
+                          const DropdownMenuItem(
+                            value: '',
+                            child: Text('全部量表'),
+                          ),
+                          for (final k in labels.keys)
+                            DropdownMenuItem(value: k, child: Text(labels[k]!)),
+                        ],
+                        onChanged: (v) => update(() => series = v!),
                       ),
-                    ),
-                    if (dates != null)
+                      TextFormField(
+                        initialValue: condition,
+                        decoration: const InputDecoration(
+                          labelText: '主要或其他诊断包含',
+                        ),
+                        onChanged: (v) => update(() => condition = v.trim()),
+                      ),
                       TextButton(
-                        onPressed: () => update(() => dates = null),
-                        child: const Text('清除日期'),
+                        onPressed: () async {
+                          final r = await showDateRangePicker(
+                            context: ctx,
+                            firstDate: DateTime(1900),
+                            lastDate: DateTime.now(),
+                            initialDateRange: dates,
+                          );
+                          if (r != null && ctx.mounted) update(() => dates = r);
+                        },
+                        child: Text(
+                          dates == null
+                              ? '选择实际评估日期范围'
+                              : "${dates!.start.toString().substring(0, 10)} 至 ${dates!.end.toString().substring(0, 10)}",
+                        ),
                       ),
-                  ],
-                ),
+                      if (dates != null)
+                        TextButton(
+                          onPressed: () => update(() => dates = null),
+                          child: const Text('清除日期'),
+                        ),
+                    ],
+                  ),
                 DropdownButton<int>(
                   value: format,
                   isExpanded: true,
@@ -237,21 +292,22 @@ Future<void> exportData(BuildContext context, List<Json> rows) async {
                   ],
                   onChanged: (v) => update(() => format = v!),
                 ),
-                Wrap(
-                  spacing: 6,
-                  children: [
-                    for (final entry in ['完整', '去直接标识', '自定义'].indexed)
-                      ChoiceChip(
-                        label: Text(entry.$2),
-                        selected: mode == entry.$1,
-                        onSelected: (_) => update(() {
-                          mode = entry.$1;
-                          pid = name = note = mode == 0;
-                        }),
-                      ),
-                  ],
-                ),
-                if (mode == 2) ...[
+                if (!temporary && format != 3)
+                  Wrap(
+                    spacing: 6,
+                    children: [
+                      for (final entry in ['完整', '去直接标识', '自定义'].indexed)
+                        ChoiceChip(
+                          label: Text(entry.$2),
+                          selected: mode == entry.$1,
+                          onSelected: (_) => update(() {
+                            mode = entry.$1;
+                            pid = name = note = mode == 0;
+                          }),
+                        ),
+                    ],
+                  ),
+                if (mode == 2 && format != 3) ...[
                   CheckboxListTile(
                     title: const Text('PID'),
                     value: pid,
@@ -269,13 +325,21 @@ Future<void> exportData(BuildContext context, List<Json> rows) async {
                       onChanged: (v) => update(() => note = v!),
                     ),
                 ],
-                if (mode != null)
+                if (temporary && format != 3)
+                  CheckboxListTile(
+                    title: const Text('包含文本与日期答案、备注'),
+                    value: note,
+                    onChanged: (v) => update(() => note = v!),
+                  ),
+                if (mode != null && !temporary && format != 3)
                   Text(
                     'PID ${pid ? "包含" : "排除"} · 姓名 ${name ? "包含" : "排除"} · 自由备注 ${note ? "包含" : "排除"}',
                   ),
                 Text(
-                  format == 1
+                  format == 1 || format == 4
                       ? '每行一次评估。条目列为计分值，缺失留空，宽表不含备注。'
+                      : format == 3
+                      ? '列出变量、分值和选项定义。'
                       : '包含选项 ID、原始分、计分值及缺失原因。',
                 ),
                 const Text(
@@ -301,16 +365,30 @@ Future<void> exportData(BuildContext context, List<Json> rows) async {
     ),
   );
   if (ok == true) {
-    final text = research(filtered(), format, pid: pid, name: name, note: note);
-    final saved = await writeFile(
-      [
-        'items.csv',
-        series.isEmpty ? 'assessments.csv' : '$series-wide.csv',
-        'assessments.json',
-        'data_dictionary.csv',
-      ][format],
-      text,
+    final table = format >= 4 ? <List<dynamic>>[] : null;
+    final text = research(
+      filtered(),
+      format == 4
+          ? 1
+          : format == 5
+          ? 0
+          : format,
+      pid: pid,
+      name: name,
+      note: note,
+      table: table,
     );
+    final saved = table != null
+        ? await saveExcel(format == 4 ? 'assessments' : 'items', table)
+        : await writeFile(
+            [
+              'items.csv',
+              series.isEmpty ? 'assessments.csv' : '$series-wide.csv',
+              'assessments.json',
+              'data_dictionary.csv',
+            ][format],
+            text,
+          );
     if (saved && context.mounted) {
       ScaffoldMessenger.of(context)
           .showSnackBar(const SnackBar(content: Text('已导出')));
@@ -325,7 +403,7 @@ List<Json> filterResearch(
   DateTime? from,
   DateTime? to,
 }) => rows.where((r) {
-  if (!validRecord(r) || series.isNotEmpty && r['scale_id'] != series) {
+  if (!_exportable(r) || series.isNotEmpty && r['scale_id'] != series) {
     return false;
   }
   final info = jsonDecode(r['info'] ?? '{}');
@@ -358,7 +436,7 @@ String dictionary(List<Json> records) {
     'total_rule',
   ]);
   final seen = <String>{};
-  for (final r in records.where(validRecord)) {
+  for (final r in records.where(_exportable)) {
     if (!seen.add(r['version_id'])) continue;
     final Json d = jsonDecode(r['body'])['scale'];
     for (final q in d['items']) {
@@ -390,4 +468,100 @@ String dictionary(List<Json> records) {
     }
   }
   return out.toString();
+}
+
+const patientFields = [
+  '性别',
+  '主要诊断',
+  '其他诊断',
+  '出生日期',
+  '起病日期',
+  '确诊日期',
+  '标签',
+  '研究项目',
+  '备注',
+];
+
+List<List<dynamic>> patientTable(List<Json> people, {required bool full}) {
+  final fields = full ? patientFields : ['性别', '主要诊断', '其他诊断'];
+  return [
+    [
+      'patient_id',
+      if (full) ...['PID', '姓名'],
+      '状态',
+      ...fields,
+    ],
+    for (final p in people)
+      [
+        p['id'],
+        if (full) ...[p['pid'], p['name']],
+        p['archived'] == 1 ? '已停用' : '在用',
+        ..._fieldsOf(p, fields),
+      ],
+  ];
+}
+
+Iterable<dynamic> _fieldsOf(Json p, List<String> fields) {
+  final Json info = jsonDecode(p['info']);
+  return fields.map((k) => info[k]);
+}
+
+Future<void> exportPatients(BuildContext context, List<Json> people) async {
+  bool full = false, excel = true;
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (c) => StatefulBuilder(
+      builder: (c, update) => AlertDialog(
+        title: const Text('导出患者资料'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('全部 ${people.length} 位患者（含已停用），不受列表筛选影响。仅导出基本资料，不含评估。'),
+              DropdownButton<bool>(
+                value: excel,
+                isExpanded: true,
+                items: const [
+                  DropdownMenuItem(value: true, child: Text('Excel (.xlsx)')),
+                  DropdownMenuItem(value: false, child: Text('CSV')),
+                ],
+                onChanged: (v) => update(() => excel = v!),
+              ),
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('包含完整资料'),
+                subtitle: const Text('额外包含姓名、PID、日期、标签、研究项目及备注'),
+                value: full,
+                onChanged: (v) => update(() => full = v!),
+              ),
+              const Text('默认包含内部 ID、状态、性别及诊断。明文文件可能识别患者，请妥善保管。'),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c),
+            child: const Text('取消'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(c, true),
+            child: const Text('确认导出'),
+          ),
+        ],
+      ),
+    ),
+  );
+  if (ok != true) return;
+  final table = patientTable(people, full: full);
+  final saved = excel
+      ? await saveExcel('patients', table)
+      : await writeFile(
+          'patients.csv',
+          '\uFEFF${table.map((row) => row.map(cell).join(",")).join("\r\n")}\r\n',
+        );
+  if (saved && context.mounted) {
+    ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: Text('已导出')));
+  }
 }

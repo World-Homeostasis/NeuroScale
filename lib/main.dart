@@ -624,15 +624,7 @@ class _HomeState extends State<Home> {
                 ExpansionTile(
                   title: const Text('补充资料（可选）'),
                   children: [
-                    for (final k in [
-                      '性别',
-                      '主要诊断',
-                      '其他诊断',
-                      ...dates,
-                      '标签',
-                      '研究项目',
-                      '备注',
-                    ])
+                    for (final k in patientFields)
                       TextFormField(
                         initialValue: info[k] ?? '',
                         decoration: InputDecoration(
@@ -715,7 +707,15 @@ class _HomeState extends State<Home> {
   Future<void> open(String id) async {
     surveyOpen = true;
     try {
-      await context.push('/record/$id');
+      final edit = await context.push<bool>('/record/$id');
+      if (edit == true && mounted) {
+        await reload();
+        if (!mounted) return;
+        final r = records
+            .where((r) => r['id'] == id && validRecord(r))
+            .firstOrNull;
+        if (r != null) await guard(() => correction(r, false));
+      }
     } finally {
       surveyOpen = false;
     }
@@ -793,7 +793,14 @@ class _HomeState extends State<Home> {
           else
             library(),
         if (tab == 0) ...[
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
+            icon: const Icon(Icons.download_rounded),
+            label: const Text('导出全部患者资料'),
+            onPressed: patients.isEmpty
+                ? null
+                : () => guard(() => exportPatients(context, patients)),
+          ),
           Row(
             children: [
               FilterChip(
@@ -803,7 +810,7 @@ class _HomeState extends State<Home> {
                   size: 16,
                   color: archivedOnly ? cs.primary : cs.onSurfaceVariant,
                 ),
-                label: const Text('已归档'),
+                label: const Text('已停用'),
                 selected: archivedOnly,
                 onSelected: (v) => setState(() => archivedOnly = v),
               ),
@@ -977,7 +984,10 @@ class _HomeState extends State<Home> {
           else if (matches.isEmpty)
             const Empty('没有匹配的患者', '请检查 PID 或姓名。', Icons.search_off_rounded)
           else if (tab == 0)
-            Section('全部患者', count: '${matches.length} 人'),
+            Section(
+              archivedOnly ? '已停用患者' : '在用患者',
+              count: '${matches.length} 人',
+            ),
           for (final p in matches) ...[
             Builder(
               builder: (_) {
@@ -1197,7 +1207,7 @@ class _HomeState extends State<Home> {
                           Expanded(
                             child: selected == null
                                 ? const Empty(
-                                    '选择患者查看就诊',
+                                    '选择患者查看详情',
                                     '点击左侧患者卡片以查看历史记录与趋势。',
                                     Icons.person_search_outlined,
                                   )
