@@ -64,12 +64,39 @@ Future<List<int>> fetchDrugPage(String url, int limit) {
   );
 }
 
+class DrugImport {
+  final int version, added, updated, conflicts, other;
+  final Drugs _target, _staged;
+  final String _before;
+  DrugImport._(
+    this._target,
+    this._staged,
+    this._before,
+    this.version,
+    this.added,
+    this.updated,
+    this.conflicts,
+    this.other,
+  );
+  Future<void> apply() async {
+    require(hash(_target.data) == _before, '本机药库有变动，请重新预览');
+    await _staged.save();
+    _target.data = _staged.data;
+  }
+}
+
 class DrugSync {
   final Drugs lib;
   final Request http;
   final Future<List<int>> Function(String, int) fetch;
   DrugSync(this.lib, {this.http = request, this.fetch = fetchDrugPage});
   Future<J> pull() async {
+    final plan = await preview();
+    await plan.apply();
+    return lib.part('conflicts');
+  }
+
+  Future<DrugImport> preview() async {
     final String url = lib.config['Pages'] ?? defaults['Pages']!;
     final uri = safeUrl(url);
     final current = lib.data['version'];
@@ -81,7 +108,7 @@ class DrugSync {
         final head = await get(uri.resolve('head.json'), 8192);
         if (head['version'] == current &&
             current >= (lib.data['lastPush'] ?? 0)) {
-          return lib.part('conflicts');
+          p = pack({}, current);
         }
         if (head['bases'].contains(current)) {
           final patch = await get(uri.resolve('from-$current.json'), 1000000);
@@ -101,11 +128,38 @@ class DrugSync {
       lib.data['source'] != url || p['version'] >= (current ?? 0),
       '远端版本较旧，请稍后刷新 Pages',
     );
-    lib.data['version'] = p['version'];
-    lib.data['source'] = url;
-    lib.part('conflicts').addAll(lib.incoming(items));
-    await lib.save();
-    return lib.part('conflicts');
+    // Merge into a private copy. Cancellation leaves the sync cursor and local data intact.
+    final before = hash(lib.data);
+    final staged = Drugs(lib.db)..data = copy(lib.data);
+    final J old = lib.data['items'] ?? {};
+    final conflicts = staged.part('conflicts');
+    final incoming = staged.incoming(items);
+    int added = 0, updated = 0, other = 0;
+    for (final id in items.keys) {
+      if (incoming.containsKey(id)) continue;
+      if (hash(old[id]) == hash(staged.items[id])) continue;
+      conflicts.remove(id);
+      if (!id.startsWith('d:')) {
+        other++;
+      } else if (old.containsKey(id)) {
+        updated++;
+      } else {
+        added++;
+      }
+    }
+    conflicts.addAll(incoming);
+    staged.data['version'] = p['version'];
+    staged.data['source'] = url;
+    return DrugImport._(
+      lib,
+      staged,
+      before,
+      p['version'],
+      added,
+      updated,
+      conflicts.length,
+      other,
+    );
   }
 
   Future<void> push(Set<String> selected) async {

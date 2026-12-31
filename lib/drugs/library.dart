@@ -215,6 +215,12 @@ J parseInput(String raw) {
   return result;
 }
 
+bool nameOnly(J d) =>
+    d['审核'] == '待审核' &&
+    d['来源'] != null &&
+    d.keys.every(const {'通用名', '商品名', '审核', '来源'}.contains);
+String drugStatus(J d) => nameOnly(d) ? '待补全' : d['审核'] ?? '待审核';
+
 class Drugs {
   final Store db;
   Drugs(this.db);
@@ -385,7 +391,12 @@ class Drugs {
           '公共药库存在同名条目，请先核对并合并',
         );
       }
-      require(d['审核'] == '已审核' || !id.startsWith('d:'), '请先审核');
+      require(
+        !id.startsWith('d:') ||
+            d['审核'] == '已审核' ||
+            nameOnly(d) && (remote[id] == null || nameOnly(remote[id])),
+        '请先审核，待补全药名不能覆盖临床资料',
+      );
       require(
         remote[id] == null
             ? base[id] == null

@@ -208,7 +208,8 @@ Future<void> drugSettings(BuildContext context, Store db) async {
 
 class DrugHome extends StatefulWidget {
   final Store db;
-  const DrugHome(this.db, {super.key});
+  final Future<List<int>> Function(String, int) fetch;
+  const DrugHome(this.db, {super.key, this.fetch = fetchDrugPage});
   @override
   State<DrugHome> createState() => _Home();
 }
@@ -236,6 +237,41 @@ class _Home extends State<DrugHome> {
     refresh();
   }
 
+  bool importing = false;
+  Future<void> importLibrary(BuildContext c, Refresh update) async {
+    if (importing) return;
+    importing = true;
+    update();
+    try {
+      await guard(c, () async {
+        final plan = await DrugSync(lib, fetch: widget.fetch).preview();
+        if (!mounted || !c.mounted) return;
+        final ok = await form(
+          c,
+          '从药库导入 · v${plan.version}',
+          [],
+          help:
+              '新增 ${plan.added} 种　更新 ${plan.updated} 种\n待处理冲突 ${plan.conflicts} 条'
+              '${plan.other > 0 ? '\n分类与模板变动 ${plan.other} 条' : ''}'
+              '\n\n冲突项保留本地版本，可在药库管理中处理。收藏和个人展示偏好保留。待补全药名未经核实。',
+          ok: '确认导入',
+        );
+        if (ok == null || !mounted || !c.mounted) return;
+        await plan.apply();
+        refresh();
+        if (c.mounted) {
+          tell(
+            c,
+            '已同步 · 新增 ${plan.added} 种，更新 ${plan.updated} 种，冲突 ${plan.conflicts} 条',
+          );
+        }
+      });
+    } finally {
+      importing = false;
+      update();
+    }
+  }
+
   String title(String id) {
     final d = lib.items[id];
     if (d == null || d['通用名'] == null) return id;
@@ -249,7 +285,7 @@ class _Home extends State<DrugHome> {
       [
         lib.items[id]['药理分类'],
         lib.items[id]['临床分类'],
-        if (lib.items[id]['审核'] != '已审核') '待审核',
+        if (lib.items[id]['审核'] != '已审核') drugStatus(lib.items[id]),
       ].whereType<String>().join(' · '),
     ),
     trailing: star(c, id, u),
@@ -312,6 +348,17 @@ class _Home extends State<DrugHome> {
                       onPressed: () => categories(c),
                     ),
                   ],
+                ),
+                FilledButton.tonalIcon(
+                  onPressed: importing
+                      ? null
+                      : () => importLibrary(context, refresh),
+                  icon: Icon(
+                    importing
+                        ? Icons.hourglass_top
+                        : Icons.cloud_download_outlined,
+                  ),
+                  label: Text(importing ? '正在获取药库…' : '从药库导入'),
                 ),
                 Wrap(
                   spacing: 4,
@@ -652,7 +699,7 @@ class _Home extends State<DrugHome> {
             [
               d['药理分类'],
               d['临床分类'],
-              d['审核'] ?? '待审核',
+              drugStatus(d),
             ].whereType<String>().join('  ·  '),
           ),
           for (final s in cats(d))
@@ -1326,13 +1373,8 @@ class _Home extends State<DrugHome> {
       ),
       const Divider(),
       line(
-        '从 GitHub Pages 更新',
-        () => guard(c, () async {
-          await DrugSync(lib).pull();
-          refresh();
-          u();
-          if (c.mounted) tell(c, '下载完成，冲突 ${conflicts.length} 条');
-        }),
+        importing ? '正在获取药库…' : '从药库导入',
+        () => importLibrary(c, u),
         icon: Icons.cloud_download_outlined,
       ),
       for (final id in conflicts.keys)
@@ -1369,7 +1411,7 @@ class _Home extends State<DrugHome> {
         '批量上传变更',
         () => upload(c),
         icon: Icons.cloud_upload_outlined,
-        sub: '仅已审核药物、分类与公共模板',
+        sub: '待补全药名、已审核资料、分类与公共模板',
       ),
     ]);
   });
@@ -1379,7 +1421,9 @@ class _Home extends State<DrugHome> {
         .where(
           (id) =>
               !lib.part('conflicts').containsKey(id) &&
-              (!id.startsWith('d:') || lib.items[id]['审核'] == '已审核') &&
+              (!id.startsWith('d:') ||
+                  lib.items[id]['审核'] == '已审核' ||
+                  nameOnly(lib.publishable(id))) &&
               hash(lib.publishable(id)) != lib.base[id],
         )
         .toList();

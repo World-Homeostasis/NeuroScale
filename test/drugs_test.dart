@@ -277,6 +277,81 @@ void main() {
     expect(l.stars, ['d:public']);
     expect(l.personal['d:public']['顺序'], ['用途']);
   });
+  test('preview does not advance cursor or overwrite local edits', () async {
+    final J old = {'通用名': '甲'};
+    l.accept('d:a', old);
+    l.accept('d:b', {'通用名': '乙'});
+    l.items['d:b']['简称'] = '本地';
+    l.stars.add('d:b');
+    l.personal['*'] = {
+      '模式': {'用途': '展开'},
+    };
+    final raw = utf8.encode(
+      jsonEncode(
+        pack({
+          'd:a': {...old, '简称': '更新'},
+          'd:b': {'通用名': '乙', '简称': '冲突'},
+          'd:c': {'通用名': '丙'},
+          't:*': <String, dynamic>{},
+        }, 3),
+      ),
+    );
+    final sync = DrugSync(l, fetch: (_, _) async => raw);
+    final before = copy(l.data);
+    final plan = await sync.preview();
+    expect(l.data, before);
+    expect(
+      (plan.added, plan.updated, plan.conflicts, plan.other),
+      (1, 1, 1, 1),
+    );
+    await plan.apply();
+    await l.load();
+    expect(l.items['d:b']['简称'], '本地');
+    expect(l.items['d:a']['简称'], '更新');
+    expect(l.part('conflicts')['d:b']['简称'], '冲突');
+    expect(l.stars, ['d:b']);
+    expect(l.personal, before['personal']);
+    expect(l.data['version'], 3);
+    await expectLater(plan.apply(), throwsFormatException);
+  });
+  test('only pending names with sources can bypass clinical review', () {
+    final J d = {'通用名': '甲', '商品名': '样品', '审核': '待审核', '来源': '示例'};
+    l.items['d:x'] = d;
+    expect(l.outgoing({}, ['d:x']), contains('d:x'));
+    expect(drugStatus(d), '待补全');
+    d['字段'] = {'联用': '测试'};
+    expect(() => l.outgoing({}, ['d:x']), throwsFormatException);
+  });
+  testWidgets(
+    'homepage import requires confirmation and supports cancellation',
+    (t) async {
+      final raw = utf8.encode(
+        jsonEncode(
+          pack({
+            'd:a': {'通用名': '测试甲', '审核': '待审核', '来源': '示例'},
+          }, 3),
+        ),
+      );
+      await t.pumpWidget(
+        MaterialApp(
+          home: Scaffold(body: DrugHome(db, fetch: (_, _) async => raw)),
+        ),
+      );
+      await t.pumpAndSettle();
+      await t.tap(find.text('从药库导入'));
+      await t.pumpAndSettle();
+      expect(find.textContaining('新增 1 种'), findsOneWidget);
+      await t.tap(find.text('取消'));
+      await t.pumpAndSettle();
+      expect(find.text('测试甲'), findsNothing);
+      await t.tap(find.text('从药库导入'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('确认导入'));
+      await t.pumpAndSettle();
+      expect(find.text('测试甲'), findsOneWidget);
+      expect(find.text('待补全'), findsOneWidget);
+    },
+  );
   testWidgets('open drug tab, import, search, return to scales', (t) async {
     app.db = db;
     t.view.physicalSize = const Size(360, 780);
