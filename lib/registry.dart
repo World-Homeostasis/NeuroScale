@@ -10,7 +10,7 @@ import 'store.dart';
 
 const official =
     'https://world-homeostasis.github.io/NeuroScale-Library/index.json';
-const appVersion = '1.2.0';
+const appVersion = '1.2.1';
 const maxIndex = 4194304;
 Uri safeUrl(String raw) {
   final u = Uri.parse(raw);
