@@ -1,5 +1,6 @@
 // 入口先展示设备解锁页。数据库、偏好和路由由本库与各 part 共享。
 import 'catalog.dart';
+import 'drugs/screens.dart' show DrugHome, drugSettings;
 import 'registry.dart';
 import 'update.dart';
 import 'center.dart';
@@ -201,6 +202,10 @@ class Settings extends ConsumerWidget {
           if (appDir != null && !surveyOpen) const UpdateTile(),
           SurfaceGroup(
             children: [
+              ListTile(
+                title: const Text('药物与 AI 设置'),
+                onTap: () => drugSettings(context, db),
+              ),
               SwitchListTile(
                 title: const Text('高级功能'),
                 subtitle: const Text('量表中心、导入与创建、筛选和文献'),
@@ -407,8 +412,9 @@ class _HomeState extends State<Home> {
 
   bool get advanced => prefs['ui.advanced'] == '1';
   int tab = 1;
+  int drugRevision = 0;
   Json? selected;
-  final queries = ['', '', ''];
+  final queries = ['', '', '', ''];
   String get query => queries[tab];
   set query(String x) => queries[tab] = x;
   String group = '全部',
@@ -1109,7 +1115,7 @@ class _HomeState extends State<Home> {
             child: Center(child: BrandMark(size: 32)),
           ),
           titleSpacing: 8,
-          title: Text(['患者', '量表库', '评估记录'][tab]),
+          title: Text(['患者', '量表库', '评估记录', '药物速查'][tab]),
           actions: [
             if (tab == 1 && advanced && available.isNotEmpty)
               Padding(
@@ -1133,6 +1139,7 @@ class _HomeState extends State<Home> {
             IconButton(
               onPressed: () async {
                 await context.push('/settings');
+                drugRevision++;
                 await registry.load();
                 if (!advanced) group = '全部';
                 currentVisit = null;
@@ -1199,7 +1206,9 @@ class _HomeState extends State<Home> {
                   ),
                 ),
               Expanded(
-                child: wide && tab == 0
+                child: tab == 3
+                    ? DrugHome(db, key: ValueKey(drugRevision))
+                    : wide && tab == 0
                     ? Row(
                         children: [
                           Expanded(child: list),
@@ -1250,6 +1259,11 @@ class _HomeState extends State<Home> {
                 icon: Icon(Icons.history_rounded),
                 selectedIcon: Icon(Icons.history_rounded),
                 label: '评估记录',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.medication_outlined),
+                selectedIcon: Icon(Icons.medication),
+                label: '药物',
               ),
             ],
           ),

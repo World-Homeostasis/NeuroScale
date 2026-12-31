@@ -39,7 +39,10 @@ Store openStore(File file) {
 class Store extends GeneratedDatabase {
   Store(super.executor);
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
+  Future<void> createDeviceTable() => customStatement(
+    'CREATE TABLE drug_device(k TEXT PRIMARY KEY,v TEXT NOT NULL)',
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables => const [];
   Future<void> _schema() async {
@@ -71,15 +74,18 @@ class Store extends GeneratedDatabase {
       ]) {
         await customStatement(sql);
       }
+      await createDeviceTable();
       await _schema();
       await upgrade3();
     }),
     onUpgrade: (_, from, to) => transaction(() async {
+      await createDeviceTable();
+      if (from == 3) return;
       if (from == 2) {
         await upgrade3();
         return;
       }
-      if (from != 1 || to != 3) throw StateError('未支持的迁移');
+      if (from != 1 || to != 4) throw StateError('未支持的迁移');
       for (final sql in [
         'DROP TRIGGER IF EXISTS freeze',
         'DROP INDEX IF EXISTS by_visit',

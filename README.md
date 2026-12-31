@@ -1,6 +1,6 @@
 # NeuroScale
 
-[项目交接与验证](HANDOFF.md) · [Agent 工作约定](AGENTS.md)
+[药物速查与 AI 设置](docs/药物速查.md) · [项目交接与验证](HANDOFF.md) · [Agent 工作约定](AGENTS.md)
 
 NeuroScale 是一款可以离线使用的 Android 量表评分与随访记录工具。你可以直接打开量表完成一次评分，也可以把多次评估保存在同一份档案里，查看分数趋势，逐题比较两次作答的差异。
 

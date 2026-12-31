@@ -1,7 +1,7 @@
 name: neuroscale
 description: "A new Flutter project."
 publish_to: 'none'
-version: 1.1.0+22
+version: 1.2.0+23
 
 environment:
   sdk: ^3.14.3
@@ -10,6 +10,7 @@ dependencies:
   archive: 4.0.7
   crypto: ^3.0.8
   cryptography: ^2.9.0
+  csv: 6.0.0
   drift: ^2.36.0
   flutter:
     sdk: flutter
@@ -18,6 +19,7 @@ dependencies:
   flutter_riverpod: ^3.5.0
   go_router: ^18.2.1
   local_auth: ^3.0.4
+  lpinyin: ^2.0.3
   material_ui: ^1.1.0
   mobile_scanner: ^7.5.1
   path_provider: ^2.1.7
