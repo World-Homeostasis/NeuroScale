@@ -360,6 +360,11 @@ class _Home extends State<DrugHome> {
                   ),
                   label: Text(importing ? '正在获取药库…' : '从药库导入'),
                 ),
+                OutlinedButton.icon(
+                  onPressed: () => reviewHub(c),
+                  icon: const Icon(Icons.fact_check_outlined),
+                  label: Text('药库草稿 · 下载与审核 ${lib.reviews.length}'),
+                ),
                 Wrap(
                   spacing: 4,
                   children: [
@@ -404,18 +409,201 @@ class _Home extends State<DrugHome> {
     );
   }
 
+  Future<void> reviewCard(BuildContext parent, String id) async {
+    final J draft = lib.reviews[id];
+    final J? local = lib.items[id];
+    final changed = local != null && !lib.untouchedDraft(id);
+    final blocked = lib.part('conflicts').containsKey(id) || local == null;
+    final info = fields(draft);
+    final previous = local == null ? <String, dynamic>{} : fields(local);
+    bool checked = false;
+    await page(
+      parent,
+      '核对 · ${draft['通用名']}',
+      (c, u) => column([
+        const Text('待审核 · 请逐项核对具体制剂、用法与原始来源。未列出不代表无风险。'),
+        if (blocked) alert(c, '请先在药库管理中处理同名或远端冲突，并同步正式药库。'),
+        if (changed) alert(c, '本机已有资料。下载不会覆盖，以下显示本机与草稿的差异。'),
+        for (final k in info.keys.where(critical)) alert(c, info[k]),
+        for (final k in <String>{
+          ...meta.where((k) => k != '本院药名'),
+          ...info.keys,
+          ...previous.keys,
+        })
+          if ((draft[k] ?? info[k] ?? local?[k] ?? previous[k]) != null)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(k),
+              subtitle: SelectableText(
+                [
+                  if (changed &&
+                      (local[k] ?? previous[k]) != (draft[k] ?? info[k]))
+                    '本机：${local[k] ?? previous[k] ?? '未填'}\n草稿：${draft[k] ?? info[k] ?? '未填'}'
+                  else
+                    '${draft[k] ?? info[k] ?? ''}',
+                ].join(),
+              ),
+            ),
+        if (!blocked) ...[
+          if (changed)
+            line('保留本机资料，移除此份草稿', () async {
+              if (!await yes(c, '保留本机资料？', '本机审核状态不变。此份草稿下次有变动时再提示。')) return;
+              lib.reviews.remove(id);
+              await save();
+              if (c.mounted) Navigator.pop(c);
+            }),
+          line('编辑后审核', () async {
+            final merged = copy(draft);
+            if (changed) {
+              merged.addAll(copy(local));
+              merged['字段'] = <String, dynamic>{
+                ...?draft['字段'],
+                ...?local['字段'],
+              };
+              if (local['来源'] != draft['来源']) {
+                merged['来源'] = [
+                  local['来源'],
+                  draft['来源'],
+                ].whereType<String>().join('\n');
+              }
+            }
+            if (local['本院药名'] != null) merged['本院药名'] = local['本院药名'];
+            await edit(c, id, initial: merged, reviewId: id);
+            if (!lib.reviews.containsKey(id) && c.mounted) Navigator.pop(c);
+          }, sub: '同名字段优先保留本机内容，请核对后保存'),
+          if (!changed) ...[
+            CheckboxListTile(
+              value: checked,
+              title: const Text('已人工核对内容和来源'),
+              onChanged: (v) {
+                checked = v!;
+                u();
+              },
+            ),
+            FilledButton(
+              onPressed: !checked
+                  ? null
+                  : () => guard(c, () async {
+                      require(
+                        lib.untouchedDraft(id) &&
+                            hash(lib.publishable(id)) == hash(draft),
+                        '内容已改变，请重新核对',
+                      );
+                      final d = copy(lib.items[id])..['审核'] = '已审核';
+                      validateItem(id, d);
+                      lib.items[id] = d;
+                      lib.reviews.remove(id);
+                      await save();
+                      if (c.mounted) Navigator.pop(c);
+                    }),
+              child: const Text('审核通过并保存到本机'),
+            ),
+          ],
+        ],
+      ]),
+    );
+  }
+
+  Future<void> reviewHub(BuildContext parent) async {
+    String query = '';
+    bool busy = false;
+    await page(parent, '药库草稿', (c, u) {
+      final ids = lib.reviews.keys
+          .where((id) => query.isEmpty || matches(lib.reviews[id], query))
+          .toList();
+      return column([
+        Text(
+          '草稿版本 ${lib.data['reviewVersion'] ?? 0}  ·  待核对 ${lib.reviews.length} 条',
+        ),
+        const Text('同时同步正式库。草稿可离线查阅，未经核实不能直接用于处方。'),
+        FilledButton.icon(
+          icon: const Icon(Icons.cloud_download_outlined),
+          label: Text(busy ? '正在检查版本…' : '下载或更新草稿'),
+          onPressed: busy
+              ? null
+              : () async {
+                  busy = true;
+                  u();
+                  try {
+                    await guard(c, () async {
+                      final r = await DrugSync(
+                        lib,
+                        fetch: widget.fetch,
+                      ).reviewPreview();
+                      if (!c.mounted ||
+                          !await yes(
+                            c,
+                            '同步草稿 v${r.version}？',
+                            '草稿包 ${r.changed} 条，同步后待核对 ${r.pending} 条。\n正式库新增 ${r.plan.added}，更新 ${r.plan.updated}，冲突 ${r.plan.conflicts}。\n\n仅自动填充未修改的药名卡和旧草稿。保留本机修改、收藏与个人展示。',
+                          )) {
+                        return;
+                      }
+                      await r.plan.apply();
+                      refresh();
+                      if (c.mounted) tell(c, '已同步，可离线核对');
+                    });
+                  } finally {
+                    busy = false;
+                    u();
+                  }
+                },
+        ),
+        OutlinedButton(
+          onPressed: busy
+              ? null
+              : () async {
+                  await upload(c, reviewedOnly: true);
+                  u();
+                },
+          child: const Text('批量发布已审核药物'),
+        ),
+        TextField(
+          decoration: const InputDecoration(
+            hintText: '筛选待审核药名、拼音或分类',
+            prefixIcon: Icon(Icons.search),
+          ),
+          onChanged: (s) {
+            query = s.trim();
+            u();
+          },
+        ),
+        if (ids.isEmpty) const ListTile(title: Text('当前没有匹配的待审草稿')),
+        for (final id in ids)
+          line(
+            lib.reviews[id]['通用名'],
+            () async {
+              if (busy) return;
+              await reviewCard(c, id);
+              u();
+            },
+            sub: lib.part('conflicts').containsKey(id)
+                ? '冲突 · 请在药库管理处理'
+                : lib.untouchedDraft(id)
+                ? lib.reviews[id]['药理分类'] ?? '待审核'
+                : '对照本机资料',
+          ),
+      ]);
+    });
+    refresh();
+  }
+
   Future<void> edit(
     BuildContext parent,
     String id, {
     J? initial,
     String? draftKey,
+    String? reviewId,
   }) async {
     final d = copy(initial ?? lib.items[id] ?? {});
     final J f = d.putIfAbsent('字段', () => <String, dynamic>{});
     bool reviewed = false;
     await page(
       parent,
-      draftKey == null ? '编辑药物' : '审核 AI 草稿',
+      reviewId != null
+          ? '编辑药库草稿'
+          : draftKey == null
+          ? '编辑药物'
+          : '审核 AI 草稿',
       (c, u) => column([
         if (draftKey != null) ...[
           const Text('请逐项对照原始来源。保存后仍可保留为待审核。'),
@@ -495,6 +683,7 @@ class _Home extends State<DrugHome> {
             }
             lib.classify(d);
             lib.items[id] = d;
+            if (reviewed) lib.reviews.remove(id);
             if (draftKey != null) lib.drafts.remove(draftKey);
             await save();
             if (c.mounted) Navigator.pop(c);
@@ -702,6 +891,11 @@ class _Home extends State<DrugHome> {
               drugStatus(d),
             ].whereType<String>().join('  ·  '),
           ),
+          if (lib.reviews.containsKey(id))
+            line('核对药库草稿', () async {
+              await reviewCard(c, id);
+              u();
+            }),
           for (final s in cats(d))
             if (lib.items['c:$s']?['重大警示'] != null)
               alert(c, lib.items['c:$s']['重大警示']),
@@ -1337,6 +1531,10 @@ class _Home extends State<DrugHome> {
         u();
         refresh();
       }),
+      line('药库草稿 · 下载与审核', () async {
+        await reviewHub(c);
+        u();
+      }),
       line('AI 任务与审核', () async {
         await jobs(c);
         u();
@@ -1415,11 +1613,13 @@ class _Home extends State<DrugHome> {
       ),
     ]);
   });
-  Future<void> upload(BuildContext parent) async {
+  Future<void> upload(BuildContext parent, {bool reviewedOnly = false}) async {
     final selected = <String>{};
     final pending = lib.items.keys
         .where(
           (id) =>
+              (!reviewedOnly ||
+                  id.startsWith('d:') && lib.items[id]['审核'] == '已审核') &&
               !lib.part('conflicts').containsKey(id) &&
               (!id.startsWith('d:') ||
                   lib.items[id]['审核'] == '已审核' ||
@@ -1433,6 +1633,19 @@ class _Home extends State<DrugHome> {
       (c, u) => column([
         const Text('确认无患者信息、个人信息或受限内容。将直接提交至 main。'),
         if (pending.isEmpty) const Text('没有可上传的变更'),
+        if (reviewedOnly && pending.isNotEmpty)
+          CheckboxListTile(
+            value: selected.length == pending.length,
+            title: Text('全选已审核变更（${pending.length}）'),
+            onChanged: (v) {
+              if (v!) {
+                selected.addAll(pending);
+              } else {
+                selected.clear();
+              }
+              u();
+            },
+          ),
         for (final id in pending)
           CheckboxListTile(
             value: selected.contains(id),

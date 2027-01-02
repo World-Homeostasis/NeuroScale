@@ -327,6 +327,44 @@ class Drugs {
     }.where(f.containsKey).toList();
   }
 
+  J get reviews => part('reviews');
+  bool untouchedDraft(String id) =>
+      items[id] != null && hash(publishable(id)) == data['draftHashes']?[id];
+
+  // Keep public ancestry separate from the draft fingerprint.
+  void stageReviews(J changes) {
+    for (final e in changes.entries) {
+      final id = e.key;
+      final J card = e.value;
+      require(
+        id.startsWith('d:') &&
+            card['审核'] == '待审核' &&
+            card['来源'] != null &&
+            !card.containsKey('本院药名') &&
+            !nameOnly(card),
+        '草稿内容无效',
+      );
+      final fingerprint = hash(card);
+      if (part('seenReviews')[id] == fingerprint) continue;
+      part('seenReviews')[id] = fingerprint;
+      final approved = copy(card)..['审核'] = '已审核';
+      if (items[id] != null && hash(publishable(id)) == hash(approved)) {
+        reviews.remove(id);
+        continue;
+      }
+      reviews[id] = copy(card);
+      if (items[id] == null || part('conflicts').containsKey(id)) continue;
+      final local = publishable(id);
+      if (local['通用名'] != card['通用名']) continue;
+      if (untouchedDraft(id) || (nameOnly(local) && hash(local) == base[id])) {
+        final hospital = items[id]['本院药名'];
+        items[id] = copy(card);
+        if (hospital != null) items[id]['本院药名'] = hospital;
+        part('draftHashes')[id] = fingerprint;
+      }
+    }
+  }
+
   J incoming(J remote) {
     final J conflicts = {};
     for (final e in remote.entries) {
@@ -340,11 +378,16 @@ class Drugs {
       }
       if (items[id] != null &&
           hash(publishable(id)) != next &&
-          hash(publishable(id)) != base[id]) {
+          hash(publishable(id)) != base[id] &&
+          !(untouchedDraft(id) && e.value['审核'] == '已审核')) {
         conflicts[id] = e.value;
         continue;
       }
       accept(id, e.value);
+      if (e.value['审核'] == '已审核' && reviews[id] != null) {
+        final candidate = copy(reviews[id])..['审核'] = '已审核';
+        if (hash(candidate) == next) reviews.remove(id);
+      }
     }
     return conflicts;
   }
@@ -440,6 +483,22 @@ J restoreData(J x) {
       }
     }
   }
+  final J reviewItems = data['reviews'] ?? {};
+  for (final e in reviewItems.entries) {
+    validateItem(e.key, e.value);
+    require(
+      e.key.startsWith('d:') &&
+          e.value['审核'] == '待审核' &&
+          e.value['来源'] != null &&
+          e.value['本院药名'] == null,
+    );
+  }
+  for (final k in ['seenReviews', 'draftHashes']) {
+    final J values = data[k] ?? {};
+    require(values.values.every((v) => v is String));
+  }
+  require(data['reviewVersion'] == null || data['reviewVersion'] is int);
+  require(data['reviewSource'] == null || data['reviewSource'] is String);
   final List jobs = data['queue'] ?? [];
   for (final J job in jobs) {
     require(

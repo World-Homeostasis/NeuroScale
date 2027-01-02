@@ -162,15 +162,70 @@ class DrugSync {
     );
   }
 
+  Future<({DrugImport plan, int version, int changed, int pending})>
+  reviewPreview() async {
+    final plan = await preview();
+    final staged = plan._staged;
+    final uri = safeUrl(staged.data['source']).resolve('review/');
+    final int? current = staged.data['reviewSource'] == uri.toString()
+        ? staged.data['reviewVersion']
+        : null;
+    Future<J> get(String path, int limit) async => jsonDecode(
+      utf8.decode(await fetch(uri.resolve(path).toString(), limit)),
+    );
+    final head = await get('head.json', 8192);
+    final int version = head['version'];
+    require(version >= (current ?? 0), '草稿版本回退，请稍后再试');
+    J? changes;
+    if (current == version) changes = {};
+    if (current != null &&
+        current < version &&
+        head['bases'].contains(current)) {
+      try {
+        final patch = await get('from-$current.json', 1000000);
+        if (patch['base'] == current && patch['version'] == version) {
+          changes = readPack(patch);
+        }
+      } catch (_) {
+        /* Recover from an unavailable delta using a verified full pack. */
+      }
+    }
+    if (changes == null) {
+      final full = await get('cards.json', 1000000);
+      require(full['version'] == version, '草稿部署中，请稍后重试');
+      changes = readPack(full);
+    }
+    staged.stageReviews(changes);
+    staged.data['reviewSource'] = uri.toString();
+    staged.data['reviewVersion'] = version;
+    return (
+      plan: plan,
+      version: version,
+      changed: changes.length,
+      pending: staged.reviews.length,
+    );
+  }
+
   Future<void> push(Set<String> selected) async {
     final repo = lib.config['仓库'] ?? defaults['仓库'];
     require(RegExp(r'^[\w.-]+/[\w.-]+$').hasMatch(repo), '仓库格式应为 owner/repo');
     final url = 'https://api.github.com/repos/$repo/contents/index.json';
     final String? key = lib.config['GitHub Token'];
     require(key != null && key.isNotEmpty, '请填写 Token');
+    final snapshot = {for (final id in selected) id: hash(lib.publishable(id))};
+    require(selected.isNotEmpty, '请选择发布内容');
     final file = await http('GET', '$url?ref=main', key, null);
     final J old = jsonDecode(
       utf8.decode(base64Decode(file['content'].replaceAll('\n', ''))),
+    );
+    require(
+      selected.every(
+        (id) =>
+            lib.items[id] != null &&
+            hash(lib.publishable(id)) == snapshot[id] &&
+            !lib.part('conflicts').containsKey(id),
+      ),
+      '本地资料变动或有未解决冲突，请重新核对',
     );
     final next = lib.outgoing(readPack(old), selected);
     final version = old['version'] + 1;
