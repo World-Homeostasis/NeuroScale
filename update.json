@@ -1,35 +1,35 @@
 [
   {
-    "tag_name": "v1.4.1+27",
+    "tag_name": "v1.4.3+29",
     "draft": false,
     "assets": [
       {
-        "name": "NeuroScale-1.4.1-arm64-test.apk",
+        "name": "NeuroScale-1.4.3-arm64-test.apk",
         "state": "uploaded",
-        "size": 35872121,
-        "digest": "sha256:75883b6edebe33deec8c643fe60fd1fe6f7797bef378cf84e9158e1128bac1bf",
-        "browser_download_url": "https://github.com/World-Homeostasis/NeuroScale/releases/download/v1.4.1%2B27/NeuroScale-1.4.1-arm64-test.apk"
+        "size": 35872117,
+        "digest": "sha256:6cea52300d6e70dde503169ac564f6517b799151799b9227936c7a7dd49e6a2e",
+        "browser_download_url": "https://github.com/World-Homeostasis/NeuroScale/releases/download/v1.4.3%2B29/NeuroScale-1.4.3-arm64-test.apk"
       },
       {
-        "name": "NeuroScale-1.4.1-from-26.nsd",
+        "name": "NeuroScale-1.4.3-from-27.nsd",
         "state": "uploaded",
-        "size": 747071,
-        "digest": "sha256:32e1d25a09460ea65a358b1f647c20c72cfd2407d651571ea4469b5bcb0b8558",
-        "browser_download_url": "https://github.com/World-Homeostasis/NeuroScale/releases/download/v1.4.1%2B27/NeuroScale-1.4.1-from-26.nsd"
+        "size": 1275372,
+        "digest": "sha256:27edb7427053dee594f027dce8d809e11d7900732f18a11053cd9882a7e75fe2",
+        "browser_download_url": "https://github.com/World-Homeostasis/NeuroScale/releases/download/v1.4.3%2B29/NeuroScale-1.4.3-from-27.nsd"
       },
       {
-        "name": "NeuroScale-1.4.1-from-25.nsd",
+        "name": "NeuroScale-1.4.3-from-26.nsd",
         "state": "uploaded",
-        "size": 1637162,
-        "digest": "sha256:28d55b76e020b791acbe1554820a58d07d87d7d5dd927c91f3a1ba9666f2db33",
-        "browser_download_url": "https://github.com/World-Homeostasis/NeuroScale/releases/download/v1.4.1%2B27/NeuroScale-1.4.1-from-25.nsd"
+        "size": 1323106,
+        "digest": "sha256:539d743a3f4fc286bcba74e2c769aa44b35698f65b104f5c651465f9029b70d2",
+        "browser_download_url": "https://github.com/World-Homeostasis/NeuroScale/releases/download/v1.4.3%2B29/NeuroScale-1.4.3-from-26.nsd"
       },
       {
-        "name": "NeuroScale-1.4.1-from-24.nsd",
+        "name": "NeuroScale-1.4.3-from-25.nsd",
         "state": "uploaded",
-        "size": 1688127,
-        "digest": "sha256:0c36d5651d5a636cc547a10ada74cc2bd23547e4b810dc6701fcf10b7461a457",
-        "browser_download_url": "https://github.com/World-Homeostasis/NeuroScale/releases/download/v1.4.1%2B27/NeuroScale-1.4.1-from-24.nsd"
+        "size": 1674647,
+        "digest": "sha256:b922bb25d4b1f35168335e438a028f3c8c4090bb82379cdc51a205863b045a46",
+        "browser_download_url": "https://github.com/World-Homeostasis/NeuroScale/releases/download/v1.4.3%2B29/NeuroScale-1.4.3-from-25.nsd"
       }
     ]
   }
