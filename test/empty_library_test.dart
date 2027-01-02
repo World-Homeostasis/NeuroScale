@@ -145,6 +145,8 @@ void main() {
       }
       await t.pumpWidget(const ProviderScope(child: app.App()));
       await t.pumpAndSettle();
+      await t.tap(find.text('量表'));
+      await t.pumpAndSettle();
       for (final label in ['从本地导入', '创建量表', '量表中心']) {
         expect(find.text(label), findsOneWidget);
       }

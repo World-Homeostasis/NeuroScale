@@ -517,6 +517,7 @@ class _CenterState extends State<CenterPage> {
     );
     return DefaultTabController(
       length: 4,
+      initialIndex: 1,
       child: Scaffold(
         appBar: AppBar(
           title: const Text('量表中心'),
@@ -609,24 +610,33 @@ class _CenterState extends State<CenterPage> {
                         ],
                       ),
                       const SizedBox(height: 10),
-                      FilledButton.icon(
-                        icon: const Icon(Icons.download_rounded, size: 18),
-                        onPressed: chosen.isEmpty
-                            ? null
-                            : () => run(
-                                () => batch([
-                                  for (final (s, v) in groups)
-                                    if (chosen.contains(r.key(s, v.first)))
-                                      (s, v.first),
-                                ]),
-                              ),
-                        label: Text('安装所选（${chosen.length}）'),
-                      ),
+                      if (groups.isEmpty)
+                        FilledButton.icon(
+                          icon: const Icon(Icons.cloud_download_outlined),
+                          onPressed: busy
+                              ? null
+                              : () => run(() => r.refreshAll()),
+                          label: const Text('获取量表目录'),
+                        )
+                      else
+                        FilledButton.icon(
+                          icon: const Icon(Icons.download_rounded, size: 18),
+                          onPressed: chosen.isEmpty
+                              ? null
+                              : () => run(
+                                  () => batch([
+                                    for (final (s, v) in groups)
+                                      if (chosen.contains(r.key(s, v.first)))
+                                        (s, v.first),
+                                  ]),
+                                ),
+                          label: Text('安装所选（${chosen.length}）'),
+                        ),
                       const SizedBox(height: 10),
                       if (groups.isEmpty)
                         const Empty(
                           '暂无目录',
-                          '请点击右上角刷新或检查订阅源连接。',
+                          '联网获取目录后即可选择量表安装。',
                           Icons.cloud_off_rounded,
                         ),
                       for (final (s, vs) in groups)

@@ -24,6 +24,8 @@ void main() {
     });
     await t.pumpWidget(const ProviderScope(child: app.App()));
     await t.pumpAndSettle();
+    await t.tap(find.text('量表'));
+    await t.pumpAndSettle();
     expect(find.text('运动障碍 · 1'), findsOneWidget);
     await t.ensureVisible(find.text('运动障碍 · 1'));
     await t.pumpAndSettle();

@@ -56,6 +56,19 @@ Future<void> main() async {
 }
 
 final prefs = <String, String>{};
+// Stable keys keep a saved startup choice independent of translated labels.
+const homeTabs = [
+  ('patients', '患者'),
+  ('scales', '量表库'),
+  ('records', '评估记录'),
+  ('drugs', '药物速查'),
+  ('calc', '临床计算'),
+];
+int startupTab(String? key) {
+  final index = homeTabs.indexWhere((item) => item.$1 == key);
+  return index < 0 ? homeTabs.indexWhere((item) => item.$1 == 'calc') : index;
+}
+
 // 冷启动完成开库后才读取外观，避免路由在 db 初始化前访问记录。
 Future<void> launch() async {
   for (final row in await db.rows('SELECT * FROM prefs')) {
@@ -204,12 +217,28 @@ class Settings extends ConsumerWidget {
           SurfaceGroup(
             children: [
               ListTile(
+                leading: const Icon(Icons.home_outlined),
+                title: const Text('启动首页'),
+                subtitle: const Text('下次启动生效'),
+                trailing: DropdownButton<String>(
+                  value: homeTabs[startupTab(p['ui.home'])].$1,
+                  underline: const SizedBox.shrink(),
+                  items: [
+                    for (final (key, label) in homeTabs)
+                      DropdownMenuItem(value: key, child: Text(label)),
+                  ],
+                  onChanged: (key) async {
+                    if (key != null) await setPref('ui.home', key);
+                  },
+                ),
+              ),
+              ListTile(
                 title: const Text('药物与 AI 设置'),
                 onTap: () => drugSettings(context, db),
               ),
               SwitchListTile(
                 title: const Text('高级功能'),
-                subtitle: const Text('量表中心、导入与创建、筛选和文献'),
+                subtitle: const Text('量表管理、组合、筛选和文献'),
                 value: p['ui.advanced'] == '1',
                 onChanged: (v) => setPref('ui.advanced', v ? '1' : '0'),
               ),
@@ -412,7 +441,7 @@ class _HomeState extends State<Home> {
   }
 
   bool get advanced => prefs['ui.advanced'] == '1';
-  int tab = 1;
+  int tab = startupTab(prefs['ui.home']);
   int drugRevision = 0;
   Json? selected;
   final queries = ['', '', '', '', ''];
@@ -1116,9 +1145,9 @@ class _HomeState extends State<Home> {
             child: Center(child: BrandMark(size: 32)),
           ),
           titleSpacing: 8,
-          title: Text(['患者', '量表库', '评估记录', '药物速查', '临床计算'][tab]),
+          title: Text(homeTabs[tab].$2),
           actions: [
-            if (tab == 1 && advanced && available.isNotEmpty)
+            if (tab == 1 && available.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(right: 4),
                 child: FilledButton.tonalIcon(

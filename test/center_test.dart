@@ -21,6 +21,9 @@ void main() {
     await tester.pumpWidget(MaterialApp(home: CenterPage(r)));
     await tester.pumpAndSettle();
     expect(find.text('帕金森病分部量表'), findsNothing);
+    expect(find.text('灯笼配色练习'), findsOneWidget);
+    await tester.tap(find.text('我的量表'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('在线量表'));
     await tester.pumpAndSettle();
     expect(find.text('灯笼配色练习'), findsOneWidget);

@@ -70,6 +70,8 @@ void main() {
       ),
     );
     await t.pumpAndSettle();
+    await t.tap(find.text('量表'));
+    await t.pumpAndSettle();
     Future<void> hit(Finder f) async {
       await t.ensureVisible(f.first);
       await t.pumpAndSettle();
@@ -78,7 +80,8 @@ void main() {
     }
 
     Future<void> tap(String s) => hit(find.text(s));
-    expect(find.text('量表中心'), findsNothing);
+    expect(find.text('量表中心'), findsOneWidget);
+    expect(find.text('从本地导入'), findsOneWidget);
     expect(find.text('量表工具'), findsNothing);
     await hit(find.byTooltip('收藏量表'));
     expect(find.text('常用置顶'), findsOneWidget);

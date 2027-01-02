@@ -356,7 +356,13 @@ extension _Workflow on _HomeState {
                 ),
               ),
             ),
-            if (advanced)
+            if (!advanced)
+              TextButton.icon(
+                onPressed: () => guard(() => manage(load: true)),
+                icon: const Icon(Icons.file_open_outlined, size: 18),
+                label: const Text('从本地导入'),
+              )
+            else
               PopupMenuButton<String>(
                 itemBuilder: (_) => [
                   for (final x in ['导入量表', '创建量表', '量表组合'])
