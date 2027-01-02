@@ -381,6 +381,26 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('量表库'), findsOneWidget);
   });
+  testWidgets('audit: open methylprednisolone from drug detail', (t) async {
+    l.items['d:mp'] = {'通用名': '甲泼尼龙'};
+    await t.runAsync(() async {
+      await l.save();
+    });
+    await t.pumpWidget(MaterialApp(home: Scaffold(body: DrugHome(db))));
+    await t.pumpAndSettle();
+    await t.tap(find.text('甲泼尼龙'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('糖皮质激素等效'));
+    await t.pumpAndSettle();
+    expect(find.text('原药 · 甲泼尼龙'), findsOneWidget);
+    await t.enterText(find.byType(TextField), '4');
+    await t.pumpAndSettle();
+    expect(find.textContaining('氢化可的松　20 mg'), findsOneWidget);
+    await t.tap(find.byTooltip('清空'));
+    await t.pumpAndSettle();
+    expect(find.text('原药 · 甲泼尼龙'), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
   testWidgets('search, open, critical alert despite hidden mode, undo', (
     t,
   ) async {

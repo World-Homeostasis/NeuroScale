@@ -61,23 +61,28 @@ class CalcHome extends StatelessWidget {
   }
 }
 
-Future<void> openCalc(BuildContext c, Calc calc) =>
-    Navigator.push(c, MaterialPageRoute(builder: (_) => Calculator(calc)));
+Future<void> openCalc(BuildContext c, Calc calc, {String? drugName}) =>
+    Navigator.push(
+      c,
+      MaterialPageRoute(builder: (_) => Calculator(calc, drugName: drugName)),
+    );
 
 class Calculator extends StatefulWidget {
   final Calc calc;
-  const Calculator(this.calc, {super.key});
+  final String? drugName;
+  const Calculator(this.calc, {super.key, this.drugName});
   @override
   State<Calculator> createState() => _CalculatorState();
 }
 
 class _CalculatorState extends State<Calculator> {
-  int index = 0;
+  int? index;
   List<TextEditingController> inputs = [];
-  Mode get mode => widget.calc.modes[index];
+  Mode? get mode => index == null ? null : widget.calc.modes[index!];
   @override
   void initState() {
     super.initState();
+    index = widget.calc.initialMode(widget.drugName);
     reset();
   }
 
@@ -86,7 +91,8 @@ class _CalculatorState extends State<Calculator> {
       c.dispose();
     }
     inputs = [
-      for (final f in mode.inputs) TextEditingController(text: f.initial),
+      for (final f in mode?.inputs ?? const <Field>[])
+        TextEditingController(text: f.initial),
     ];
   }
 
@@ -101,10 +107,11 @@ class _CalculatorState extends State<Calculator> {
   @override
   Widget build(BuildContext context) {
     final calc = widget.calc, t = Theme.of(context);
+    final mode = this.mode;
     Results results = {};
     String? error;
     try {
-      results = mode.run(inputs.map((c) => c.text).toList());
+      if (mode != null) results = mode.run(inputs.map((c) => c.text).toList());
     } on FormatException catch (e) {
       error = e.message;
     }
@@ -116,8 +123,15 @@ class _CalculatorState extends State<Calculator> {
             tooltip: '清空',
             icon: const Icon(Icons.refresh),
             onPressed: () => setState(() {
-              for (final (i, c) in inputs.indexed) {
-                c.text = mode.inputs[i].initial;
+              if (calc.selectionHint != null &&
+                  index != calc.initialMode(widget.drugName)) {
+                FocusScope.of(context).unfocus();
+                index = calc.initialMode(widget.drugName);
+                reset();
+              } else if (mode != null) {
+                for (final (i, c) in inputs.indexed) {
+                  c.text = mode.inputs[i].initial;
+                }
               }
             }),
           ),
@@ -166,7 +180,10 @@ class _CalculatorState extends State<Calculator> {
                       children: [
                         if (results.isEmpty)
                           Text(
-                            error ?? '输入后实时计算',
+                            error ??
+                                (mode == null
+                                    ? calc.selectionHint!
+                                    : '输入后实时计算'),
                             style: TextStyle(
                               color: error == null
                                   ? t.colorScheme.onPrimaryContainer
@@ -203,6 +220,9 @@ class _CalculatorState extends State<Calculator> {
                       DropdownButton<int>(
                         isExpanded: true,
                         value: index,
+                        hint: calc.selectionHint == null
+                            ? null
+                            : Text(calc.selectionHint!),
                         items: [
                           for (final (i, m) in calc.modes.indexed)
                             DropdownMenuItem(value: i, child: Text(m.title)),
@@ -227,49 +247,50 @@ class _CalculatorState extends State<Calculator> {
                           ),
                         ),
                       ),
-                    for (final (i, f) in mode.inputs.indexed) ...[
-                      Padding(
-                        padding: const EdgeInsets.only(top: 12),
-                        child: TextField(
-                          controller: inputs[i],
-                          onTap: f.initial.isEmpty
-                              ? null
-                              : () {
-                                  final c = inputs[i];
-                                  c.selection = TextSelection(
-                                    baseOffset: 0,
-                                    extentOffset: c.text.length,
-                                  );
-                                },
-                          keyboardType: const TextInputType.numberWithOptions(
-                            decimal: true,
+                    if (mode != null)
+                      for (final (i, f) in mode.inputs.indexed) ...[
+                        Padding(
+                          padding: const EdgeInsets.only(top: 12),
+                          child: TextField(
+                            controller: inputs[i],
+                            onTap: f.initial.isEmpty
+                                ? null
+                                : () {
+                                    final c = inputs[i];
+                                    c.selection = TextSelection(
+                                      baseOffset: 0,
+                                      extentOffset: c.text.length,
+                                    );
+                                  },
+                            keyboardType: const TextInputType.numberWithOptions(
+                              decimal: true,
+                            ),
+                            textInputAction: i == inputs.length - 1
+                                ? TextInputAction.done
+                                : TextInputAction.next,
+                            decoration: InputDecoration(
+                              labelText: f.label + (f.optional ? '（选填）' : ''),
+                              suffixText: f.unit,
+                              border: const OutlineInputBorder(),
+                              isDense: true,
+                            ),
+                            onChanged: (_) => setState(() {}),
                           ),
-                          textInputAction: i == inputs.length - 1
-                              ? TextInputAction.done
-                              : TextInputAction.next,
-                          decoration: InputDecoration(
-                            labelText: f.label + (f.optional ? '（选填）' : ''),
-                            suffixText: f.unit,
-                            border: const OutlineInputBorder(),
-                            isDense: true,
+                        ),
+                        if (f.quick.isNotEmpty)
+                          Wrap(
+                            spacing: 6,
+                            children: [
+                              for (final v in f.quick)
+                                ActionChip(
+                                  label: Text(v),
+                                  onPressed: () => setState(() {
+                                    inputs[i].text = v;
+                                  }),
+                                ),
+                            ],
                           ),
-                          onChanged: (_) => setState(() {}),
-                        ),
-                      ),
-                      if (f.quick.isNotEmpty)
-                        Wrap(
-                          spacing: 6,
-                          children: [
-                            for (final v in f.quick)
-                              ActionChip(
-                                label: Text(v),
-                                onPressed: () => setState(() {
-                                  inputs[i].text = v;
-                                }),
-                              ),
-                          ],
-                        ),
-                    ],
+                      ],
                     if (calc.table.isNotEmpty) ...[
                       const Divider(),
                       for (final s in calc.table)

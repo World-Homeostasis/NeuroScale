@@ -23,7 +23,8 @@ class Mode {
   final String title;
   final List<Field> inputs;
   final Compute compute;
-  Mode(this.title, this.inputs, this.compute);
+  final String? drugName;
+  Mode(this.title, this.inputs, this.compute, {this.drugName});
   Results run(List<String> values) {
     if (values.length != inputs.length) throw const FormatException('输入项不完整');
     final x = <double>[];
@@ -55,12 +56,22 @@ class Calc {
   final String group, name, formula, source, notice;
   final List<Mode> modes;
   final List<String> table;
+  final String? selectionHint;
+  int? initialMode(String? drugName) {
+    if (drugName != null) {
+      final i = modes.indexWhere((m) => m.drugName == drugName);
+      if (i >= 0) return i;
+    }
+    return selectionHint == null ? 0 : null;
+  }
+
   Calc(
     this.group,
     this.name,
     this.modes,
     this.formula,
     this.source, {
+    this.selectionHint,
     this.notice = '',
     this.table = const [],
   });

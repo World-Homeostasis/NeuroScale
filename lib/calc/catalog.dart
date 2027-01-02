@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'engine.dart';
 import 'references.dart';
 
+const glucoseFactor = 0.05551;
 Mode lipid(bool si) {
   final u = si ? 'mmol/L' : 'mg/dL';
   final max = si ? 30.0 : 1160.0;
@@ -25,7 +26,11 @@ Mode lipid(bool si) {
           si ? '${fmt(v / 0.02586)} mg/dL' : '${fmt(v * 0.02586)} mmol/L';
       return {
         if (target.isFinite)
-          '仍需降低': now <= target ? '0% · 已达数值目标' : pct(1 - target / now),
+          '仍需降低': now < target
+              ? '0% · 低于目标值'
+              : now == target
+              ? '等于目标值，尚未低于目标'
+              : pct(1 - target / now),
         if (old.isFinite)
           old >= now ? '实际降幅' : '实际升幅': pct((1 - now / old).abs()),
         if (old.isFinite && target.isFinite)
@@ -45,8 +50,9 @@ final catalog = <Calc>[
     risk,
     'LDL-C 降幅与强度',
     [lipid(true), lipid(false)],
-    '实际降幅 = 1 − 当前/治疗前；所需总降幅 = 1 − 目标/治疗前；剩余降幅 = 1 − 目标/当前。所需降幅最低为 0。mg/dL × 0.02586 = mmol/L。联合降幅估计 = 1 − (1−a)(1−b)。目标由医生确定，只比较输入值，不判断风险分层或双重目标。',
+    '实际降幅 = 1 − 当前/治疗前；所需总降幅 = 1 − 目标/治疗前；剩余降幅 = 1 − 目标/当前。所需降幅最低为 0。mg/dL × 0.02586 = mmol/L。联合降幅估计 = 1 − (1−a)(1−b)。所需降幅为达到边界的数值，严格低于目标需超过此降幅。风险分层和基线降幅需分别核对。',
     refs([2, 3, 4, 41, 26]),
+    notice: '目标按 < 比较，仍需另核相对治疗前的降幅。',
     table: [
       '预期 LDL-C 降幅 · 成人每日剂量 mg',
       '高强度 ≥50%　阿托伐他汀 40～80、瑞舒伐他汀 20。国内使用阿托伐他汀 80 mg 须谨慎。',
@@ -138,6 +144,7 @@ final catalog = <Calc>[
     ],
     'Cockcroft–Gault = (140 − 年龄) × kg ÷ (72 × Scr mg/dL)，女性 × 0.85。μmol/L ÷ 88.4 = mg/dL。非体表面积标化值。',
     refs([29, 6, 26]),
+    selectionHint: '请选择性别和肌酐单位',
     notice: '限成人肾功能稳定期。请核对性别和计量体重，极端体型或水肿需另评估。',
   ),
   Calc(
@@ -239,10 +246,12 @@ final catalog = <Calc>[
             for (final d in steroids.entries)
               if (d.key != e.key) d.key: '${fmt(x[0] * d.value / e.value)} mg',
           },
+          drugName: e.key,
         ),
     ],
     '等效 mg = 原药 mg × 目标药基准量 ÷ 原药基准量。氢化可的松 20 ≈ 泼尼松 5 ≈ 泼尼松龙 5 ≈ 甲泼尼龙 4 ≈ 地塞米松 0.75 mg。',
     refs([9]),
+    selectionHint: '请选择原药',
     notice: '仅全身抗炎效力近似换算，不适用于局部制剂、冲击或停药方案。',
   ),
   Calc(
@@ -329,9 +338,14 @@ final catalog = <Calc>[
     drug,
     '补液 · 日常维持',
     [
-      Mode('成人常规维持估算', [
-        kg,
-      ], (x) => {'总水量': '${fmt(25 * x[0])}～${fmt(30 * x[0])} mL/日'}),
+      Mode(
+        '成人常规维持估算',
+        const [Field('计量体重（肥胖者用理想体重）', 'kg', 350, min: 15)],
+        (x) => {
+          if (x[0] > 100) '核对体重': '估算范围上端超过 3 L/日，肥胖者请勿按实际体重直接套算',
+          '总水量': '${fmt(25 * x[0])}～${fmt(30 * x[0])} mL/日',
+        },
+      ),
       Mode('已定输液量 → 速度', const [
         Field('计划输液量', 'mL', 30000),
         Field('输注时长', 'h', 168),
@@ -339,7 +353,7 @@ final catalog = <Calc>[
     ],
     'NICE CG174 成人常规维持初估 25～30 mL/kg/日，须扣除其他途径摄入。肥胖者用理想体重。已定量 ÷ 时长 = 输速。',
     refs([7]),
-    notice: '不含复苏或额外丢失。高龄、心肾功能异常、脑水肿或钠紊乱需个体评估。',
+    notice: '常规维持时肥胖者按理想体重，取较低范围。不含复苏或额外丢失。高龄、心肾功能异常、脑水肿或钠紊乱需个体评估。',
   ),
   Calc(
     lab,
@@ -350,14 +364,14 @@ final catalog = <Calc>[
           si ? '血糖 mmol/L' : '血糖 mg/dL',
           [sodium, si ? glucose : const Field('血糖', 'mg/dL', 2700)],
           (x) {
-            final g = si ? x[1] * 18 : x[1];
+            final g = si ? x[1] / glucoseFactor : x[1];
             if (g < 100) throw const FormatException('仅用于高血糖，血糖须 ≥100 mg/dL');
             return {'校正钠': '${fmt(x[0] + 1.6 * (g - 100) / 100)} mmol/L'};
           },
         ),
     ],
-    'Katz 估算 = 实测 Na + 1.6 × (血糖 mg/dL − 100)/100。血糖 mmol/L 约乘 18。极重度高血糖时偏差可增大。',
-    refs([12]),
+    'Katz 估算 = 实测 Na + 1.6 × (血糖 mg/dL − 100)/100。血糖 mmol/L ÷ 0.05551 得 mg/dL。极重度高血糖时偏差可增大。',
+    refs([12, 26]),
   ),
   Calc(
     lab,
@@ -518,7 +532,9 @@ final catalog = <Calc>[
           ? '0.9 mg/kg，上限 90 mg。10% 于首分钟静注，余量 1 小时滴完。'
           : '0.25 mg/kg，上限 25 mg，静脉团注。按指南连续体重公式，非分档制剂用量表。',
       refs([1]),
-      notice: '仅符合静脉溶栓条件的成人缺血性卒中。先核影像、时间窗、禁忌及具体制剂，勿用于心梗。',
+      notice: alte
+          ? '仅符合静脉溶栓条件的成人缺血性卒中。先核影像、时间窗、禁忌及具体制剂，勿用于心梗。'
+          : '仅成人缺血性卒中连续体重公式，不适用按体重分档制剂。先核影像、时间窗和禁忌，勿用于心梗。',
     ),
 ];
 const bicarb = Field('HCO₃⁻', 'mmol/L', 80);
@@ -537,7 +553,7 @@ const steroids = {
   '地塞米松': .75,
 };
 const units = [
-  ('血糖', 'mg/dL', 'mmol/L', .05551),
+  ('血糖', 'mg/dL', 'mmol/L', glucoseFactor),
   ('肌酐', 'mg/dL', 'μmol/L', 88.4),
   ('TC/LDL/HDL', 'mg/dL', 'mmol/L', .02586),
   ('甘油三酯', 'mg/dL', 'mmol/L', .01129),

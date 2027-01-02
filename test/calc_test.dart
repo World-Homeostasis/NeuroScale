@@ -10,6 +10,48 @@ Results run(String name, String values, [int i = 0]) => catalog
     .modes[i]
     .run(values.split(','));
 void main() {
+  test('audit: exact targets, glucose threshold and maintenance volume', () {
+    expect(run('LDL', '1.4,1.4,3')['仍需降低'], contains('尚未低于'));
+    expect(run('LDL', '1.39,1.4,3')['仍需降低'], contains('0%'));
+    expect(run('LDL', '70,70,', 1)['仍需降低'], contains('尚未低于'));
+    for (final mg in [100, 150, 300, 500]) {
+      final si = run('检验', mg.toString()).values.single.split(' ').first;
+      expect(run('高血', '130,$si'), run('高血', '130,$mg', 1));
+    }
+    expect(run('补液', '140').keys.first, '核对体重');
+    expect(run('补液', '60').containsKey('核对体重'), false);
+  });
+  test('audit: drug mapping is formulation specific', () {
+    expect(relatedCalculator('人免疫球蛋白'), isNull);
+    expect(relatedCalculator('静注人免疫球蛋白（pH4）'), '静丙用量与瓶数');
+    final calc = catalog.singleWhere((c) => c.name == '糖皮质激素等效');
+    for (final name in steroids.keys) {
+      expect(relatedCalculator(name), calc.name);
+      expect(calc.modes[calc.initialMode(name)!].title, '原药 · $name');
+    }
+    expect(calc.initialMode(null), isNull);
+    expect(calc.initialMode('未知'), isNull);
+  });
+  testWidgets('audit: CrCl requires selection on entry and after clearing', (
+    t,
+  ) async {
+    final calc = catalog.singleWhere((c) => c.name == '肌酐清除率');
+    await t.pumpWidget(MaterialApp(home: Calculator(calc)));
+    expect(find.byType(TextField), findsNothing);
+    await t.tap(find.byType(DropdownButton<int>));
+    await t.pumpAndSettle();
+    await t.tap(find.text('女 · mg/dL').last);
+    await t.pumpAndSettle();
+    for (final (i, v) in ['60', '72', '1'].indexed) {
+      await t.enterText(find.byType(TextField).at(i), v);
+    }
+    await t.pumpAndSettle();
+    expect(find.textContaining('68 mL/min'), findsOneWidget);
+    await t.tap(find.byTooltip('清空'));
+    await t.pumpAndSettle();
+    expect(find.byType(TextField), findsNothing);
+  });
+
   test('tirofiban rate, dose and formulation are distinct', () {
     final v = run('替罗', '60,50,0.4,0.1');
     expect(v['负荷流速'], '28.8 mL/h');

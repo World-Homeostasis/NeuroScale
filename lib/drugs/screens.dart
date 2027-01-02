@@ -910,7 +910,7 @@ class _Home extends State<DrugHome> {
             if (relatedCalculator(d['通用名']) == item.name)
               line(
                 item.name,
-                () => openCalc(c, item),
+                () => openCalc(c, item, drugName: d['通用名']),
                 icon: Icons.calculate_outlined,
               ),
           if (lib.reviews.containsKey(id))
@@ -1700,7 +1700,7 @@ String? relatedCalculator(String? name) => switch (name) {
   '替奈普酶' => '替奈普酶溶栓',
   '替罗非班' || '盐酸替罗非班' || '盐酸替罗非班氯化钠注射液' || '盐酸替罗非班注射用浓溶液' => '替罗非班微泵',
   '氯化钾' => '补钾 · 氯化钾',
-  '人免疫球蛋白' || '静注人免疫球蛋白' || '静注人免疫球蛋白(pH4)' => '静丙用量与瓶数',
+  '静注人免疫球蛋白' || '静注人免疫球蛋白(pH4)' || '静注人免疫球蛋白（pH4）' => '静丙用量与瓶数',
   '地塞米松' || '泼尼松' || '氢化可的松' || '泼尼松龙' || '甲泼尼龙' => '糖皮质激素等效',
   '阿托伐他汀' ||
   '瑞舒伐他汀' ||
