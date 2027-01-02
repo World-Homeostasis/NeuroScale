@@ -10,6 +10,41 @@ Results run(String name, String values, [int i = 0]) => catalog
     .modes[i]
     .run(values.split(','));
 void main() {
+  test('tirofiban rate, dose and formulation are distinct', () {
+    final v = run('替罗', '60,50,0.4,0.1');
+    expect(v['负荷流速'], '28.8 mL/h');
+    expect(v['维持流速'], '7.2 mL/h');
+    expect(v['负荷每分钟'], '24 μg/min');
+    expect(v['负荷 30 分钟'], '14.4 mL · 0.72 mg');
+    expect(run('替罗', '60,100,0.4,0.1')['负荷流速'], '14.4 mL/h');
+    expect(() => run('替罗', '60,50,40,0.1'), throwsFormatException);
+    expect(run('替罗', '60,,0.4,0.1'), isEmpty);
+    expect(relatedCalculator('替格瑞洛'), isNull);
+    expect(relatedCalculator('盐酸替罗非班氯化钠注射液'), '替罗非班微泵');
+  });
+  testWidgets('weight alone, select to replace, reset defaults', (t) async {
+    final calc = catalog.singleWhere((c) => c.name == '替罗非班微泵');
+    await t.pumpWidget(MaterialApp(home: Calculator(calc)));
+    final inputs = find.byType(TextField);
+    await t.enterText(inputs.first, '60');
+    await t.pumpAndSettle();
+    expect(find.textContaining('28.8 mL/h'), findsOneWidget);
+    expect(find.textContaining('7.2 mL/h'), findsOneWidget);
+    await t.tap(inputs.at(1));
+    await t.pumpAndSettle();
+    expect(
+      t.widget<TextField>(inputs.at(1)).controller!.selection.textInside('50'),
+      '50',
+    );
+    await t.enterText(inputs.at(1), '100');
+    await t.pumpAndSettle();
+    expect(find.textContaining('14.4 mL/h'), findsOneWidget);
+    await t.tap(find.byTooltip('清空'));
+    await t.pumpAndSettle();
+    expect(t.widget<TextField>(inputs.at(1)).controller!.text, '50');
+    expect(find.text('输入后实时计算'), findsOneWidget);
+  });
+
   test('required inputs never default to zero, all modes cite sources', () {
     expect(catalog.length, 21);
     for (final c in catalog) {
@@ -63,8 +98,8 @@ void main() {
   test('drug units, pump reverse, single-use vials', () {
     expect(run('微量', '60,30,50,0.5')['泵速'], '3 mL/h');
     expect(run('微量', '60,30,50,3', 1)['剂量'], '0.5 μg/kg/min');
-    expect(run('替罗', '60,0.1,50')['泵速'], '7.2 mL/h');
-    expect(run('替罗', '60,10,50', 1)['对应体积'], '12 mL');
+    expect(run('替罗', '60,0.1,50', 1)['泵速'], '7.2 mL/h');
+    expect(run('替罗', '60,10,50', 2)['对应体积'], '12 mL');
     expect(run('糖皮', '20')['地塞米松'], '0.75 mg');
     expect(run('静丙', '61,0.4,5,5')['全程'], '122 g · 25 瓶');
     expect(() => run('静丙', '61,0.4,1.5,5'), throwsFormatException);

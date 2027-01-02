@@ -169,8 +169,28 @@ final catalog = <Calc>[
 
   Calc(
     drug,
-    '替罗非班',
+    '替罗非班微泵',
     [
+      Mode(
+        '两阶段泵速 · TREND 研究预填',
+        [
+          kg,
+          const Field('配后浓度', 'μg/mL', 500, initial: '50'),
+          const Field('负荷速率', 'μg/kg/min', 1, initial: '0.4'),
+          const Field('维持速率', 'μg/kg/min', 1, initial: '0.1'),
+        ],
+        (x) {
+          final [weight, conc, loading, maintenance] = x;
+          final factor = weight * 60 / conc;
+          return {
+            '负荷流速': '${fmt(loading * factor)} mL/h',
+            '维持流速': '${fmt(maintenance * factor)} mL/h',
+            '负荷 30 分钟':
+                '${fmt(loading * factor / 2)} mL · ${fmt(weight * loading * 30 / 1000)} mg',
+            '负荷每分钟': '${fmt(loading * weight)} μg/min',
+          };
+        },
+      ),
       Mode(
         '维持 · 按已核定剂量',
         [
@@ -196,9 +216,16 @@ final catalog = <Calc>[
         },
       ),
     ],
-    '维持泵速 = 体重 × 每公斤每分钟剂量 × 60 ÷ 配后浓度。负荷总体积 = kg × μg/kg ÷ μg/mL。仅做单位换算，负荷给药时长另核。',
-    refs([24, 5, 21]),
-    notice: '先核适应证、出血风险、肾功能与稀释后浓度。勿将冠脉方案套用于卒中。',
+    '两阶段流速 (mL/h) = 速率 (μg/kg/min) × 体重 (kg) × 60 ÷ 配后浓度 (μg/mL)。负荷阶段体积按 30 min 计算。单独按负荷总量换算时，体积 = kg × μg/kg ÷ μg/mL。\nTREND 纳入发病 24 h 内的非心源性缺血性卒中、NIHSS 4～20 分患者，研究方案为前 30 min 0.4 μg/kg/min，随后 0.1 μg/kg/min，研究总时长 72 h。不能直接推广到其他人群。\nAHA/ASA 2026 指南指出，静脉替罗非班改善急性缺血性卒中临床结局的疗效尚未确立。此处不预设疗程、停药或双抗桥接。',
+    refs([55, 59, 24, 21, 53]),
+    notice:
+        '本院预设 10 mg/200 mL（50 μg/mL），请核对实物。研究参数仅供换算，非卒中常规推荐。先核出血风险、血小板和肾功能。',
+    table: [
+      '研究参考　前 30 min 0.4 μg/kg/min，随后 0.1 μg/kg/min。点预填数值可直接改写。',
+      '单位核对　固定 40 μg/min 在 50 μg/mL 下为 48 mL/h，与按体重计量不同。',
+      '同浓度下 5 mg 对应 100 mL。药品包装总量不等于负荷量。',
+      '替格瑞洛为口服药，不能代入本计算器。',
+    ],
   ),
   Calc(
     drug,

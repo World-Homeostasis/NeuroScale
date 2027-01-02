@@ -1,5 +1,8 @@
 String refs(List<int> ids) => ids.map((i) => sources[i]!).join('\n\n');
 const sources = {
+  55: 'TREND · JAMA Neurology 2024\nhttps://pmc.ncbi.nlm.nih.gov/articles/PMC11036313/',
+  59: 'AHA/ASA 2026 急性缺血性卒中早期管理指南\nhttps://www.ahajournals.org/doi/10.1161/STR.0000000000000513',
+  53: 'DailyMed · BRILINTA 替格瑞洛口服片\nhttps://www.dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=f7b3f443-e83d-4bf2-0e96-023448fed9a8',
   1: '中国急性缺血性卒中诊治指南2023\nhttps://health.net.cn/zb_users/upload/2024/11/202411281732759984808416.pdf#page=11',
   2: '中国血脂管理指南2023\nhttps://www.yiigle.com/LinkIn.do?DOI=10.3760%2Fcma.j.cn112148-20230119-00038&linkin_type=DOI',
   3: 'NCBI·他汀强度表\nhttps://www.ncbi.nlm.nih.gov/books/NBK565994/',

@@ -390,6 +390,19 @@ class _Home extends State<DrugHome> {
                 ),
                 if (lib.drafts.isNotEmpty || queue.isNotEmpty)
                   line('AI 任务与审核 · ${lib.drafts.length} 份草稿', () => jobs(c)),
+                if (q.isNotEmpty &&
+                    filter == '全部' &&
+                    matches({'通用名': '替罗非班', '简称': '盐酸替罗非班、tirofiban'}, q))
+                  line(
+                    '替罗非班微泵',
+                    () => openCalc(
+                      c,
+                      clinical.catalog.singleWhere(
+                        (item) => item.name == '替罗非班微泵',
+                      ),
+                    ),
+                    icon: Icons.calculate_outlined,
+                  ),
                 if (list.isEmpty)
                   Center(
                     child: Padding(
@@ -1685,7 +1698,7 @@ class _Home extends State<DrugHome> {
 String? relatedCalculator(String? name) => switch (name) {
   '阿替普酶' => '阿替普酶溶栓',
   '替奈普酶' => '替奈普酶溶栓',
-  '替罗非班' || '盐酸替罗非班' => '替罗非班',
+  '替罗非班' || '盐酸替罗非班' || '盐酸替罗非班氯化钠注射液' || '盐酸替罗非班注射用浓溶液' => '替罗非班微泵',
   '氯化钾' => '补钾 · 氯化钾',
   '人免疫球蛋白' || '静注人免疫球蛋白' || '静注人免疫球蛋白(pH4)' => '静丙用量与瓶数',
   '地塞米松' || '泼尼松' || '氢化可的松' || '泼尼松龙' || '甲泼尼龙' => '糖皮质激素等效',

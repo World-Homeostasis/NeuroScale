@@ -6,6 +6,7 @@ class Field {
   final double min, max;
   final bool optional, whole;
   final List<String> quick;
+  final String initial;
   const Field(
     this.label,
     this.unit,
@@ -14,6 +15,7 @@ class Field {
     this.optional = false,
     this.whole = false,
     this.quick = const [],
+    this.initial = '',
   });
 }
 

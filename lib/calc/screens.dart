@@ -85,7 +85,9 @@ class _CalculatorState extends State<Calculator> {
     for (final c in inputs) {
       c.dispose();
     }
-    inputs = List.generate(mode.inputs.length, (_) => TextEditingController());
+    inputs = [
+      for (final f in mode.inputs) TextEditingController(text: f.initial),
+    ];
   }
 
   @override
@@ -114,8 +116,8 @@ class _CalculatorState extends State<Calculator> {
             tooltip: '清空',
             icon: const Icon(Icons.refresh),
             onPressed: () => setState(() {
-              for (final c in inputs) {
-                c.clear();
+              for (final (i, c) in inputs.indexed) {
+                c.text = mode.inputs[i].initial;
               }
             }),
           ),
@@ -230,6 +232,15 @@ class _CalculatorState extends State<Calculator> {
                         padding: const EdgeInsets.only(top: 12),
                         child: TextField(
                           controller: inputs[i],
+                          onTap: f.initial.isEmpty
+                              ? null
+                              : () {
+                                  final c = inputs[i];
+                                  c.selection = TextSelection(
+                                    baseOffset: 0,
+                                    extentOffset: c.text.length,
+                                  );
+                                },
                           keyboardType: const TextInputType.numberWithOptions(
                             decimal: true,
                           ),
