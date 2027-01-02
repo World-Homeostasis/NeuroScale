@@ -1,5 +1,6 @@
 // 入口先展示设备解锁页。数据库、偏好和路由由本库与各 part 共享。
 import 'catalog.dart';
+import 'calc/screens.dart';
 import 'drugs/screens.dart' show DrugHome, drugSettings;
 import 'registry.dart';
 import 'update.dart';
@@ -414,7 +415,7 @@ class _HomeState extends State<Home> {
   int tab = 1;
   int drugRevision = 0;
   Json? selected;
-  final queries = ['', '', '', ''];
+  final queries = ['', '', '', '', ''];
   String get query => queries[tab];
   set query(String x) => queries[tab] = x;
   String group = '全部',
@@ -1115,7 +1116,7 @@ class _HomeState extends State<Home> {
             child: Center(child: BrandMark(size: 32)),
           ),
           titleSpacing: 8,
-          title: Text(['患者', '量表库', '评估记录', '药物速查'][tab]),
+          title: Text(['患者', '量表库', '评估记录', '药物速查', '临床计算'][tab]),
           actions: [
             if (tab == 1 && advanced && available.isNotEmpty)
               Padding(
@@ -1206,7 +1207,9 @@ class _HomeState extends State<Home> {
                   ),
                 ),
               Expanded(
-                child: tab == 3
+                child: tab == 4
+                    ? const CalcHome()
+                    : tab == 3
                     ? DrugHome(db, key: ValueKey(drugRevision))
                     : wide && tab == 0
                     ? Row(
@@ -1264,6 +1267,11 @@ class _HomeState extends State<Home> {
                 icon: Icon(Icons.medication_outlined),
                 selectedIcon: Icon(Icons.medication),
                 label: '药物',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.calculate_outlined),
+                selectedIcon: Icon(Icons.calculate),
+                label: '计算',
               ),
             ],
           ),

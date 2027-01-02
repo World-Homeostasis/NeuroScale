@@ -360,6 +360,10 @@ void main() {
     addTearDown(t.view.resetDevicePixelRatio);
     await t.pumpWidget(const ProviderScope(child: app.App()));
     await t.pumpAndSettle();
+    await t.tap(find.text('计算'));
+    await t.pumpAndSettle();
+    expect(find.text('临床计算'), findsOneWidget);
+    expect(find.text('肌酐清除率'), findsOneWidget);
     await t.tap(find.text('药物'));
     await t.pumpAndSettle();
     expect(find.text('药物速查'), findsOneWidget);

@@ -1,0 +1,150 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:neuroscale/calc/catalog.dart';
+import 'package:neuroscale/calc/screens.dart';
+import 'package:neuroscale/calc/engine.dart';
+import 'package:neuroscale/drugs/screens.dart' show relatedCalculator;
+
+Results run(String name, String values, [int i = 0]) => catalog
+    .singleWhere((c) => c.name.startsWith(name))
+    .modes[i]
+    .run(values.split(','));
+void main() {
+  test('required inputs never default to zero, all modes cite sources', () {
+    expect(catalog.length, 21);
+    for (final c in catalog) {
+      expect(c.source, contains('https://'));
+      expect(c.formula, isNotEmpty);
+      for (final m in c.modes) {
+        final x = List.filled(m.inputs.length, '');
+        expect(m.run(x), isEmpty);
+        for (final v in [
+          '-1',
+          'NaN',
+          'Infinity',
+          '0x20',
+          '1e40',
+          '9999999999',
+        ]) {
+          x[0] = v;
+          expect(() => m.run(x), throwsFormatException);
+        }
+      }
+    }
+  });
+  test('LDL separates achieved and incremental change', () {
+    final v = run('LDL', '2,1.4,4');
+    expect(v['仍需降低'], '30%');
+    expect(v['实际降幅'], '50%');
+    expect(v['所需总降幅'], '65%');
+    expect(v['两类均新增估计'], '0.64～0.8 mmol/L');
+    expect(run('LDL', '1,1.8,').containsKey('实际降幅'), false);
+    expect(run('LDL', '100,,', 1)['当前'], '2.586 mmol/L');
+    expect(run('LDL', '3,,2')['实际升幅'], '50%');
+  });
+  test('risk calculations', () {
+    expect(run('血压', '120,75')['MAP'], '90 mmHg');
+    expect(run('血压', '200,160', 1)['下降'], '20%');
+    expect(run('血压', '200,20', 2)['目标'], '160 mmHg');
+    expect(() => run('血压', '70,80'), throwsFormatException);
+    expect(run('BMI', '81,180')['BMI'], '25 kg/m²');
+    expect(run('吸烟', '30,20')['累计'], '30 包年');
+    expect(run('纯酒', '500,5')['约含乙醇'], '20 g');
+  });
+  test('CrCl units and sex', () {
+    for (final i in [0, 1, 2, 3]) {
+      expect(
+        run('肌酐', '60,72,${i.isEven ? 88.4 : 1}', i)['CrCl'],
+        i < 2 ? '80 mL/min' : '68 mL/min',
+      );
+    }
+    expect(() => run('肌酐', '60,72,0'), throwsFormatException);
+  });
+  test('drug units, pump reverse, single-use vials', () {
+    expect(run('微量', '60,30,50,0.5')['泵速'], '3 mL/h');
+    expect(run('微量', '60,30,50,3', 1)['剂量'], '0.5 μg/kg/min');
+    expect(run('替罗', '60,0.1,50')['泵速'], '7.2 mL/h');
+    expect(run('替罗', '60,10,50', 1)['对应体积'], '12 mL');
+    expect(run('糖皮', '20')['地塞米松'], '0.75 mg');
+    expect(run('静丙', '61,0.4,5,5')['全程'], '122 g · 25 瓶');
+    expect(() => run('静丙', '61,0.4,1.5,5'), throwsFormatException);
+    expect(run('体重', '60,2,50,2')['对应体积'], '4.8 mL');
+    expect(run('补钾', '20,10')['需取原液'], '14.9 mL');
+    expect(run('补钾', '14.9,10', 1)['钾量'], '20 mmol');
+    expect(run('补液', '60')['总水量'], '1500～1800 mL/日');
+    expect(run('补液', '500,4', 1)['输速'], '125 mL/h');
+  });
+  test('labs and blood gas', () {
+    expect(run('高血', '130,300', 1)['校正钠'], '133.2 mmol/L');
+    expect(run('血浆', '140,6,4')['总渗透压'], '290 mOsm/kg');
+    expect(run('血浆', '140,6,').length, 1);
+    expect(run('简易', '140,104,24,20')['校正 AG'], '17 mmol/L');
+    expect(run('简易', '12', 1)['预计 PaCO₂'], '24～28 mmHg');
+    expect(run('简易', '90,30', 2)['P/F'], '300 mmHg');
+    expect(() => run('简易', '90,0.3', 2), throwsFormatException);
+    for (final (i, k) in [
+      0.05551,
+      88.4,
+      0.02586,
+      0.01129,
+      59.48,
+      0.13519,
+      0.738,
+      2.266,
+    ].indexed) {
+      expect(
+        run('检验', '100', i * 2).values.first,
+        startsWith('${fmt(100 * k)} '),
+      );
+      expect(
+        run('检验', '${100 * k}', i * 2 + 1).values.first,
+        startsWith('100 '),
+      );
+    }
+    expect(run('质量', '10', 3)['浓度'], '100 mg/mL');
+    expect(run('质量', '1', 4)['微克'], '1000000 μg');
+  });
+  test('stroke volume, split doses and caps', () {
+    expect(run('脑出', '5,3,4')['血肿约'], '30 mL');
+    expect(run('脑出', '5,3,8,5', 1)['血肿约'], '30 mL');
+    expect(run('阿替', '60')['总量'], '54 mg');
+    expect(run('阿替', '120').values, ['90 mg', '9 mg', '81 mg']);
+    expect(run('替奈', '60')['总量'], '15 mg');
+    expect(run('替奈', '120')['总量'], '25 mg');
+    expect(relatedCalculator('阿替普酶'), '阿替普酶溶栓');
+  });
+  testWidgets('phone: quick target, clear, source, switch unit and exit', (
+    t,
+  ) async {
+    t.view.physicalSize = const Size(360, 780);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.resetPhysicalSize);
+    addTearDown(t.view.resetDevicePixelRatio);
+    await t.pumpWidget(const MaterialApp(home: Scaffold(body: CalcHome())));
+    Future<void> tap(Finder f) async {
+      await t.tap(f);
+      await t.pumpAndSettle();
+    }
+
+    await tap(find.text('LDL-C 降幅与强度'));
+    await t.enterText(find.byType(TextField).first, '2');
+    await t.pumpAndSettle();
+    await tap(find.text('1.4'));
+    expect(find.textContaining('仍需降低　30%'), findsOneWidget);
+    await tap(find.byTooltip('清空'));
+    expect(find.text('输入后实时计算'), findsOneWidget);
+    await tap(find.byTooltip('公式与来源'));
+    expect(find.text('依据'), findsOneWidget);
+    Navigator.of(t.element(find.text('依据'))).pop();
+    await t.pumpAndSettle();
+    await tap(find.byType(DropdownButton<int>));
+    await tap(find.text('mg/dL').last);
+    await t.enterText(find.byType(TextField).first, '100');
+    await t.pumpAndSettle();
+    expect(find.textContaining('2.586 mmol/L'), findsOneWidget);
+    await t.pageBack();
+    await t.pumpAndSettle();
+    await tap(find.text('LDL-C 降幅与强度'));
+    expect(find.text('输入后实时计算'), findsOneWidget);
+  });
+}

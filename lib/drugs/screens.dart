@@ -6,6 +6,8 @@ import 'package:flutter/services.dart';
 import '../exchange.dart' show files, writeFile;
 import '../store.dart';
 import 'library.dart';
+import '../calc/catalog.dart' as clinical;
+import '../calc/screens.dart' show openCalc;
 import 'services.dart';
 
 typedef Refresh = void Function();
@@ -891,6 +893,13 @@ class _Home extends State<DrugHome> {
               drugStatus(d),
             ].whereType<String>().join('  ·  '),
           ),
+          for (final item in clinical.catalog)
+            if (relatedCalculator(d['通用名']) == item.name)
+              line(
+                item.name,
+                () => openCalc(c, item),
+                icon: Icons.calculate_outlined,
+              ),
           if (lib.reviews.containsKey(id))
             line('核对药库草稿', () async {
               await reviewCard(c, id);
@@ -1672,3 +1681,19 @@ class _Home extends State<DrugHome> {
     );
   }
 }
+
+String? relatedCalculator(String? name) => switch (name) {
+  '阿替普酶' => '阿替普酶溶栓',
+  '替奈普酶' => '替奈普酶溶栓',
+  '替罗非班' || '盐酸替罗非班' => '替罗非班',
+  '氯化钾' => '补钾 · 氯化钾',
+  '人免疫球蛋白' || '静注人免疫球蛋白' || '静注人免疫球蛋白(pH4)' => '静丙用量与瓶数',
+  '地塞米松' || '泼尼松' || '氢化可的松' || '泼尼松龙' || '甲泼尼龙' => '糖皮质激素等效',
+  '阿托伐他汀' ||
+  '瑞舒伐他汀' ||
+  '辛伐他汀' ||
+  '依折麦布' ||
+  '依洛尤单抗' ||
+  '阿利西尤单抗' => 'LDL-C 降幅与强度',
+  _ => null,
+};
